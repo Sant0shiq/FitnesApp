@@ -24,7 +24,13 @@ PR = os.environ.get("PR_NUMBER", "").strip()
 TRIGGER = os.environ.get("REVIEW_TRIGGER", "manual").strip()
 RESULT_FILE = os.environ.get("RESULT_FILE", "")
 MAX_DIFF = 48000
-AUTO_MARKER = "<!-- forma-autobots-gemini:auto -->"
+# Автоматическое ревью помечается коммитом: одно ревью на коммит, не больше MAX_AUTO_REVIEWS на PR
+# (первое ревью + повторные после раундов autofix).
+AUTO_MARKER = "<!-- forma-autobots-gemini:auto"
+MAX_AUTO_REVIEWS = 4
+
+def auto_marker(sha):
+    return f"{AUTO_MARKER} sha={sha} -->"
 AUTOBOT_BRANCH = re.compile(r"^claude/issue-[0-9]{1,6}$")
 VERDICTS = ("БЕЗ КРИТИЧНЫХ ЗАМЕЧАНИЙ", "ЕСТЬ ЗАМЕЧАНИЯ", "КРИТИЧНО")
 _result = {"status": "failed", "reason": "скрипт завершился до результата"}
@@ -166,12 +172,16 @@ def main():
         head = pr.get("head", {})
         if (head.get("repo") or {}).get("full_name") != REPO or not AUTOBOT_BRANCH.match(head.get("ref", "")):
             return skip("автозапуск разрешён только для веток claude/issue-N этого репозитория")
-        # Защита от дублей: автоматическое ревью уже оставлено на этом PR.
+        # Защита от дублей: одно автоматическое ревью на коммит и общий лимит на PR.
         print("Stage: check previous automatic reviews", flush=True)
         reviews = github(f"/repos/{REPO}/pulls/{PR}/reviews?per_page=100")
-        if any(AUTO_MARKER in (r.get("body") or "")
-               and (r.get("user") or {}).get("login") == "github-actions[bot]" for r in reviews):
-            return skip("автоматическое ревью Gemini для этого PR уже есть")
+        auto = [r.get("body") or "" for r in reviews
+                if AUTO_MARKER in (r.get("body") or "")
+                and (r.get("user") or {}).get("login") == "github-actions[bot]"]
+        if any(auto_marker(head.get("sha", "")) in body for body in auto):
+            return skip("автоматическое ревью Gemini для этого коммита уже есть")
+        if len(auto) >= MAX_AUTO_REVIEWS:
+            return skip(f"лимит автоматических ревью на PR ({MAX_AUTO_REVIEWS}) исчерпан; дальше — вручную")
     # Do not send the repository's private code to an external model without owner consent.
     print("Stage: read PR diff", flush=True)
     files = github(f"/repos/{REPO}/pulls/{PR}/files?per_page=100")
@@ -236,7 +246,7 @@ def main():
             f"тесты этим агентом не запускались.\n\n{review[:12000]}\n\n"
             "**Решение о merge остаётся за владельцем.**")
     if TRIGGER == "autobots":
-        body += "\n\n" + AUTO_MARKER
+        body += "\n\n" + auto_marker(pr.get("head", {}).get("sha", ""))
     print("Stage: post GitHub PR review", flush=True)
     posted = github(f"/repos/{REPO}/pulls/{PR}/reviews", method="POST", payload={"body": body, "event": "COMMENT"})
     print(f"Review posted to PR #{PR}.")
