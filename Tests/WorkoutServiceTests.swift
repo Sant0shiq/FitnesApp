@@ -517,22 +517,22 @@ final class WorkoutServiceTests: XCTestCase {
         let day: TimeInterval = 86_400
         let base = Date(timeIntervalSince1970: 1_700_000_000)
 
-        func finishedWorkout(at date: Date, reps: Int) {
+        func finishedWorkout(at date: Date, reps: Int) throws {
             let workout = try WorkoutService.startWorkout(program: program, in: context, now: date)
             workout.orderedExercises[0].orderedSets[0].weight = 100
             workout.orderedExercises[0].orderedSets[0].reps = reps
             try WorkoutService.finish(workout, in: context, now: date.addingTimeInterval(3600))
         }
 
-        finishedWorkout(at: base, reps: 5)
-        finishedWorkout(at: base.addingTimeInterval(2 * day), reps: 7)
+        try finishedWorkout(at: base, reps: 5)
+        try finishedWorkout(at: base.addingTimeInterval(2 * day), reps: 7)
         // Незавершённая тренировка между ними с заполненным подходом — не должна учитываться.
         let abandoned = try WorkoutService.startWorkout(program: program, in: context, now: base.addingTimeInterval(3 * day))
         abandoned.orderedExercises[0].orderedSets[0].reps = 12
         try WorkoutService.toggleCompleted(abandoned.orderedExercises[0].orderedSets[0], in: context)
         let current = try WorkoutService.startWorkout(program: program, in: context, now: base.addingTimeInterval(4 * day))
         // Завершённая тренировка ПОЗЖЕ текущей — не должна учитываться.
-        finishedWorkout(at: base.addingTimeInterval(5 * day), reps: 9)
+        try finishedWorkout(at: base.addingTimeInterval(5 * day), reps: 9)
 
         let previous = try XCTUnwrap(WorkoutHistory.previousResult(
             forKey: "bench_press", before: current.date, excluding: current, in: context
