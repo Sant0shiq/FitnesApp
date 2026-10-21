@@ -58,7 +58,7 @@ final class WorkoutServiceTests: XCTestCase {
         let context = ModelContext(try makeInMemoryContainer())
         let start = Date(timeIntervalSince1970: 1_700_000_000)
 
-        let workout = WorkoutService.startWorkout(program: program, in: context, now: start)
+        let workout = try WorkoutService.startWorkout(program: program, in: context, now: start)
 
         XCTAssertEqual(workout.templateCode, "T")
         XCTAssertEqual(workout.title, "Тест")
@@ -85,8 +85,8 @@ final class WorkoutServiceTests: XCTestCase {
 
     func testStartWorkoutSeedsExerciseCatalogOnlyOnce() throws {
         let context = ModelContext(try makeInMemoryContainer())
-        WorkoutService.startWorkout(program: program, in: context)
-        WorkoutService.startWorkout(program: program, in: context)
+        try WorkoutService.startWorkout(program: program, in: context)
+        try WorkoutService.startWorkout(program: program, in: context)
 
         let exercises = try context.fetch(FetchDescriptor<Exercise>())
         XCTAssertEqual(exercises.count, WorkoutPrograms.catalog.count)
@@ -96,7 +96,7 @@ final class WorkoutServiceTests: XCTestCase {
     func testEveryBuiltInProgramStartsWithAllExercises() throws {
         let context = ModelContext(try makeInMemoryContainer())
         for builtIn in WorkoutPrograms.all {
-            let workout = WorkoutService.startWorkout(program: builtIn, in: context)
+            let workout = try WorkoutService.startWorkout(program: builtIn, in: context)
             XCTAssertEqual(workout.workoutExercises.count, builtIn.exercises.count, "Программа \(builtIn.code)")
             for (item, planned) in zip(workout.orderedExercises, builtIn.exercises) {
                 XCTAssertEqual(item.exerciseKey, planned.key)
@@ -109,14 +109,14 @@ final class WorkoutServiceTests: XCTestCase {
 
     func testAddSetCopiesValuesFromLastSetAndAppendsNumber() throws {
         let context = ModelContext(try makeInMemoryContainer())
-        let workout = WorkoutService.startWorkout(program: program, in: context)
+        let workout = try WorkoutService.startWorkout(program: program, in: context)
         let bench = workout.orderedExercises[0]
         let last = try XCTUnwrap(bench.orderedSets.last)
         last.weight = 100
         last.reps = 6
         last.rir = 2
 
-        WorkoutService.addSet(to: bench, in: context)
+        try WorkoutService.addSet(to: bench, in: context)
 
         XCTAssertEqual(numbers(bench), [1, 2, 3, 4])
         let added = try XCTUnwrap(bench.orderedSets.last)
@@ -129,14 +129,14 @@ final class WorkoutServiceTests: XCTestCase {
 
     func testAddSetToExerciseWithoutSetsStartsFromOne() throws {
         let context = ModelContext(try makeInMemoryContainer())
-        let workout = WorkoutService.startWorkout(program: program, in: context)
+        let workout = try WorkoutService.startWorkout(program: program, in: context)
         let biceps = workout.orderedExercises[1]
         for set in biceps.orderedSets {
-            WorkoutService.deleteSet(set, in: context)
+            try WorkoutService.deleteSet(set, in: context)
         }
         XCTAssertTrue(biceps.orderedSets.isEmpty)
 
-        WorkoutService.addSet(to: biceps, in: context)
+        try WorkoutService.addSet(to: biceps, in: context)
 
         XCTAssertEqual(numbers(biceps), [1])
         XCTAssertEqual(biceps.orderedSets.first?.weight, 0)
@@ -144,13 +144,13 @@ final class WorkoutServiceTests: XCTestCase {
 
     func testAddSetToFinishedWorkoutIsMarkedCompleted() throws {
         let context = ModelContext(try makeInMemoryContainer())
-        let workout = WorkoutService.startWorkout(program: program, in: context)
+        let workout = try WorkoutService.startWorkout(program: program, in: context)
         let bench = workout.orderedExercises[0]
         bench.orderedSets[0].weight = 80
         bench.orderedSets[0].reps = 8
-        WorkoutService.finish(workout, in: context)
+        try WorkoutService.finish(workout, in: context)
 
-        WorkoutService.addSet(to: bench, in: context)
+        try WorkoutService.addSet(to: bench, in: context)
 
         XCTAssertEqual(numbers(bench), [1, 2])
         XCTAssertTrue(try XCTUnwrap(bench.orderedSets.last).isCompleted, "Правка истории: подход сразу попадает в историю")
@@ -160,14 +160,14 @@ final class WorkoutServiceTests: XCTestCase {
 
     func testDeleteMiddleSetRenumbersRemainingSetsAndKeepsValues() throws {
         let context = ModelContext(try makeInMemoryContainer())
-        let workout = WorkoutService.startWorkout(program: program, in: context)
+        let workout = try WorkoutService.startWorkout(program: program, in: context)
         let bench = workout.orderedExercises[0]
         for (set, weight) in zip(bench.orderedSets, [60.0, 70.0, 80.0]) {
             set.weight = weight
             set.reps = 8
         }
 
-        WorkoutService.deleteSet(bench.orderedSets[1], in: context)
+        try WorkoutService.deleteSet(bench.orderedSets[1], in: context)
 
         let remaining = bench.orderedSets
         XCTAssertEqual(remaining.map(\.setNumber), [1, 2])
@@ -184,16 +184,16 @@ final class WorkoutServiceTests: XCTestCase {
 
     func testDeleteFirstAndLastSetsRenumbers() throws {
         let context = ModelContext(try makeInMemoryContainer())
-        let workout = WorkoutService.startWorkout(program: program, in: context)
+        let workout = try WorkoutService.startWorkout(program: program, in: context)
         let bench = workout.orderedExercises[0]
-        WorkoutService.addSet(to: bench, in: context)
+        try WorkoutService.addSet(to: bench, in: context)
         for (index, set) in bench.orderedSets.enumerated() {
             set.weight = Double(50 + index * 10)
         }
 
-        WorkoutService.deleteSet(bench.orderedSets[0], in: context)
+        try WorkoutService.deleteSet(bench.orderedSets[0], in: context)
         let last = try XCTUnwrap(bench.orderedSets.last)
-        WorkoutService.deleteSet(last, in: context)
+        try WorkoutService.deleteSet(last, in: context)
 
         let remaining = bench.orderedSets
         XCTAssertEqual(remaining.map(\.setNumber), [1, 2])
@@ -202,11 +202,11 @@ final class WorkoutServiceTests: XCTestCase {
 
     func testDeleteSetDoesNotTouchOtherExercises() throws {
         let context = ModelContext(try makeInMemoryContainer())
-        let workout = WorkoutService.startWorkout(program: program, in: context)
+        let workout = try WorkoutService.startWorkout(program: program, in: context)
         let bench = workout.orderedExercises[0]
         let biceps = workout.orderedExercises[1]
 
-        WorkoutService.deleteSet(bench.orderedSets[0], in: context)
+        try WorkoutService.deleteSet(bench.orderedSets[0], in: context)
 
         XCTAssertEqual(numbers(biceps), [1, 2])
         XCTAssertEqual(try context.fetch(FetchDescriptor<WorkoutSet>()).count, 4)
@@ -214,11 +214,11 @@ final class WorkoutServiceTests: XCTestCase {
 
     func testAddSetAfterDeleteContinuesNumbering() throws {
         let context = ModelContext(try makeInMemoryContainer())
-        let workout = WorkoutService.startWorkout(program: program, in: context)
+        let workout = try WorkoutService.startWorkout(program: program, in: context)
         let bench = workout.orderedExercises[0]
 
-        WorkoutService.deleteSet(bench.orderedSets[1], in: context)
-        WorkoutService.addSet(to: bench, in: context)
+        try WorkoutService.deleteSet(bench.orderedSets[1], in: context)
+        try WorkoutService.addSet(to: bench, in: context)
 
         XCTAssertEqual(bench.orderedSets.map(\.setNumber), [1, 2, 3])
     }
@@ -227,17 +227,17 @@ final class WorkoutServiceTests: XCTestCase {
     /// и берёт значения из оставшегося последнего подхода, а не из удалённого.
     func testAddSetAfterDeletingLastSetDoesNotSkipNumber() throws {
         let context = ModelContext(try makeInMemoryContainer())
-        let workout = WorkoutService.startWorkout(program: program, in: context)
+        let workout = try WorkoutService.startWorkout(program: program, in: context)
         let bench = workout.orderedExercises[0]
         for (set, weight) in zip(bench.orderedSets, [60.0, 70.0, 80.0]) {
             set.weight = weight
             set.reps = 8
         }
 
-        WorkoutService.deleteSet(bench.orderedSets[2], in: context)
+        try WorkoutService.deleteSet(bench.orderedSets[2], in: context)
         XCTAssertEqual(numbers(bench), [1, 2])
 
-        WorkoutService.addSet(to: bench, in: context)
+        try WorkoutService.addSet(to: bench, in: context)
 
         XCTAssertEqual(numbers(bench), [1, 2, 3])
         XCTAssertEqual(bench.orderedSets.map(\.weight), [60, 70, 70], "Копируется вес оставшегося подхода №2, а не удалённого")
@@ -246,7 +246,7 @@ final class WorkoutServiceTests: XCTestCase {
     /// Удалены все подходы упражнения: новый подход начинается с №1 и без остаточных значений.
     func testAddSetAfterDeletingAllSetsStartsFromOneWithoutLeftovers() throws {
         let context = ModelContext(try makeInMemoryContainer())
-        let workout = WorkoutService.startWorkout(program: program, in: context)
+        let workout = try WorkoutService.startWorkout(program: program, in: context)
         let bench = workout.orderedExercises[0]
         for set in bench.orderedSets {
             set.weight = 100
@@ -254,11 +254,11 @@ final class WorkoutServiceTests: XCTestCase {
             set.rir = 1
         }
         for set in bench.orderedSets.reversed() {
-            WorkoutService.deleteSet(set, in: context)
+            try WorkoutService.deleteSet(set, in: context)
         }
         XCTAssertTrue(bench.orderedSets.isEmpty)
 
-        WorkoutService.addSet(to: bench, in: context)
+        try WorkoutService.addSet(to: bench, in: context)
 
         XCTAssertEqual(numbers(bench), [1])
         let added = try XCTUnwrap(bench.orderedSets.first)
@@ -271,32 +271,32 @@ final class WorkoutServiceTests: XCTestCase {
 
     func testToggleCompletedCarriesWeightToNextEmptySet() throws {
         let context = ModelContext(try makeInMemoryContainer())
-        let workout = WorkoutService.startWorkout(program: program, in: context)
+        let workout = try WorkoutService.startWorkout(program: program, in: context)
         let bench = workout.orderedExercises[0]
         let first = bench.orderedSets[0]
         first.weight = 90
         first.reps = 7
 
-        WorkoutService.toggleCompleted(first, in: context)
+        try WorkoutService.toggleCompleted(first, in: context)
 
         XCTAssertTrue(first.isCompleted)
         XCTAssertEqual(bench.orderedSets[1].weight, 90, "Вес переносится в следующий пустой подход")
         XCTAssertEqual(bench.orderedSets[1].reps, 0, "Повторения не переносятся")
 
-        WorkoutService.toggleCompleted(first, in: context)
+        try WorkoutService.toggleCompleted(first, in: context)
         XCTAssertFalse(first.isCompleted)
         XCTAssertFalse(context.hasChanges)
     }
 
     func testToggleCompletedDoesNotOverwriteFilledNextSet() throws {
         let context = ModelContext(try makeInMemoryContainer())
-        let workout = WorkoutService.startWorkout(program: program, in: context)
+        let workout = try WorkoutService.startWorkout(program: program, in: context)
         let bench = workout.orderedExercises[0]
         bench.orderedSets[0].weight = 90
         bench.orderedSets[1].weight = 85
         bench.orderedSets[1].reps = 6
 
-        WorkoutService.toggleCompleted(bench.orderedSets[0], in: context)
+        try WorkoutService.toggleCompleted(bench.orderedSets[0], in: context)
 
         XCTAssertEqual(bench.orderedSets[1].weight, 85)
     }
@@ -305,7 +305,7 @@ final class WorkoutServiceTests: XCTestCase {
 
     func testFinishKeepsSetsWithRepsRemovesEmptySetsAndRenumbers() throws {
         let context = ModelContext(try makeInMemoryContainer())
-        let workout = WorkoutService.startWorkout(program: program, in: context)
+        let workout = try WorkoutService.startWorkout(program: program, in: context)
         let bench = workout.orderedExercises[0]
         let biceps = workout.orderedExercises[1]
         // Жим: 1 — заполнен, 2 — пустой, 3 — заполнен.
@@ -316,10 +316,10 @@ final class WorkoutServiceTests: XCTestCase {
         // Бицепс: 1 — отмечен выполненным вручную, 2 — пустой.
         biceps.orderedSets[0].weight = 15
         biceps.orderedSets[0].reps = 12
-        WorkoutService.toggleCompleted(biceps.orderedSets[0], in: context)
+        try WorkoutService.toggleCompleted(biceps.orderedSets[0], in: context)
         let finishedAt = Date(timeIntervalSince1970: 1_700_003_600)
 
-        WorkoutService.finish(workout, in: context, now: finishedAt)
+        try WorkoutService.finish(workout, in: context, now: finishedAt)
 
         XCTAssertTrue(workout.isFinished)
         XCTAssertEqual(workout.finishedAt, finishedAt)
@@ -342,13 +342,13 @@ final class WorkoutServiceTests: XCTestCase {
     /// Это риск потери данных из анализа Issue #1; менять поведение — отдельное решение владельца.
     func testFinishCurrentlyRemovesSetWithWeightButNoReps() throws {
         let context = ModelContext(try makeInMemoryContainer())
-        let workout = WorkoutService.startWorkout(program: program, in: context)
+        let workout = try WorkoutService.startWorkout(program: program, in: context)
         let bench = workout.orderedExercises[0]
         bench.orderedSets[0].weight = 100
         bench.orderedSets[0].reps = 8
         bench.orderedSets[1].weight = 100
 
-        WorkoutService.finish(workout, in: context)
+        try WorkoutService.finish(workout, in: context)
 
         XCTAssertEqual(bench.orderedSets.count, 1)
     }
@@ -357,12 +357,12 @@ final class WorkoutServiceTests: XCTestCase {
 
     func testDeleteWorkoutRemovesOnlyItsExercisesAndSets() throws {
         let context = ModelContext(try makeInMemoryContainer())
-        let kept = WorkoutService.startWorkout(program: program, in: context)
+        let kept = try WorkoutService.startWorkout(program: program, in: context)
         kept.orderedExercises[0].orderedSets[0].reps = 5
-        WorkoutService.finish(kept, in: context)
-        let removed = WorkoutService.startWorkout(program: program, in: context)
+        try WorkoutService.finish(kept, in: context)
+        let removed = try WorkoutService.startWorkout(program: program, in: context)
 
-        WorkoutService.delete(removed, in: context)
+        try WorkoutService.delete(removed, in: context)
 
         let reader = ModelContext(context.container)
         let workouts = try reader.fetch(FetchDescriptor<Workout>())
@@ -383,20 +383,20 @@ final class WorkoutServiceTests: XCTestCase {
 
         do {
             let context = ModelContext(try openContainer(at: url))
-            let workout = WorkoutService.startWorkout(program: program, in: context, now: start)
+            let workout = try WorkoutService.startWorkout(program: program, in: context, now: start)
             workout.notes = "Хорошо"
             let bench = workout.orderedExercises[0]
             bench.orderedSets[0].weight = 100
             bench.orderedSets[0].reps = 8
             bench.orderedSets[0].rir = 2
-            WorkoutService.toggleCompleted(bench.orderedSets[0], in: context)
+            try WorkoutService.toggleCompleted(bench.orderedSets[0], in: context)
             bench.orderedSets[1].reps = 7
             bench.orderedSets[2].weight = 100
             bench.orderedSets[2].reps = 7
-            WorkoutService.addSet(to: bench, in: context)
+            try WorkoutService.addSet(to: bench, in: context)
             // Удаляем 3-й подход: 4-й (копия 3-го) становится 3-м.
-            WorkoutService.deleteSet(bench.orderedSets[2], in: context)
-            WorkoutService.finish(workout, in: context, now: end)
+            try WorkoutService.deleteSet(bench.orderedSets[2], in: context)
+            try WorkoutService.finish(workout, in: context, now: end)
         }
 
         do {
@@ -420,7 +420,7 @@ final class WorkoutServiceTests: XCTestCase {
             XCTAssertTrue(exercises[1].orderedSets.isEmpty, "Пустые подходы бицепса удалены при завершении")
 
             // Прошлый результат для следующей тренировки находится после перезапуска.
-            let next = WorkoutService.startWorkout(program: program, in: context, now: end.addingTimeInterval(86_400))
+            let next = try WorkoutService.startWorkout(program: program, in: context, now: end.addingTimeInterval(86_400))
             let previous = try XCTUnwrap(WorkoutHistory.previousResult(
                 forKey: "bench_press", before: next.date, excluding: next, in: context
             ))
@@ -434,11 +434,11 @@ final class WorkoutServiceTests: XCTestCase {
 
         do {
             let context = ModelContext(try openContainer(at: url))
-            let workout = WorkoutService.startWorkout(program: program, in: context)
+            let workout = try WorkoutService.startWorkout(program: program, in: context)
             let set = workout.orderedExercises[0].orderedSets[0]
             set.weight = 72.5
             set.reps = 10
-            WorkoutService.toggleCompleted(set, in: context)
+            try WorkoutService.toggleCompleted(set, in: context)
         }
 
         do {
@@ -461,7 +461,7 @@ final class WorkoutServiceTests: XCTestCase {
 
         do {
             let context = ModelContext(try openContainer(at: url))
-            let workout = WorkoutService.startWorkout(program: program, in: context)
+            let workout = try WorkoutService.startWorkout(program: program, in: context)
             let bench = workout.orderedExercises[0]
             bench.orderedSets[0].weight = 100
             bench.orderedSets[0].reps = 8
@@ -474,7 +474,7 @@ final class WorkoutServiceTests: XCTestCase {
             let context = ModelContext(try openContainer(at: url))
             let workout = try onlyWorkout(in: context)
             XCTAssertFalse(workout.isFinished)
-            WorkoutService.finish(workout, in: context, now: end)
+            try WorkoutService.finish(workout, in: context, now: end)
         }
 
         do {
@@ -498,19 +498,19 @@ final class WorkoutServiceTests: XCTestCase {
         let base = Date(timeIntervalSince1970: 1_700_000_000)
 
         func finishedWorkout(at date: Date, reps: Int) {
-            let workout = WorkoutService.startWorkout(program: program, in: context, now: date)
+            let workout = try WorkoutService.startWorkout(program: program, in: context, now: date)
             workout.orderedExercises[0].orderedSets[0].weight = 100
             workout.orderedExercises[0].orderedSets[0].reps = reps
-            WorkoutService.finish(workout, in: context, now: date.addingTimeInterval(3600))
+            try WorkoutService.finish(workout, in: context, now: date.addingTimeInterval(3600))
         }
 
         finishedWorkout(at: base, reps: 5)
         finishedWorkout(at: base.addingTimeInterval(2 * day), reps: 7)
         // Незавершённая тренировка между ними с заполненным подходом — не должна учитываться.
-        let abandoned = WorkoutService.startWorkout(program: program, in: context, now: base.addingTimeInterval(3 * day))
+        let abandoned = try WorkoutService.startWorkout(program: program, in: context, now: base.addingTimeInterval(3 * day))
         abandoned.orderedExercises[0].orderedSets[0].reps = 12
-        WorkoutService.toggleCompleted(abandoned.orderedExercises[0].orderedSets[0], in: context)
-        let current = WorkoutService.startWorkout(program: program, in: context, now: base.addingTimeInterval(4 * day))
+        try WorkoutService.toggleCompleted(abandoned.orderedExercises[0].orderedSets[0], in: context)
+        let current = try WorkoutService.startWorkout(program: program, in: context, now: base.addingTimeInterval(4 * day))
         // Завершённая тренировка ПОЗЖЕ текущей — не должна учитываться.
         finishedWorkout(at: base.addingTimeInterval(5 * day), reps: 9)
 
@@ -529,12 +529,12 @@ final class WorkoutServiceTests: XCTestCase {
 
         do {
             let context = ModelContext(try openContainer(at: url))
-            let workout = WorkoutService.startWorkout(program: program, in: context)
+            let workout = try WorkoutService.startWorkout(program: program, in: context)
             let bench = workout.orderedExercises[0]
             for (set, reps) in zip(bench.orderedSets, [8, 7, 6]) {
                 set.reps = reps
             }
-            WorkoutService.deleteSet(bench.orderedSets[0], in: context)
+            try WorkoutService.deleteSet(bench.orderedSets[0], in: context)
         }
 
         do {
