@@ -245,14 +245,22 @@ class TelegramGeminiResultTests(unittest.TestCase):
     def test_failure_message_has_http_code_and_attempts(self):
         text = self.send({"status": "failed", "reason": "Gemini недоступен: HTTP 503, попыток: 3.",
                           "http_status": 503, "attempts": 3})
+        self.assertIn("❌ Gemini review НЕ выполнен (ошибка)", text)
         self.assertIn("PR #14: ревью НЕ выполнено", text)
         self.assertIn("HTTP 503", text)
         self.assertIn("Попыток запроса к Gemini: 3", text)
         self.assertIn("/actions/runs/1", text)
 
+    def test_skipped_message_is_not_reported_as_error(self):
+        text = self.send({"status": "skipped", "reason": "автоматическое ревью Gemini для этого PR уже есть"})
+        self.assertIn("⚪ Gemini review пропущен (это не ошибка)", text)
+        self.assertNotIn("❌", text)
+        self.assertNotIn("НЕ выполн", text)
+
     def test_posted_message_has_verdict_and_link(self):
         text = self.send({"status": "posted", "verdict": "ЕСТЬ ЗАМЕЧАНИЯ", "pr_title": "T",
                           "review_url": "https://github.com/x/pull/14#review-1", "excerpt": "Текст", "attempts": 2})
+        self.assertIn("✅ Gemini review опубликован", text)
         self.assertIn("Вердикт: ЕСТЬ ЗАМЕЧАНИЯ", text)
         self.assertIn("#review-1", text)
 
