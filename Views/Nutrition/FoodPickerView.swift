@@ -14,6 +14,7 @@ struct FoodPickerView: View {
     @State private var search = ""
     @State private var showNewFood = false
     @State private var editingFood: Food?
+    @State private var pendingDeletion: [Food]?
 
     var body: some View {
         NavigationStack {
@@ -65,6 +66,15 @@ struct FoodPickerView: View {
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Найти продукт")
             .navigationTitle("Добавить продукт")
             .navigationBarTitleDisplayMode(.inline)
+            .confirmDeletion(
+                $pendingDeletion,
+                title: "Удалить продукт?",
+                message: "Продукт исчезнет из списка. Записи в дневнике с этим продуктом останутся."
+            ) { items in
+                for food in items {
+                    delete(food)
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Закрыть") { dismiss() }
@@ -116,7 +126,7 @@ struct FoodPickerView: View {
             .swipeActions(edge: .trailing) {
                 if food.isCustom {
                     Button(role: .destructive) {
-                        delete(food)
+                        pendingDeletion = [food]
                     } label: {
                         Label("Удалить", systemImage: "trash")
                     }
@@ -139,7 +149,7 @@ struct FoodPickerView: View {
     }
 
     private func delete(_ food: Food) {
-        guard food.isCustom else { return }
+        guard food.isCustom, !food.isDeleted else { return }
         context.delete(food)
         try? context.save()
     }
