@@ -1,23 +1,13 @@
 name: iOS simulator smoke and model tests
 on:
   workflow_dispatch:
-  # push — только в main; ветки проверяются через pull_request, чтобы не было двойных прогонов.
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/ios-build.yml'
-      - 'project.yml'
-      - 'Tests/**'
-      - 'Models/**'
-      - 'UITests/**'
-      - 'App/**'
-      - 'Services/**'
-      - 'Views/**'
-      - 'ViewModels/**'
-      - 'Components/**'
+  # macOS-минуты в приватном репозитории считаются x10, поэтому тесты идут только на PR.
+  # После мержа main собирает ios-device-archive.yml: это ловит поломку компиляции без повторных тестов.
   pull_request:
+    # Черновики не проверяются; проверка запустится, когда PR станет ready for review.
+    types: [opened, synchronize, reopened, ready_for_review]
+    # Свой файл не в списке: правку только workflow проверяйте вручную (workflow_dispatch).
     paths:
-      - '.github/workflows/ios-build.yml'
       - 'project.yml'
       - 'Tests/**'
       - 'Models/**'
@@ -34,6 +24,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: macos-15
     timeout-minutes: 25
     steps:

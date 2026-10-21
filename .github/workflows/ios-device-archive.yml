@@ -1,7 +1,10 @@
 name: iOS device archive (unsigned)
 on:
   workflow_dispatch:
+  # Только main: IPA для установки на iPhone нужен после мержа, а не на каждый push в ветку.
+  # Для ветки запускайте вручную (workflow_dispatch). macOS-минуты считаются x10.
   push:
+    branches: [main]
     paths:
       - '.github/workflows/ios-device-archive.yml'
       - 'project.yml'
