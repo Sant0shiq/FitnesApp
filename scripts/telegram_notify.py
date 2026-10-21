@@ -25,15 +25,19 @@ def gemini_review_lines(repo):
         result = {"status": "failed", "reason": "ревьюер не записал результат"}
     status = result.get("status")
     lines = ["Forma AI | Gemini review", repo]
+    # Явно различаем: опубликовано / пропущено (не ошибка) / не выполнено (ошибка).
     if status == "posted":
-        lines += [f"PR #{pr}: {str(result.get('pr_title', ''))[:180]}",
+        lines += ["✅ Gemini review опубликован",
+                  f"PR #{pr}: {str(result.get('pr_title', ''))[:180]}",
                   f"Вердикт: {result.get('verdict', 'не распознан')}",
                   str(result.get("review_url", "")),
                   "", str(result.get("excerpt", ""))[:700]]
     elif status == "skipped":
-        lines += [f"PR #{pr}: ревью пропущено", str(result.get("reason", ""))[:300], run_url]
+        lines += ["⚪ Gemini review пропущен (это не ошибка)",
+                  f"PR #{pr}: ревью пропущено", str(result.get("reason", ""))[:300], run_url]
     else:
-        lines += [f"PR #{pr}: ревью НЕ выполнено", str(result.get("reason", ""))[:300]]
+        lines += ["❌ Gemini review НЕ выполнен (ошибка)",
+                  f"PR #{pr}: ревью НЕ выполнено", str(result.get("reason", ""))[:300]]
         if result.get("attempts"):
             lines.append(f"Попыток запроса к Gemini: {result['attempts']}")
         lines.append(run_url)
