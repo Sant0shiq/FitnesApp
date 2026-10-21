@@ -13,3 +13,4 @@
 PR не сливается автоматически: merge выполняет только владелец.
 
 Autofix smoke test: initial version
+Autofix smoke test: verified second revision
