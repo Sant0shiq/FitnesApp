@@ -4,10 +4,13 @@
 Only GitHub-hosted trusted script from main is executed; PR code is never run.
 Requires GEMINI_API_KEY and GITHUB_TOKEN. No third-party Python packages.
 """
+import email.utils
 import json
 import os
+import random
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -26,6 +29,47 @@ AUTOBOT_BRANCH = re.compile(r"^claude/issue-[0-9]{1,6}$")
 VERDICTS = ("БЕЗ КРИТИЧНЫХ ЗАМЕЧАНИЙ", "ЕСТЬ ЗАМЕЧАНИЯ", "КРИТИЧНО")
 _result = {"status": "failed", "reason": "скрипт завершился до результата"}
 
+# Повторы запроса к Gemini при временных ошибках. Всего попыток — не больше трёх,
+# общее время — не больше GEMINI_TOTAL_BUDGET (шаг workflow ограничен 4 минутами).
+GEMINI_MAX_ATTEMPTS = 3
+GEMINI_RETRY_STATUSES = {429, 500, 502, 503, 504}
+GEMINI_TOTAL_BUDGET = 180.0
+GEMINI_ATTEMPT_TIMEOUT = 100.0
+BACKOFF_BASE = 2.0
+BACKOFF_MAX = 30.0
+# Подменяются в тестах.
+sleep = time.sleep
+monotonic = time.monotonic
+jitter = random.random
+
+
+class ApiError(RuntimeError):
+    """Ошибка API без URL, ключей и тела запроса. status=None — сетевая ошибка или таймаут."""
+
+    def __init__(self, service, status, message="", retry_after=None):
+        self.service = service
+        self.status = status
+        self.retry_after = retry_after
+        code = f"HTTP {status}" if status is not None else "network error"
+        super().__init__(f"{service} API {code}: {message}".rstrip(": "))
+
+
+def parse_retry_after(value, now=None):
+    """Retry-After в секундах (число или HTTP-дата). None — если нет или не разобрать."""
+    if not value:
+        return None
+    value = value.strip()
+    if value.isdigit():
+        return float(value)
+    try:
+        when = email.utils.parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        return None
+    if when is None:
+        return None
+    current = time.time() if now is None else now
+    return max(when.timestamp() - current, 0.0)
+
 def record(status, reason="", **extra):
     """Итог для Telegram: status = posted | skipped | failed."""
     _result.clear()
@@ -39,18 +83,53 @@ def save_result():
 def request(url, *, method="GET", payload=None, headers=None, timeout=40):
     body = json.dumps(payload).encode("utf-8") if payload is not None else None
     req = urllib.request.Request(url, data=body, method=method, headers=headers or {})
+    service = "Gemini" if url.startswith("https://generativelanguage.googleapis.com/") else "GitHub"
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        service = "Gemini" if url.startswith("https://generativelanguage.googleapis.com/") else "GitHub"
         try:
             details = json.loads(e.read().decode("utf-8"))
             message = str(details.get("error", {}).get("message") or details.get("message") or "")[:400]
-        except (ValueError, UnicodeError):
+        except (ValueError, UnicodeError, AttributeError):
             message = ""
+        retry_after = parse_retry_after(e.headers.get("Retry-After") if e.headers else None)
         # Never include URLs, credentials, or request bodies in diagnostics.
-        raise RuntimeError(f"{service} API HTTP {e.code}: {message}") from None
+        raise ApiError(service, e.code, message, retry_after) from None
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        # Только тип ошибки: в тексте исключения может оказаться URL.
+        raise ApiError(service, None, type(e).__name__) from None
+
+
+def gemini_request(url, payload, headers):
+    """Запрос к Gemini с повторами при 429/5xx и сетевых сбоях.
+
+    Возвращает (ответ, число попыток). При постоянной ошибке (400, 401, 403 и др.) не повторяет.
+    После исчерпания попыток или бюджета времени бросает ApiError с attempts.
+    """
+    deadline = monotonic() + GEMINI_TOTAL_BUDGET
+    attempt = 0
+    while True:
+        attempt += 1
+        remaining = deadline - monotonic()
+        try:
+            return request(url, method="POST", payload=payload, headers=headers,
+                           timeout=max(min(GEMINI_ATTEMPT_TIMEOUT, remaining), 1.0)), attempt
+        except ApiError as e:
+            e.attempts = attempt
+            transient = e.status is None or e.status in GEMINI_RETRY_STATUSES
+            if not transient or attempt >= GEMINI_MAX_ATTEMPTS:
+                raise
+            delay = min(BACKOFF_BASE * 2 ** (attempt - 1), BACKOFF_MAX) + jitter()
+            if e.retry_after is not None:
+                if e.retry_after > BACKOFF_MAX:
+                    raise  # Gemini просит ждать дольше лимита: считаем его недоступным.
+                delay = max(delay, e.retry_after)
+            if delay >= deadline - monotonic():
+                raise  # не укладываемся в общий бюджет времени
+            code = f"HTTP {e.status}" if e.status is not None else "network error"
+            print(f"Gemini {code}, attempt {attempt}/{GEMINI_MAX_ATTEMPTS}; retry in {delay:.1f}s", flush=True)
+            sleep(delay)
 
 def github(path, *, method="GET", payload=None):
     return request(API + path, method=method, payload=payload, headers={
@@ -128,16 +207,25 @@ def main():
     url = ("https://generativelanguage.googleapis.com/v1beta/models/"
            + urllib.parse.quote(model, safe="-._") + ":generateContent")
     print("Stage: Gemini review generation", flush=True)
-    answer = request(url, method="POST", payload={
-        "contents": [{"parts": [{"text": instructions}]}],
-        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 2200},
-    }, headers={"x-goog-api-key": GEMINI_KEY, "Content-Type": "application/json"}, timeout=100)
+    try:
+        answer, attempts = gemini_request(url, {
+            "contents": [{"parts": [{"text": instructions}]}],
+            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 2200},
+        }, {"x-goog-api-key": GEMINI_KEY, "Content-Type": "application/json"})
+    except ApiError as e:
+        attempts = getattr(e, "attempts", 1)
+        code = f"HTTP {e.status}" if e.status is not None else "сетевая ошибка"
+        print(f"{e} (attempts: {attempts})", file=sys.stderr)
+        # Ревью не публикуется: в PR не появится пустой комментарий.
+        record("failed", f"Gemini недоступен: {code}, попыток: {attempts}. {e}"[:400],
+               http_status=e.status, attempts=attempts)
+        return 1
     text_parts = [part.get("text", "") for candidate in answer.get("candidates", [])
                   for part in candidate.get("content", {}).get("parts", [])]
     review = "\n".join(x for x in text_parts if x).strip()
     if not review:
         print("Gemini returned no review text.", file=sys.stderr)
-        record("failed", "Gemini не вернул текст ревью")
+        record("failed", "Gemini не вернул текст ревью", attempts=attempts)
         return 1
     first = review.splitlines()[0].strip().strip("*# ").upper()
     verdict = next((v for v in VERDICTS if first == f"ВЕРДИКТ: {v}"), "не распознан")
@@ -153,7 +241,7 @@ def main():
     posted = github(f"/repos/{REPO}/pulls/{PR}/reviews", method="POST", payload={"body": body, "event": "COMMENT"})
     print(f"Review posted to PR #{PR}.")
     record("posted", verdict=verdict, review_url=posted.get("html_url", ""),
-           pr_title=str(pr.get("title", ""))[:180], excerpt=review[:700])
+           pr_title=str(pr.get("title", ""))[:180], excerpt=review[:700], attempts=attempts)
     return 0
 
 if __name__ == "__main__":

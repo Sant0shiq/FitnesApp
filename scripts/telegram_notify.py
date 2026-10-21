@@ -33,7 +33,10 @@ def gemini_review_lines(repo):
     elif status == "skipped":
         lines += [f"PR #{pr}: ревью пропущено", str(result.get("reason", ""))[:300], run_url]
     else:
-        lines += [f"PR #{pr}: ревью НЕ выполнено", str(result.get("reason", ""))[:300], run_url]
+        lines += [f"PR #{pr}: ревью НЕ выполнено", str(result.get("reason", ""))[:300]]
+        if result.get("attempts"):
+            lines.append(f"Попыток запроса к Gemini: {result['attempts']}")
+        lines.append(run_url)
     return lines
 
 def main():
