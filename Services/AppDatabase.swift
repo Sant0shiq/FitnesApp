@@ -25,17 +25,40 @@ enum AppDatabase {
     }
 
     /// Открывает базу приложения; при ошибке пишет её в лог и возвращает её для экрана ошибки.
-    /// Перед открытием файла на диске делается резервная копия (не чаще раза в сутки).
     static func open(inMemory: Bool) -> Result<ModelContainer, Error> {
         let configuration = defaultConfiguration(inMemory: inMemory)
-        if !inMemory {
-            StoreBackup.backupIfNeeded(storeURL: configuration.url)
+        if inMemory {
+            return open(configuration: configuration, backupsDirectory: nil)
+        }
+        return open(configuration: configuration, backupsDirectory: StoreBackup.defaultDirectory)
+    }
+
+    /// Перед открытием файла на диске делается резервная копия (не чаще раза в сутки).
+    /// Копия помечается проверенной только после успешного открытия базы.
+    static func open(configuration: ModelConfiguration, backupsDirectory: URL?, now: Date = .now) -> Result<ModelContainer, Error> {
+        var backup: URL?
+        if let backupsDirectory {
+            backup = StoreBackup.backupIfNeeded(storeURL: configuration.url, backupsDirectory: backupsDirectory, now: now)
         }
         do {
-            return .success(try makeContainer(configuration: configuration))
+            let container = try makeContainer(configuration: configuration)
+            if let backupsDirectory {
+                StoreBackup.storeOpened(backup: backup, backupsDirectory: backupsDirectory)
+            }
+            return .success(container)
         } catch {
             logger.fault("Store failed to open: \(String(describing: error), privacy: .public)")
             return .failure(error)
+        }
+    }
+
+    /// Восстанавливает базу из резервной копии. Вызывать только до открытия базы.
+    /// Восстановленная база проверяется открытием по текущей схеме; если она не открывается,
+    /// прежняя база возвращается на место. Прежняя база сохраняется в папке `replaced-…`.
+    @discardableResult
+    static func restore(from backup: URL, storeURL: URL, now: Date = .now) throws -> URL {
+        try StoreBackup.restore(from: backup, to: storeURL, now: now) { url in
+            _ = try makeContainer(configuration: ModelConfiguration(url: url))
         }
     }
 }

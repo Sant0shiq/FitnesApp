@@ -73,4 +73,42 @@ final class StoreBackupTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: note.path))
         XCTAssertEqual(try StoreBackup.backups(in: backups).count, 3)
     }
+
+    func testCopiesExternalDataFolderOfStore() throws {
+        let support = root.appendingPathComponent(".default_SUPPORT/_EXTERNAL_DATA", isDirectory: true)
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        try Data("photo".utf8).write(to: support.appendingPathComponent("A1"))
+        let folder = try XCTUnwrap(backup(at: start))
+        let copied = folder.appendingPathComponent(".default_SUPPORT/_EXTERNAL_DATA/A1")
+        XCTAssertEqual(try String(contentsOf: copied, encoding: .utf8), "photo")
+    }
+
+    func testInterruptedCopyIsNotCountedAndIsCleanedUp() throws {
+        try FileManager.default.createDirectory(at: backups, withIntermediateDirectories: true)
+        // Прерванное копирование прежней версии: папка без файла базы.
+        let partial = backups.appendingPathComponent("backup-20260918T000000Z", isDirectory: true)
+        try FileManager.default.createDirectory(at: partial, withIntermediateDirectories: true)
+        try Data("shm".utf8).write(to: partial.appendingPathComponent("default.store-shm"))
+        // Прерванное копирование новой версии: временная папка.
+        let temporary = backups.appendingPathComponent("tmp-20260918T000000Z-1", isDirectory: true)
+        try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true)
+
+        XCTAssertTrue(try StoreBackup.backups(in: backups).isEmpty)
+        XCTAssertNotNil(backup(at: start))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: temporary.path))
+        XCTAssertEqual(try StoreBackup.backups(in: backups).count, 1)
+    }
+
+    func testVerifiedBackupsAreNotPushedOutByUnverified() throws {
+        for index in 0..<2 {
+            let folder = backup(at: start.addingTimeInterval(Double(index) * day))
+            StoreBackup.storeOpened(backup: folder, backupsDirectory: backups)
+        }
+        for index in 2..<8 {
+            _ = backup(at: start.addingTimeInterval(Double(index) * day))
+        }
+        let all = try StoreBackup.backups(in: backups)
+        XCTAssertEqual(all.filter(\.isVerified).map(\.date), [start, start.addingTimeInterval(day)])
+        XCTAssertEqual(all.filter { !$0.isVerified }.count, StoreBackup.keep)
+    }
 }
