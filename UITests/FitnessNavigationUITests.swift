@@ -48,4 +48,21 @@ final class FitnessNavigationUITests: XCTestCase {
         app.buttons["Сохранить"].tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "110")).firstMatch.waitForExistence(timeout: 10))
     }
+    func testQuickAddWaterUpdatesDailyLog() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing"]
+        app.launch()
+
+        app.tabBars.buttons["Ещё"].tap()
+        let water = app.cells.containing(.staticText, identifier: "Вода").firstMatch
+        XCTAssertTrue(water.waitForExistence(timeout: 10))
+        water.tap()
+        XCTAssertTrue(app.navigationBars["Вода"].waitForExistence(timeout: 10))
+
+        let add250 = app.buttons["Добавить 250 миллилитров"]
+        XCTAssertTrue(add250.waitForExistence(timeout: 10))
+        add250.tap()
+        XCTAssertTrue(app.staticTexts["+250 мл"].waitForExistence(timeout: 10))
+    }
+
 }
