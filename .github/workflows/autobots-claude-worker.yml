@@ -270,7 +270,8 @@ jobs:
       # PR от GITHUB_TOKEN не запускает pull_request-workflows без ручного одобрения.
       # Один автоматический review на PR гарантирует сам Gemini workflow (метка в теле review).
       - name: Start Gemini review for the new PR
-        if: steps.pr.outcome == 'success' && steps.pr.outputs.url != ''
+        # dry_run остаётся бесплатным: без ревью Gemini.
+        if: steps.pr.outcome == 'success' && steps.pr.outputs.url != '' && !inputs.dry_run
         continue-on-error: true   # сбой запуска ревью не должен отменять iOS CI и отчёт в Issue
         env:
           PR_URL: ${{ steps.pr.outputs.url }}
