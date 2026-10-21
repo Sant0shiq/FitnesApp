@@ -1,9 +1,12 @@
-name: iOS compile and simulator smoke test
+name: iOS simulator smoke and model tests
 on:
   workflow_dispatch:
   push:
     paths:
       - '.github/workflows/ios-build.yml'
+      - 'project.yml'
+      - 'Tests/**'
+      - 'Models/**'
 permissions:
   contents: read
 concurrency:
@@ -49,6 +52,11 @@ jobs:
           sleep 5
           xcrun simctl io "$DEVICE_ID" screenshot "$RUNNER_TEMP/fitness-relaunch.png"
           xcrun simctl terminate "$DEVICE_ID" com.fitnessapp.personaltracker
+      - name: Run SwiftData model tests on simulator
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -project FitnessApp.xcodeproj -scheme FitnessApp -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE_ID" -derivedDataPath "$RUNNER_TEMP/FitnessDerivedData" CODE_SIGNING_ALLOWED=NO test 2>&1 | tee "$RUNNER_TEMP/fitness-tests.log"
       - name: Upload simulator screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -58,5 +66,6 @@ jobs:
             ${{ runner.temp }}/fitness-launch.png
             ${{ runner.temp }}/fitness-relaunch.png
             ${{ runner.temp }}/fitness-build.log
+            ${{ runner.temp }}/fitness-tests.log
           retention-days: 3
           if-no-files-found: ignore
