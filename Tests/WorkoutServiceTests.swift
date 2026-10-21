@@ -23,15 +23,16 @@ final class WorkoutServiceTests: XCTestCase {
         )
     }
 
-    private func makeStoreURL() -> URL {
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("workout-service-\(UUID().uuidString).sqlite")
+    /// Отдельная временная папка на каждый тест: после теста она удаляется целиком
+    /// вместе со всеми служебными файлами SQLite (-wal, -shm и др.).
+    private func makeStoreURL() throws -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("workout-service-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         addTeardownBlock {
-            for suffix in ["", "-shm", "-wal"] {
-                try? FileManager.default.removeItem(atPath: url.path + suffix)
-            }
+            try? FileManager.default.removeItem(at: directory)
         }
-        return url
+        return directory.appendingPathComponent("store.sqlite")
     }
 
     private func openContainer(at url: URL) throws -> ModelContainer {
@@ -133,7 +134,7 @@ final class WorkoutServiceTests: XCTestCase {
         for set in biceps.orderedSets {
             WorkoutService.deleteSet(set, in: context)
         }
-        XCTAssertTrue(biceps.orderedSets.filter { !$0.isDeleted }.isEmpty)
+        XCTAssertTrue(biceps.orderedSets.isEmpty)
 
         WorkoutService.addSet(to: biceps, in: context)
 
@@ -168,7 +169,7 @@ final class WorkoutServiceTests: XCTestCase {
 
         WorkoutService.deleteSet(bench.orderedSets[1], in: context)
 
-        let remaining = bench.orderedSets.filter { !$0.isDeleted }
+        let remaining = bench.orderedSets
         XCTAssertEqual(remaining.map(\.setNumber), [1, 2])
         XCTAssertEqual(remaining.map(\.weight), [60, 80])
         XCTAssertFalse(context.hasChanges, "Удаление сохраняется сразу")
@@ -191,10 +192,10 @@ final class WorkoutServiceTests: XCTestCase {
         }
 
         WorkoutService.deleteSet(bench.orderedSets[0], in: context)
-        let last = try XCTUnwrap(bench.orderedSets.filter { !$0.isDeleted }.last)
+        let last = try XCTUnwrap(bench.orderedSets.last)
         WorkoutService.deleteSet(last, in: context)
 
-        let remaining = bench.orderedSets.filter { !$0.isDeleted }
+        let remaining = bench.orderedSets
         XCTAssertEqual(remaining.map(\.setNumber), [1, 2])
         XCTAssertEqual(remaining.map(\.weight), [60, 70])
     }
@@ -219,7 +220,51 @@ final class WorkoutServiceTests: XCTestCase {
         WorkoutService.deleteSet(bench.orderedSets[1], in: context)
         WorkoutService.addSet(to: bench, in: context)
 
-        XCTAssertEqual(bench.orderedSets.filter { !$0.isDeleted }.map(\.setNumber), [1, 2, 3])
+        XCTAssertEqual(bench.orderedSets.map(\.setNumber), [1, 2, 3])
+    }
+
+    /// Удаление ПОСЛЕДНЕГО подхода: следующий добавленный подход получает номер без пропуска
+    /// и берёт значения из оставшегося последнего подхода, а не из удалённого.
+    func testAddSetAfterDeletingLastSetDoesNotSkipNumber() throws {
+        let context = ModelContext(try makeInMemoryContainer())
+        let workout = WorkoutService.startWorkout(program: program, in: context)
+        let bench = workout.orderedExercises[0]
+        for (set, weight) in zip(bench.orderedSets, [60.0, 70.0, 80.0]) {
+            set.weight = weight
+            set.reps = 8
+        }
+
+        WorkoutService.deleteSet(bench.orderedSets[2], in: context)
+        XCTAssertEqual(numbers(bench), [1, 2])
+
+        WorkoutService.addSet(to: bench, in: context)
+
+        XCTAssertEqual(numbers(bench), [1, 2, 3])
+        XCTAssertEqual(bench.orderedSets.map(\.weight), [60, 70, 70], "Копируется вес оставшегося подхода №2, а не удалённого")
+    }
+
+    /// Удалены все подходы упражнения: новый подход начинается с №1 и без остаточных значений.
+    func testAddSetAfterDeletingAllSetsStartsFromOneWithoutLeftovers() throws {
+        let context = ModelContext(try makeInMemoryContainer())
+        let workout = WorkoutService.startWorkout(program: program, in: context)
+        let bench = workout.orderedExercises[0]
+        for set in bench.orderedSets {
+            set.weight = 100
+            set.reps = 5
+            set.rir = 1
+        }
+        for set in bench.orderedSets.reversed() {
+            WorkoutService.deleteSet(set, in: context)
+        }
+        XCTAssertTrue(bench.orderedSets.isEmpty)
+
+        WorkoutService.addSet(to: bench, in: context)
+
+        XCTAssertEqual(numbers(bench), [1])
+        let added = try XCTUnwrap(bench.orderedSets.first)
+        XCTAssertEqual(added.weight, 0)
+        XCTAssertEqual(added.reps, 0)
+        XCTAssertNil(added.rir)
     }
 
     // MARK: - Отметка «выполнен»
@@ -278,12 +323,12 @@ final class WorkoutServiceTests: XCTestCase {
 
         XCTAssertTrue(workout.isFinished)
         XCTAssertEqual(workout.finishedAt, finishedAt)
-        let benchSets = bench.orderedSets.filter { !$0.isDeleted }
+        let benchSets = bench.orderedSets
         XCTAssertEqual(benchSets.map(\.setNumber), [1, 2])
         XCTAssertEqual(benchSets.map(\.weight), [100, 95])
         XCTAssertTrue(benchSets.allSatisfy(\.isCompleted))
         XCTAssertEqual(benchSets.map(\.completedAt), [finishedAt, finishedAt])
-        let bicepsSets = biceps.orderedSets.filter { !$0.isDeleted }
+        let bicepsSets = biceps.orderedSets
         XCTAssertEqual(bicepsSets.map(\.setNumber), [1])
         XCTAssertNotEqual(bicepsSets[0].completedAt, finishedAt, "Время ручной отметки не перезаписывается")
         XCTAssertEqual(workout.completedSetsCount, 3)
@@ -305,7 +350,7 @@ final class WorkoutServiceTests: XCTestCase {
 
         WorkoutService.finish(workout, in: context)
 
-        XCTAssertEqual(bench.orderedSets.filter { !$0.isDeleted }.count, 1)
+        XCTAssertEqual(bench.orderedSets.count, 1)
     }
 
     // MARK: - Удаление тренировки
@@ -332,7 +377,7 @@ final class WorkoutServiceTests: XCTestCase {
     // MARK: - Сохранность после перезапуска
 
     func testFinishedWorkoutSurvivesReopeningPersistentStore() throws {
-        let url = makeStoreURL()
+        let url = try makeStoreURL()
         let start = Date(timeIntervalSince1970: 1_700_000_000)
         let end = start.addingTimeInterval(3600)
 
@@ -385,7 +430,7 @@ final class WorkoutServiceTests: XCTestCase {
     }
 
     func testUnfinishedWorkoutWithEnteredValuesSurvivesReopening() throws {
-        let url = makeStoreURL()
+        let url = try makeStoreURL()
 
         do {
             let context = ModelContext(try openContainer(at: url))
@@ -409,8 +454,78 @@ final class WorkoutServiceTests: XCTestCase {
         }
     }
 
+    /// Тренировку начали, приложение перезапустилось, тренировку завершили уже после перезапуска.
+    func testWorkoutStartedBeforeRestartCanBeFinishedAfterIt() throws {
+        let url = try makeStoreURL()
+        let end = Date(timeIntervalSince1970: 1_700_003_600)
+
+        do {
+            let context = ModelContext(try openContainer(at: url))
+            let workout = WorkoutService.startWorkout(program: program, in: context)
+            let bench = workout.orderedExercises[0]
+            bench.orderedSets[0].weight = 100
+            bench.orderedSets[0].reps = 8
+            bench.orderedSets[1].weight = 100
+            bench.orderedSets[1].reps = 6
+            try context.save()
+        }
+
+        do {
+            let context = ModelContext(try openContainer(at: url))
+            let workout = try onlyWorkout(in: context)
+            XCTAssertFalse(workout.isFinished)
+            WorkoutService.finish(workout, in: context, now: end)
+        }
+
+        do {
+            let context = ModelContext(try openContainer(at: url))
+            let workout = try onlyWorkout(in: context)
+            XCTAssertTrue(workout.isFinished)
+            XCTAssertEqual(workout.finishedAt, end)
+            let bench = workout.orderedExercises[0]
+            XCTAssertEqual(numbers(bench), [1, 2])
+            XCTAssertEqual(bench.orderedSets.map(\.reps), [8, 6])
+            XCTAssertTrue(bench.orderedSets.allSatisfy(\.isCompleted))
+            XCTAssertTrue(workout.orderedExercises[1].orderedSets.isEmpty)
+        }
+    }
+
+    /// Прошлый результат берётся из самой поздней ЗАВЕРШЁННОЙ тренировки до текущей,
+    /// незавершённые и более поздние тренировки игнорируются.
+    func testPreviousResultUsesLatestFinishedWorkoutOnly() throws {
+        let context = ModelContext(try makeInMemoryContainer())
+        let day: TimeInterval = 86_400
+        let base = Date(timeIntervalSince1970: 1_700_000_000)
+
+        func finishedWorkout(at date: Date, reps: Int) {
+            let workout = WorkoutService.startWorkout(program: program, in: context, now: date)
+            workout.orderedExercises[0].orderedSets[0].weight = 100
+            workout.orderedExercises[0].orderedSets[0].reps = reps
+            WorkoutService.finish(workout, in: context, now: date.addingTimeInterval(3600))
+        }
+
+        finishedWorkout(at: base, reps: 5)
+        finishedWorkout(at: base.addingTimeInterval(2 * day), reps: 7)
+        // Незавершённая тренировка между ними с заполненным подходом — не должна учитываться.
+        let abandoned = WorkoutService.startWorkout(program: program, in: context, now: base.addingTimeInterval(3 * day))
+        abandoned.orderedExercises[0].orderedSets[0].reps = 12
+        WorkoutService.toggleCompleted(abandoned.orderedExercises[0].orderedSets[0], in: context)
+        let current = WorkoutService.startWorkout(program: program, in: context, now: base.addingTimeInterval(4 * day))
+        // Завершённая тренировка ПОЗЖЕ текущей — не должна учитываться.
+        finishedWorkout(at: base.addingTimeInterval(5 * day), reps: 9)
+
+        let previous = try XCTUnwrap(WorkoutHistory.previousResult(
+            forKey: "bench_press", before: current.date, excluding: current, in: context
+        ))
+        XCTAssertEqual(previous.date, base.addingTimeInterval(2 * day))
+        XCTAssertEqual(previous.sets.map(\.reps), [7])
+        XCTAssertNil(WorkoutHistory.previousResult(
+            forKey: "biceps", before: current.date, excluding: current, in: context
+        ), "У бицепса нет выполненных подходов в прошлых тренировках")
+    }
+
     func testDeletedSetStaysDeletedAfterReopening() throws {
-        let url = makeStoreURL()
+        let url = try makeStoreURL()
 
         do {
             let context = ModelContext(try openContainer(at: url))

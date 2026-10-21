@@ -1,7 +1,21 @@
 name: iOS simulator smoke and model tests
 on:
   workflow_dispatch:
+  # push — только в main; ветки проверяются через pull_request, чтобы не было двойных прогонов.
   push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ios-build.yml'
+      - 'project.yml'
+      - 'Tests/**'
+      - 'Models/**'
+      - 'UITests/**'
+      - 'App/**'
+      - 'Services/**'
+      - 'Views/**'
+      - 'ViewModels/**'
+      - 'Components/**'
+  pull_request:
     paths:
       - '.github/workflows/ios-build.yml'
       - 'project.yml'
@@ -16,7 +30,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ios-smoke-check-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -62,7 +76,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          xcodebuild -project FitnessApp.xcodeproj -scheme FitnessApp -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE_ID" -derivedDataPath "$RUNNER_TEMP/FitnessDerivedData" CODE_SIGNING_ALLOWED=NO test 2>&1 | tee "$RUNNER_TEMP/fitness-tests.log"
+          xcodebuild -project FitnessApp.xcodeproj -scheme FitnessApp -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE_ID" -derivedDataPath "$RUNNER_TEMP/FitnessDerivedData" -only-testing:FitnessAppTests CODE_SIGNING_ALLOWED=NO test 2>&1 | tee "$RUNNER_TEMP/fitness-tests.log"
       - name: Run UI tests on simulator
         shell: bash
         run: |
