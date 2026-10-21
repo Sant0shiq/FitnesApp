@@ -83,7 +83,7 @@ def main():
         "Do not recommend merging automatically. Max 1200 words.\n\n"
         f"PR #{PR}: {pr.get('title','')}\n\n" + "\n".join(snippets)
     )
-    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
     url = ("https://generativelanguage.googleapis.com/v1beta/models/"
            + urllib.parse.quote(model, safe="-._") + ":generateContent")
     answer = request(url, method="POST", payload={
@@ -99,7 +99,7 @@ def main():
 
     sha = pr.get("head", {}).get("sha", "")[:12]
     body = (f"## 🤖 Forma AI AutoBots: Gemini review\n\n"
-            f"PR #{PR}, commit \`{sha}\`. Автоматическое ревью только по доступному diff; "
+            f"PR #{PR}, commit `{sha}`. Автоматическое ревью только по доступному diff; "
             f"тесты этим агентом не запускались.\n\n{review[:12000]}\n\n"
             "**Решение о merge остаётся за владельцем.**")
     github(f"/repos/{REPO}/issues/{PR}/comments", method="POST", payload={"body": body})
