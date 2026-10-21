@@ -87,6 +87,6 @@ final class FitnessNavigationUITests: XCTestCase {
         let start = app.buttons["Начать тренировку"]
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         start.tap()
-        XCTAssertTrue(app.buttons["Продолжить тренировку"].waitForExistence(timeout: 10) || app.navigationBars.count > 1)
+        XCTAssertTrue(app.buttons["Завершить тренировку"].waitForExistence(timeout: 10))
     }
 }
