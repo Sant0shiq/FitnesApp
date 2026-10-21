@@ -34,6 +34,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: gemini-2.5-flash
+          GEMINI_MODEL: gemini-3.8-flash
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
         run: python3 scripts/autobots_gemini_review.py
