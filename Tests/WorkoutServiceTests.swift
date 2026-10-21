@@ -338,9 +338,10 @@ final class WorkoutServiceTests: XCTestCase {
         XCTAssertEqual(stored.count, 3)
     }
 
-    /// Фиксирует ТЕКУЩЕЕ поведение: подход с весом, но без повторений, при завершении удаляется.
-    /// Это риск потери данных из анализа Issue #1; менять поведение — отдельное решение владельца.
-    func testFinishCurrentlyRemovesSetWithWeightButNoReps() throws {
+    /// Решение по ревью PR #11: подход с весом без повторений молча не теряется.
+    /// Экран завершения находит такие подходы и предупреждает; если пользователь всё же завершает,
+    /// они удаляются (вес мог подставиться автоматически после предыдущего подхода).
+    func testSetsWithWeightButNoRepsAreReportedBeforeFinish() throws {
         let context = ModelContext(try makeInMemoryContainer())
         let workout = try WorkoutService.startWorkout(program: program, in: context)
         let bench = workout.orderedExercises[0]
@@ -348,9 +349,28 @@ final class WorkoutServiceTests: XCTestCase {
         bench.orderedSets[0].reps = 8
         bench.orderedSets[1].weight = 100
 
+        let pending = WorkoutService.setsWithWeightButNoReps(in: workout)
+        XCTAssertEqual(pending.map(\.setNumber), [2])
+        XCTAssertEqual(pending.first?.workoutExercise?.exerciseName, bench.exerciseName)
+
         try WorkoutService.finish(workout, in: context)
 
         XCTAssertEqual(bench.orderedSets.count, 1)
+        XCTAssertTrue(WorkoutService.setsWithWeightButNoReps(in: workout).isEmpty)
+    }
+
+    func testCompletedOrEmptySetsAreNotReportedAsWeightWithoutReps() throws {
+        let context = ModelContext(try makeInMemoryContainer())
+        let workout = try WorkoutService.startWorkout(program: program, in: context)
+        let biceps = workout.orderedExercises[1]
+        biceps.orderedSets[0].weight = 15
+        biceps.orderedSets[0].reps = 12
+        try WorkoutService.toggleCompleted(biceps.orderedSets[0], in: context)
+        // Вес перенёсся в следующий подход автоматически — он тоже попадает в предупреждение.
+        XCTAssertEqual(WorkoutService.setsWithWeightButNoReps(in: workout).map(\.setNumber), [2])
+
+        biceps.orderedSets[1].weight = 0
+        XCTAssertTrue(WorkoutService.setsWithWeightButNoReps(in: workout).isEmpty)
     }
 
     // MARK: - Удаление тренировки
