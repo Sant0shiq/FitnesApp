@@ -21,8 +21,11 @@ enum WorkoutService {
         }
     }
 
-    /// Выполняет одно действие и сохраняет его. Если сохранить не удалось — действие откатывается.
-    private static func commit<T>(_ context: ModelContext, action: String, _ change: () throws -> T) throws -> T {
+    /// Граница транзакции для каждого действия:
+    /// 1) сохраняются уже введённые правки — при ошибке ничего не откатывается, правки остаются в контексте;
+    /// 2) действие выполняется и сохраняется одним `save`; при любой ошибке действия или сохранения
+    ///    `rollback()` убирает все изменения действия, в базе не остаётся частичного состояния.
+    static func commit<T>(_ context: ModelContext, action: String, _ change: () throws -> T) throws -> T {
         try save(context, reason: "pending edits before \(action)")
         do {
             let result = try change()
@@ -44,9 +47,11 @@ enum WorkoutService {
     /// Веса не подставляются — прошлый результат показывается только подсказкой.
     @discardableResult
     static func startWorkout(program: WorkoutProgram, in context: ModelContext, now: Date = .now) throws -> Workout {
-        ExerciseSeeder.seedIfNeeded(in: context)
-
+        // Справочник дополняется внутри той же транзакции: упражнения и тренировка
+        // сохраняются вместе или вместе откатываются.
         return try commit(context, action: "start workout") {
+            try ExerciseSeeder.insertMissing(in: context)
+
             let workout = Workout(date: now, templateCode: program.code, title: program.title)
             context.insert(workout)
 

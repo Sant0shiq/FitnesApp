@@ -5,7 +5,17 @@ import SwiftData
 /// добавляются только упражнения с новыми ключами, переименованные не затираются.
 enum ExerciseSeeder {
     static func seedIfNeeded(in context: ModelContext) {
-        let existing = (try? context.fetch(FetchDescriptor<Exercise>())) ?? []
+        if (try? insertMissing(in: context)) == true {
+            try? context.save()
+        }
+    }
+
+    /// Добавляет в контекст недостающие упражнения, НЕ сохраняя их: сохраняет вызывающий
+    /// (например, вместе с новой тренировкой одним сохранением). Возвращает, было ли что-то добавлено.
+    /// Если справочник не удалось прочитать, бросает ошибку и ничего не добавляет (без дублей).
+    @discardableResult
+    static func insertMissing(in context: ModelContext) throws -> Bool {
+        let existing = try context.fetch(FetchDescriptor<Exercise>())
         let existingKeys = Set(existing.map(\.key))
 
         var inserted = false
@@ -18,8 +28,6 @@ enum ExerciseSeeder {
             ))
             inserted = true
         }
-        if inserted {
-            try? context.save()
-        }
+        return inserted
     }
 }

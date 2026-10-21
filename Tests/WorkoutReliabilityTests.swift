@@ -258,4 +258,74 @@ final class WorkoutReliabilityTests: XCTestCase {
         let sets = try bench(try onlyWorkout(in: try relaunch(url))).orderedSets
         XCTAssertEqual(sets.map(\.setNumber), [1, 2, 3])
     }
+
+    // MARK: - Граница транзакции при начале тренировки
+
+    private struct InjectedFailure: Error {}
+
+    private func catalogKeys(in context: ModelContext) throws -> [String] {
+        try context.fetch(FetchDescriptor<Exercise>()).map(\.key)
+    }
+
+    func testStartWorkoutSavesCatalogAndWorkoutTogether() throws {
+        let url = try makeStoreURL()
+        do {
+            let context = ModelContext(try openContainer(at: url))
+            try WorkoutService.startWorkout(program: program, in: context)
+            XCTAssertFalse(context.hasChanges)
+        }
+
+        let context = try relaunch(url)
+        let keys = try catalogKeys(in: context)
+        XCTAssertEqual(keys.count, Set(keys).count, "справочник без дублей")
+        XCTAssertEqual(Set(keys), Set(WorkoutPrograms.catalog.map(\.key)))
+        let workout = try onlyWorkout(in: context)
+        XCTAssertEqual(workout.orderedExercises.map(\.exerciseKey), ["bench_press", "biceps"])
+        XCTAssertEqual(try bench(workout).orderedSets.count, 4)
+    }
+
+    func testFailedStartLeavesNoPartialCatalogOrWorkout() throws {
+        let url = try makeStoreURL()
+        do {
+            let context = ModelContext(try openContainer(at: url))
+            // Тот же путь, что у startWorkout, но действие падает после вставки справочника и тренировки.
+            XCTAssertThrowsError(try WorkoutService.commit(context, action: "test failing start") { () throws -> Void in
+                try ExerciseSeeder.insertMissing(in: context)
+                context.insert(Workout(date: .now, templateCode: "T", title: "Тест"))
+                throw InjectedFailure()
+            })
+            XCTAssertFalse(context.hasChanges, "rollback убрал всё, что вставило действие")
+        }
+
+        do {
+            let context = try relaunch(url)
+            XCTAssertTrue(try catalogKeys(in: context).isEmpty)
+            XCTAssertTrue(try context.fetch(FetchDescriptor<Workout>()).isEmpty)
+            // Повторная попытка после ошибки проходит.
+            try WorkoutService.startWorkout(program: program, in: context)
+        }
+
+        let context = try relaunch(url)
+        let keys = try catalogKeys(in: context)
+        XCTAssertEqual(keys.count, Set(keys).count, "после повтора справочник без дублей")
+        _ = try onlyWorkout(in: context)
+    }
+
+    func testFailedActionKeepsEarlierEnteredValues() throws {
+        let url = try makeStoreURL()
+        do {
+            let context = ModelContext(try openContainer(at: url))
+            let workout = try WorkoutService.startWorkout(program: program, in: context)
+            let first = try XCTUnwrap(try bench(workout).orderedSets.first)
+            first.weight = 70   // введено, но ещё не сохранено
+
+            XCTAssertThrowsError(try WorkoutService.commit(context, action: "test failing action") { () throws -> Void in
+                context.insert(Workout(date: .now, templateCode: "T", title: "Лишняя"))
+                throw InjectedFailure()
+            })
+        }
+
+        let workout = try onlyWorkout(in: try relaunch(url))
+        XCTAssertEqual(try XCTUnwrap(try bench(workout).orderedSets.first).weight, 70)
+    }
 }
