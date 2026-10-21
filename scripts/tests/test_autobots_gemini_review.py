@@ -19,6 +19,7 @@ SCRIPTS = Path(__file__).resolve().parents[1]
 REPO = "Sant0shiq/FitnesApp"
 GEMINI_KEY = "test-gemini-key-must-not-leak"
 MARKER = "<!-- forma-autobots-gemini:auto -->"
+MARKER_STATUS = "<!-- forma-autobots-status -->"
 GEMINI_TEXT = "ВЕРДИКТ: БЕЗ КРИТИЧНЫХ ЗАМЕЧАНИЙ\nЗамечаний нет."
 
 
@@ -59,6 +60,8 @@ class FakeApis:
         self.gemini_calls = 0
         self.posted_reviews = []
         self.timeouts = []
+        self.comments = []          # комментарии PR (issue comments)
+        self.comment_writes = []    # ("POST" | "PATCH", id)
 
     def urlopen(self, req, timeout=None):
         url, method = req.full_url, req.get_method()
@@ -70,6 +73,20 @@ class FakeApis:
                 raise item
             return FakeResponse(item)
         path = url.replace("https://api.github.com", "")
+        if path.endswith("/issues/14/comments?per_page=100"):
+            return FakeResponse(self.comments)
+        if method == "POST" and path.endswith("/issues/14/comments"):
+            comment = {"id": 100 + len(self.comments), "user": {"login": "github-actions[bot]"},
+                       "body": json.loads(req.data.decode("utf-8"))["body"]}
+            self.comments.append(comment)
+            self.comment_writes.append(("POST", comment["id"]))
+            return FakeResponse(comment)
+        if method == "PATCH" and "/issues/comments/" in path:
+            comment_id = int(path.rsplit("/", 1)[1])
+            comment = next(c for c in self.comments if c["id"] == comment_id)
+            comment["body"] = json.loads(req.data.decode("utf-8"))["body"]
+            self.comment_writes.append(("PATCH", comment_id))
+            return FakeResponse(comment)
         if method == "POST" and path.endswith("/reviews"):
             body = json.loads(req.data.decode("utf-8"))["body"]
             self.posted_reviews.append(body)
@@ -95,6 +112,7 @@ class GeminiReviewTests(unittest.TestCase):
         module = load("autobots_gemini_review", {
             "GITHUB_REPOSITORY": REPO, "GITHUB_TOKEN": "test-github-token", "GEMINI_API_KEY": GEMINI_KEY,
             "PR_NUMBER": "14", "REVIEW_TRIGGER": trigger, "RESULT_FILE": str(result_file),
+            "RUN_URL": f"https://github.com/{REPO}/actions/runs/7",
         })
         sleeps = []
         module.sleep = sleeps.append
@@ -111,6 +129,7 @@ class GeminiReviewTests(unittest.TestCase):
                 module.record("failed", str(e))
             finally:
                 module.save_result()
+            module.upsert_status_comment()
         logs = out.getvalue() + err.getvalue()
         self.assertNotIn(GEMINI_KEY, logs, "API-ключ попал в лог")
         self.assertNotIn("test-github-token", logs)
@@ -209,6 +228,61 @@ class GeminiReviewTests(unittest.TestCase):
         self.assertEqual(result["status"], "posted")
         self.assertEqual(len(apis.posted_reviews), 2)
         self.assertNotIn(MARKER, apis.posted_reviews[1])
+
+    def status_json(self, apis):
+        bodies = [c["body"] for c in apis.comments if MARKER_STATUS in c["body"]]
+        self.assertEqual(len(bodies), 1, "Ровно один комментарий-итог на PR")
+        block = bodies[0].split("```json\n", 1)[1].split("\n```", 1)[0]
+        return json.loads(block)
+
+    def test_status_comment_is_created_and_machine_readable(self):
+        apis = FakeApis([gemini_ok()])
+        self.run_review(apis)
+        data = self.status_json(apis)
+        self.assertEqual(data["schema"], "forma-autobots-status/v1")
+        self.assertEqual(data["pr"], 14)
+        self.assertEqual(data["head_sha"], "704516e0aaaa")
+        self.assertEqual(data["gemini"]["status"], "posted")
+        self.assertEqual(data["gemini"]["verdict"], "БЕЗ КРИТИЧНЫХ ЗАМЕЧАНИЙ")
+        self.assertEqual(data["run_url"], f"https://github.com/{REPO}/actions/runs/7")
+
+    def test_status_comment_records_failure_then_is_updated_not_duplicated(self):
+        apis = FakeApis([http_error(503), http_error(503), http_error(503), gemini_ok()])
+        self.run_review(apis)
+        failed = self.status_json(apis)
+        self.assertEqual(failed["gemini"]["status"], "failed")
+        self.assertEqual(failed["gemini"]["http_status"], 503)
+        self.assertEqual(failed["gemini"]["attempts"], 3)
+        self.run_review(apis)
+        self.assertEqual(self.status_json(apis)["gemini"]["status"], "posted")
+        self.assertEqual([w[0] for w in apis.comment_writes], ["POST", "PATCH"])
+
+    def test_skipped_duplicate_run_does_not_touch_status_comment(self):
+        apis = FakeApis([gemini_ok()])
+        self.run_review(apis)
+        self.run_review(apis)                            # пропуск: ревью уже есть
+        self.assertEqual(apis.comment_writes, [("POST", 100)])
+
+    def test_status_comment_ignores_marker_from_other_users(self):
+        apis = FakeApis([gemini_ok()])
+        apis.comments.append({"id": 1, "user": {"login": "someone"}, "body": MARKER_STATUS})
+        self.run_review(apis)
+        self.assertEqual(apis.comment_writes[0][0], "POST")
+        self.assertEqual(apis.comments[0]["body"], MARKER_STATUS, "Чужой комментарий не редактируется")
+
+    def test_status_comment_failure_does_not_change_result(self):
+        apis = FakeApis([gemini_ok()])
+        original = apis.urlopen
+
+        def broken_comments(req, timeout=None):
+            if "/issues/14/comments" in req.full_url:
+                raise http_error(403, "Resource not accessible by integration")
+            return original(req, timeout)
+        apis.urlopen = broken_comments
+        code, result, _, logs = self.run_review(apis)
+        self.assertEqual(code, 0)
+        self.assertEqual(result["status"], "posted")
+        self.assertIn("Status comment not updated", logs)
 
     def test_parse_retry_after_http_date(self):
         module = load("autobots_gemini_review", {"GITHUB_REPOSITORY": REPO, "GITHUB_TOKEN": "t"})
