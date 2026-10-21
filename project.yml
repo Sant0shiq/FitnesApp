@@ -28,3 +28,14 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIRequiresFullScreen: NO
         SWIFT_EMIT_LOC_STRINGS: YES
+  FitnessAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: FitnessApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fitnessapp.personaltracker.tests
+        GENERATE_INFOPLIST_FILE: YES
