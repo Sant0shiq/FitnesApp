@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Post safe, concise GitHub activity notifications to Telegram.
+
+Required env: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, GITHUB_EVENT_PATH,
+GITHUB_EVENT_NAME, GITHUB_REPOSITORY. No external dependencies.
+"""
+import json
+import os
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+def main():
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
+    if not token or not chat_id:
+        print("Telegram not configured: add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID as Actions secrets.")
+        return 0
+
+    with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+        event = json.load(f)
+    kind = os.environ.get("GITHUB_EVENT_NAME", "")
+    repo = os.environ.get("GITHUB_REPOSITORY", "Sant0shiq/FitnesApp")
+    action = event.get("action", "")
+    lines = ["Forma AI | GitHub", repo]
+
+    if kind == "issues":
+        issue = event.get("issue", {})
+        if action not in ("opened", "closed", "reopened"):
+            return 0
+        lines += [f"Задача #{issue.get('number')}: {action}", str(issue.get("title", ""))[:180], issue.get("html_url", "")]
+    elif kind == "pull_request":
+        pr = event.get("pull_request", {})
+        if action not in ("opened", "reopened", "ready_for_review", "closed"):
+            return 0
+        state = "merged" if pr.get("merged") else action
+        lines += [f"PR #{pr.get('number')}: {state}", str(pr.get("title", ""))[:180], pr.get("html_url", "")]
+    elif kind == "pull_request_review":
+        if action != "submitted":
+            return 0
+        pr = event.get("pull_request", {})
+        review = event.get("review", {})
+        lines += [f"Ревью PR #{pr.get('number')}: {review.get('state', 'submitted')}",
+                  f"Автор: {review.get('user', {}).get('login', '?')}",
+                  review.get("html_url", pr.get("html_url", ""))]
+    elif kind == "workflow_run":
+        run = event.get("workflow_run", {})
+        if action != "completed":
+            return 0
+        lines += [f"Сборка: {run.get('conclusion', 'unknown')}",
+                  str(run.get("name", ""))[:180], run.get("html_url", "")]
+    elif kind == "workflow_dispatch":
+        lines += ["Тестовое уведомление: связь GitHub → Telegram работает.",
+                  f"https://github.com/{repo}/actions"]
+    else:
+        return 0
+
+    body = "\n".join(str(x) for x in lines if x)
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    data = urllib.parse.urlencode({"chat_id": chat_id, "text": body, "disable_web_page_preview": "true"}).encode()
+    req = urllib.request.Request(url, data=data, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            result = json.load(resp)
+            if not result.get("ok"):
+                print("Telegram API did not accept message", file=sys.stderr)
+                return 1
+    except (urllib.error.URLError, ValueError) as exc:
+        print(f"Telegram delivery failed: {type(exc).__name__}", file=sys.stderr)
+        return 1
+    print("Telegram notification delivered.")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())
