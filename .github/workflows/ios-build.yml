@@ -7,6 +7,8 @@ on:
       - 'project.yml'
       - 'Tests/**'
       - 'Models/**'
+      - 'UITests/**'
+      - 'App/**'
 permissions:
   contents: read
 concurrency:
@@ -57,6 +59,11 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project FitnessApp.xcodeproj -scheme FitnessApp -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE_ID" -derivedDataPath "$RUNNER_TEMP/FitnessDerivedData" CODE_SIGNING_ALLOWED=NO test 2>&1 | tee "$RUNNER_TEMP/fitness-tests.log"
+      - name: Run UI tests on simulator
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -project FitnessApp.xcodeproj -scheme FitnessApp -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE_ID" -derivedDataPath "$RUNNER_TEMP/FitnessDerivedData" -only-testing:FitnessAppUITests CODE_SIGNING_ALLOWED=NO test 2>&1 | tee "$RUNNER_TEMP/fitness-ui-tests.log"
       - name: Upload simulator screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -67,5 +74,6 @@ jobs:
             ${{ runner.temp }}/fitness-relaunch.png
             ${{ runner.temp }}/fitness-build.log
             ${{ runner.temp }}/fitness-tests.log
+            ${{ runner.temp }}/fitness-ui-tests.log
           retention-days: 3
           if-no-files-found: ignore
