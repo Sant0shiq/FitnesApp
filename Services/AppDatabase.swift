@@ -25,9 +25,14 @@ enum AppDatabase {
     }
 
     /// Открывает базу приложения; при ошибке пишет её в лог и возвращает её для экрана ошибки.
+    /// Перед открытием файла на диске делается резервная копия (не чаще раза в сутки).
     static func open(inMemory: Bool) -> Result<ModelContainer, Error> {
+        let configuration = defaultConfiguration(inMemory: inMemory)
+        if !inMemory {
+            StoreBackup.backupIfNeeded(storeURL: configuration.url)
+        }
         do {
-            return .success(try makeContainer(configuration: defaultConfiguration(inMemory: inMemory)))
+            return .success(try makeContainer(configuration: configuration))
         } catch {
             logger.fault("Store failed to open: \(String(describing: error), privacy: .public)")
             return .failure(error)
