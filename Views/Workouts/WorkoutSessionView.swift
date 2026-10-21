@@ -170,6 +170,8 @@ struct WorkoutExerciseSection: View {
     let onToggle: (WorkoutSet) -> Void
     let onAddSet: () -> Void
     let onDeleteSet: (WorkoutSet) -> Void
+    @State private var setPendingDeletion: WorkoutSet?
+    @State private var showDeleteConfirmation = false
 
     var body: some View {
         let sets = item.orderedSets
@@ -186,7 +188,11 @@ struct WorkoutExerciseSection: View {
                     set: set,
                     unit: item.unit,
                     hint: previous?.sets.first { $0.setNumber == set.setNumber },
-                    onToggle: { onToggle(set) }
+                    onToggle: { onToggle(set) },
+                    onDelete: {
+                        setPendingDeletion = set
+                        showDeleteConfirmation = true
+                    }
                 )
             }
             .onDelete { offsets in
@@ -217,6 +223,15 @@ struct WorkoutExerciseSection: View {
                     .foregroundStyle(.secondary)
             }
             .textCase(nil)
+        }
+        .confirmationDialog("Удалить подход?", isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
+            Button("Удалить подход", role: .destructive) {
+                if let setPendingDeletion { onDeleteSet(setPendingDeletion) }
+                setPendingDeletion = nil
+            }
+            Button("Отмена", role: .cancel) { setPendingDeletion = nil }
+        } message: {
+            Text("Подход будет удалён, остальные перенумеруются.")
         }
     }
 }
@@ -269,16 +284,18 @@ struct SetRowView: View {
     let unit: String
     let hint: SetSnapshot?
     let onToggle: () -> Void
+    let onDelete: () -> Void
 
     @State private var weightText: String
     @State private var repsText: String
     @State private var rirText: String
 
-    init(set: WorkoutSet, unit: String, hint: SetSnapshot?, onToggle: @escaping () -> Void) {
+    init(set: WorkoutSet, unit: String, hint: SetSnapshot?, onToggle: @escaping () -> Void, onDelete: @escaping () -> Void) {
         self.set = set
         self.unit = unit
         self.hint = hint
         self.onToggle = onToggle
+        self.onDelete = onDelete
         _weightText = State(initialValue: set.weight > 0 ? Fmt.compact(set.weight) : "")
         _repsText = State(initialValue: set.reps > 0 ? String(set.reps) : "")
         _rirText = State(initialValue: set.rir.map { String($0) } ?? "")
@@ -319,6 +336,14 @@ struct SetRowView: View {
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(set.isCompleted ? "Подход выполнен" : "Отметить подход выполненным")
+
+            Button(role: .destructive, action: onDelete) {
+                Image(systemName: "trash")
+                    .font(.subheadline)
+                    .foregroundStyle(.red)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Удалить подход \(set.setNumber)")
         }
         .onChange(of: weightText) { _, newValue in
             set.weight = max(NumberParser.parse(newValue) ?? 0, 0)
