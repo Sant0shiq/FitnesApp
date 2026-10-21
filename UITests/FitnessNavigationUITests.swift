@@ -1,0 +1,50 @@
+import XCTest
+
+final class FitnessNavigationUITests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    func testMainTabsAndTrackingScreensOpen() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        XCTAssertTrue(app.tabBars.buttons["Главная"].waitForExistence(timeout: 20))
+        app.tabBars.buttons["Питание"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Питание"].exists)
+        app.tabBars.buttons["Тренировки"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Тренировки"].exists)
+        app.tabBars.buttons["Ещё"].tap()
+
+        let weight = app.cells.containing(.staticText, identifier: "Вес").firstMatch
+        XCTAssertTrue(weight.waitForExistence(timeout: 10))
+        weight.tap()
+        XCTAssertTrue(app.navigationBars["Вес"].waitForExistence(timeout: 10))
+        app.navigationBars.buttons.firstMatch.tap()
+
+        let water = app.cells.containing(.staticText, identifier: "Вода").firstMatch
+        XCTAssertTrue(water.waitForExistence(timeout: 10))
+        water.tap()
+        XCTAssertTrue(app.navigationBars["Вода"].waitForExistence(timeout: 10))
+    }
+
+    func testAddWeightFromEmptyState() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing"]
+        app.launch()
+        app.tabBars.buttons["Ещё"].tap()
+        app.cells.containing(.staticText, identifier: "Вес").firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Вес"].waitForExistence(timeout: 10))
+
+        let add = app.buttons["Добавить вес"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+        XCTAssertTrue(app.navigationBars["Новый вес"].waitForExistence(timeout: 10))
+        let weightField = app.textFields["0,0"]
+        XCTAssertTrue(weightField.waitForExistence(timeout: 10))
+        weightField.tap()
+        weightField.typeText("110")
+        app.buttons["Сохранить"].tap()
+        XCTAssertTrue(app.staticTexts["110,0 кг"].waitForExistence(timeout: 10))
+    }
+}
