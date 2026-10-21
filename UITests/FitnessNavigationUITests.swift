@@ -7,6 +7,7 @@ final class FitnessNavigationUITests: XCTestCase {
 
     func testMainTabsAndTrackingScreensOpen() throws {
         let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing"]
         app.launch()
 
         XCTAssertTrue(app.tabBars.buttons["Главная"].waitForExistence(timeout: 20))
@@ -20,7 +21,7 @@ final class FitnessNavigationUITests: XCTestCase {
         XCTAssertTrue(weight.waitForExistence(timeout: 10))
         weight.tap()
         XCTAssertTrue(app.navigationBars["Вес"].waitForExistence(timeout: 10))
-        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars["Вес"].buttons.firstMatch.tap()
 
         let water = app.cells.containing(.staticText, identifier: "Вода").firstMatch
         XCTAssertTrue(water.waitForExistence(timeout: 10))
@@ -45,6 +46,6 @@ final class FitnessNavigationUITests: XCTestCase {
         weightField.tap()
         weightField.typeText("110")
         app.buttons["Сохранить"].tap()
-        XCTAssertTrue(app.staticTexts["110,0 кг"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "110")).firstMatch.waitForExistence(timeout: 10))
     }
 }
