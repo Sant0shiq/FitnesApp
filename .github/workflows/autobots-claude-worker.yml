@@ -33,7 +33,10 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ github.token }}
-          claude_args: |
+                    claude_args: |
+            --max-turns 12
+            --allowedTools "Read,Glob,Grep,Write,Edit,Bash(git status:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh issue view:*)"
+          prompt: |
   --max-turns 12
   --allowedTools "Read,Glob,Grep,Write,Edit,Bash(git status:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh issue view:*)"
           prompt: |
