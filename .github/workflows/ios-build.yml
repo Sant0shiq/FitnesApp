@@ -9,10 +9,14 @@ on:
       - 'Models/**'
       - 'UITests/**'
       - 'App/**'
+      - 'Services/**'
+      - 'Views/**'
+      - 'ViewModels/**'
+      - 'Components/**'
 permissions:
   contents: read
 concurrency:
-  group: ios-smoke-check
+  group: ios-smoke-check-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
