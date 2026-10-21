@@ -13,7 +13,7 @@ The workflow `.github/workflows/autobots-claude-worker.yml` provides an **opt-in
 1. Open Actions → Forma AI AutoBots - Claude issue worker → Run workflow.
 2. Choose `main` and enter the number of a small, clearly scoped GitHub Issue.
 3. Inspect job logs and resulting branch/PR. Do not auto-merge.
-4. Gemini review is a separate workflow, manually dispatched or opt-in with `autobots-review` label.
+4. After a successful `gh pr create`, the publish job dispatches the Gemini review workflow once (`trigger=autobots`) for the new PR. The verdict goes to Telegram. Manual dispatch and the `autobots-review` label still work.
 
 ## Safety and limits
 - Workflow has GitHub `contents: write` and `pull-requests: write` to create branches/PRs. This is privileged automation. Protect `main` with branch rules; prompt instructions are not an access-control boundary.
