@@ -75,7 +75,7 @@ final class FitnessNavigationUITests: XCTestCase {
         let addFood = app.buttons["Добавить продукт"].firstMatch
         XCTAssertTrue(addFood.waitForExistence(timeout: 10))
         addFood.tap()
-        XCTAssertTrue(app.sheets.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Ввести вручную"].waitForExistence(timeout: 10))
     }
 
     func testWorkoutStartOpensSession() throws {
@@ -87,6 +87,6 @@ final class FitnessNavigationUITests: XCTestCase {
         let start = app.buttons["Начать тренировку"]
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         start.tap()
-        XCTAssertTrue(app.buttons["Завершить тренировку"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Завершить"].firstMatch.waitForExistence(timeout: 10))
     }
 }
