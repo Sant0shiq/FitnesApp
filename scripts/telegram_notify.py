@@ -6,6 +6,7 @@ GITHUB_EVENT_NAME, GITHUB_REPOSITORY. No external dependencies.
 
 FORMA_NOTIFY=gemini_review: итог Gemini review из файла GEMINI_RESULT
 (пишет autobots_gemini_review.py), плюс PR_NUMBER и RUN_URL.
+FORMA_NOTIFY=message: готовый текст NOTIFY_TEXT (например, итог Claude autofix) и RUN_URL.
 """
 import json
 import os
@@ -53,6 +54,11 @@ def main():
     repo = os.environ.get("GITHUB_REPOSITORY", "Sant0shiq/FitnesApp")
     if os.environ.get("FORMA_NOTIFY") == "gemini_review":
         return send(token, chat_id, "\n".join(str(x) for x in gemini_review_lines(repo)))
+    if os.environ.get("FORMA_NOTIFY") == "message":
+        # Готовый текст от доверенного шага workflow (например, итог Claude autofix).
+        text = os.environ.get("NOTIFY_TEXT", "")[:1500]
+        return send(token, chat_id, "\n".join(x for x in ["Forma AI | AutoBots", repo, text,
+                                                          os.environ.get("RUN_URL", "")] if x))
 
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
         event = json.load(f)

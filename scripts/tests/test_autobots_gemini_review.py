@@ -18,7 +18,7 @@ from unittest import mock
 SCRIPTS = Path(__file__).resolve().parents[1]
 REPO = "Sant0shiq/FitnesApp"
 GEMINI_KEY = "test-gemini-key-must-not-leak"
-MARKER = "<!-- forma-autobots-gemini:auto -->"
+MARKER = "<!-- forma-autobots-gemini:auto sha=704516e0aaaa -->"
 MARKER_STATUS = "<!-- forma-autobots-status -->"
 GEMINI_TEXT = "ВЕРДИКТ: БЕЗ КРИТИЧНЫХ ЗАМЕЧАНИЙ\nЗамечаний нет."
 
@@ -57,6 +57,7 @@ class FakeApis:
         self.gemini_script = list(gemini_script)
         self.reviews = list(reviews or [])
         self.head_ref = head_ref
+        self.head_sha = "704516e0aaaa"
         self.gemini_calls = 0
         self.posted_reviews = []
         self.timeouts = []
@@ -98,7 +99,7 @@ class FakeApis:
             return FakeResponse([{"filename": "docs/a.md", "patch": "+text"}])
         if path.endswith("/pulls/14"):
             return FakeResponse({"state": "open", "draft": False, "title": "Claude AutoBot: issue #12",
-                                 "head": {"ref": self.head_ref, "sha": "704516e0aaaa", "repo": {"full_name": REPO}}})
+                                 "head": {"ref": self.head_ref, "sha": self.head_sha, "repo": {"full_name": REPO}}})
         raise AssertionError(f"unexpected request {method} {path}")
 
 
@@ -214,6 +215,25 @@ class GeminiReviewTests(unittest.TestCase):
         self.assertEqual(len(apis.posted_reviews), 1)
         self.assertTrue(apis.posted_reviews[0].endswith(MARKER))
 
+    def test_new_commit_after_autofix_gets_exactly_one_new_review(self):
+        apis = FakeApis([gemini_ok(), gemini_ok(), gemini_ok()])
+        self.run_review(apis)
+        apis.head_sha = "abcdef123456"                   # autofix запушил новый коммит
+        self.assertEqual(self.run_review(apis)[1]["status"], "posted")
+        self.assertEqual(self.run_review(apis)[1]["status"], "skipped")
+        self.assertEqual(len(apis.posted_reviews), 2)
+        self.assertIn("sha=abcdef123456", apis.posted_reviews[1])
+        self.assertEqual(apis.gemini_calls, 2)
+
+    def test_automatic_reviews_are_capped_per_pr(self):
+        old = [{"user": {"login": "github-actions[bot]"},
+                "body": f"r <!-- forma-autobots-gemini:auto sha=old{i} -->"} for i in range(4)]
+        apis = FakeApis([gemini_ok()], reviews=old)
+        code, result, _, _ = self.run_review(apis)
+        self.assertEqual(result["status"], "skipped")
+        self.assertIn("лимит", result["reason"])
+        self.assertEqual(apis.gemini_calls, 0)
+
     def test_failed_run_can_be_retried_automatically(self):
         apis = FakeApis([http_error(503), http_error(503), http_error(503), gemini_ok()])
         self.assertEqual(self.run_review(apis)[1]["status"], "failed")
@@ -302,6 +322,9 @@ class TelegramGeminiResultTests(unittest.TestCase):
             "FORMA_NOTIFY": "gemini_review", "GEMINI_RESULT": str(path), "PR_NUMBER": "14",
             "RUN_URL": f"https://github.com/{REPO}/actions/runs/1",
         }
+        return self.deliver(env)
+
+    def deliver(self, env):
         module = load("telegram_notify", env)
         sent = []
 
@@ -337,6 +360,16 @@ class TelegramGeminiResultTests(unittest.TestCase):
         self.assertIn("✅ Gemini review опубликован", text)
         self.assertIn("Вердикт: ЕСТЬ ЗАМЕЧАНИЯ", text)
         self.assertIn("#review-1", text)
+
+    def test_autofix_message_mode(self):
+        text = self.deliver({
+            "GITHUB_REPOSITORY": REPO, "TELEGRAM_BOT_TOKEN": "tg-token", "TELEGRAM_CHAT_ID": "42",
+            "FORMA_NOTIFY": "message", "NOTIFY_TEXT": "PR #21: Claude autofix, раунд 1 из 3" + "x" * 5000,
+            "RUN_URL": f"https://github.com/{REPO}/actions/runs/2",
+        })
+        self.assertIn("PR #21: Claude autofix, раунд 1 из 3", text)
+        self.assertIn("/actions/runs/2", text, "ссылка на запуск не обрезается длинным текстом")
+        self.assertNotIn("tg-token", text)
 
 
 if __name__ == "__main__":
