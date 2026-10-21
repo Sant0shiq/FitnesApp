@@ -28,7 +28,7 @@ def request(url, *, method="GET", payload=None, headers=None, timeout=40):
         service = "Gemini" if url.startswith("https://generativelanguage.googleapis.com/") else "GitHub"
         try:
             details = json.loads(e.read().decode("utf-8"))
-            message = str(details.get("error", {}).get("message", ""))[:400]
+            message = str(details.get("error", {}).get("message") or details.get("message") or "")[:400]
         except (ValueError, UnicodeError):
             message = ""
         # Never include URLs, credentials, or request bodies in diagnostics.
@@ -51,11 +51,13 @@ def main():
         print("No valid PR number.", file=sys.stderr)
         return 1
 
+    print("Stage: read PR metadata", flush=True)
     pr = github(f"/repos/{REPO}/pulls/{PR}")
     if pr.get("state") != "open" or pr.get("draft"):
         print("PR is not open or is draft; skipped.")
         return 0
     # Do not send the repository's private code to an external model without owner consent.
+    print("Stage: read PR diff", flush=True)
     files = github(f"/repos/{REPO}/pulls/{PR}/files?per_page=100")
     snippets = []
     total = 0
@@ -86,6 +88,7 @@ def main():
     model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
     url = ("https://generativelanguage.googleapis.com/v1beta/models/"
            + urllib.parse.quote(model, safe="-._") + ":generateContent")
+    print("Stage: Gemini review generation", flush=True)
     answer = request(url, method="POST", payload={
         "contents": [{"parts": [{"text": instructions}]}],
         "generationConfig": {"temperature": 0.2, "maxOutputTokens": 2200},
@@ -102,6 +105,7 @@ def main():
             f"PR #{PR}, commit `{sha}`. Автоматическое ревью только по доступному diff; "
             f"тесты этим агентом не запускались.\n\n{review[:12000]}\n\n"
             "**Решение о merge остаётся за владельцем.**")
+    print("Stage: post GitHub PR comment", flush=True)
     github(f"/repos/{REPO}/issues/{PR}/comments", method="POST", payload={"body": body})
     print(f"Review posted to PR #{PR}.")
     return 0
