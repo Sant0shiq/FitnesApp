@@ -128,6 +128,7 @@ struct DayNutritionView: View {
     @Environment(\.modelContext) private var context
     @Query private var entries: [MealEntry]
     @State private var editingEntry: MealEntry?
+    @State private var pendingDeletion: [MealEntry]?
 
     let goals: Goals
     let onAdd: (MealType) -> Void
@@ -176,7 +177,8 @@ struct DayNutritionView: View {
                         .buttonStyle(.plain)
                     }
                     .onDelete { offsets in
-                        delete(at: offsets, from: model.entries(for: type))
+                        let items = model.entries(for: type)
+                        pendingDeletion = offsets.map { items[$0] }
                     }
 
                     Button {
@@ -199,6 +201,9 @@ struct DayNutritionView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .confirmDeletion($pendingDeletion, title: "Удалить запись о еде?") { items in
+            delete(items)
+        }
         .sheet(item: $editingEntry) { entry in
             NavigationStack {
                 MealEntryFormView(entry: entry)
@@ -221,9 +226,9 @@ struct DayNutritionView: View {
         .textCase(nil)
     }
 
-    private func delete(at offsets: IndexSet, from items: [MealEntry]) {
-        for index in offsets {
-            context.delete(items[index])
+    private func delete(_ items: [MealEntry]) {
+        for entry in items where !entry.isDeleted {
+            context.delete(entry)
         }
         try? context.save()
     }

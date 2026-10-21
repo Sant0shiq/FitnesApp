@@ -39,6 +39,7 @@ struct DayWaterView: View {
 
     @State private var showCustomAmount = false
     @State private var showGoalEditor = false
+    @State private var pendingDeletion: [WaterEntry]?
 
     let day: Date
     let goalMl: Int
@@ -101,9 +102,7 @@ struct DayWaterView: View {
                         entryRow(entry)
                     }
                     .onDelete { offsets in
-                        for index in offsets {
-                            WaterService.delete(model.entries[index], in: context)
-                        }
+                        pendingDeletion = offsets.map { model.entries[$0] }
                     }
                 }
             } header: {
@@ -134,6 +133,11 @@ struct DayWaterView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .confirmDeletion($pendingDeletion, title: "Удалить запись воды?") { items in
+            for entry in items where !entry.isDeleted {
+                WaterService.delete(entry, in: context)
+            }
+        }
         .sheet(isPresented: $showCustomAmount) {
             WaterAmountView(day: day)
         }
