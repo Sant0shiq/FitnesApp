@@ -10,6 +10,6 @@ struct FitnessAppApp: App {
             RootTabView()
                 .preferredColorScheme(.dark)
         }
-        .modelContainer(for: AppSchema.models)
+        .modelContainer(for: AppSchema.models, inMemory: ProcessInfo.processInfo.arguments.contains("-ui-testing"))
     }
 }
