@@ -7,7 +7,8 @@
 2. GitHub → Settings → Secrets and variables → Actions → New repository secret: `GEMINI_API_KEY`. Никогда не помещайте ключ в PR, Issue, Telegram или чат.
 3. GitHub → Actions → **Forma AI AutoBots - Gemini PR review** → Run workflow → введите номер открытого PR (например, 11). Скрипт проверит diff и оставит комментарий в PR.
 4. Для автоматического ревью при обновлениях PR создайте метку `autobots-review` и назначьте её PR. Workflow срабатывает при открытии, ready_for_review и synchronize, если метка уже есть. Если метку добавили к существующему PR, запустите workflow вручную один раз.
-5. Telegram уже сообщает о событиях PR и ревью, но этот reviewer пишет обычный PR comment. Для отдельного уведомления об AI-review потребуется добавить `issue_comment` event в Telegram workflow (после тестирования).
+5. Итог ревью (вердикт, ссылка на review, начало текста или причина пропуска/ошибки) workflow сам отправляет в Telegram.
+6. PR, открытые Claude AutoBot, получают ревью автоматически: задание publish запускает этот workflow с `trigger=autobots`. Автоматическое ревью делается один раз на PR и только для веток `claude/issue-N`; повтор пропускается без запроса к Gemini. Ручной запуск (`trigger=manual`) всегда разрешён.
 
 ## Ограничения безопасности
 - API-запросы отправляют содержимое diff внешнему провайдеру Google. Используйте только с разрешения владельца репозитория. Не отправляйте ключи, приватные данные и большие секреты через diff.

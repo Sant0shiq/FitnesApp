@@ -3,6 +3,9 @@
 
 Required env: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, GITHUB_EVENT_PATH,
 GITHUB_EVENT_NAME, GITHUB_REPOSITORY. No external dependencies.
+
+FORMA_NOTIFY=gemini_review: итог Gemini review из файла GEMINI_RESULT
+(пишет autobots_gemini_review.py), плюс PR_NUMBER и RUN_URL.
 """
 import json
 import os
@@ -11,6 +14,28 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+def gemini_review_lines(repo):
+    """Итог Gemini review. Текст ревью — недоверенный, отправляется как plain text."""
+    pr = os.environ.get("PR_NUMBER", "?")
+    run_url = os.environ.get("RUN_URL", "")
+    try:
+        with open(os.environ.get("GEMINI_RESULT", ""), encoding="utf-8") as f:
+            result = json.load(f)
+    except (OSError, ValueError):
+        result = {"status": "failed", "reason": "ревьюер не записал результат"}
+    status = result.get("status")
+    lines = ["Forma AI | Gemini review", repo]
+    if status == "posted":
+        lines += [f"PR #{pr}: {str(result.get('pr_title', ''))[:180]}",
+                  f"Вердикт: {result.get('verdict', 'не распознан')}",
+                  str(result.get("review_url", "")),
+                  "", str(result.get("excerpt", ""))[:700]]
+    elif status == "skipped":
+        lines += [f"PR #{pr}: ревью пропущено", str(result.get("reason", ""))[:300], run_url]
+    else:
+        lines += [f"PR #{pr}: ревью НЕ выполнено", str(result.get("reason", ""))[:300], run_url]
+    return lines
+
 def main():
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
@@ -18,10 +43,13 @@ def main():
         print("Telegram not configured: add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID as Actions secrets.")
         return 0
 
+    repo = os.environ.get("GITHUB_REPOSITORY", "Sant0shiq/FitnesApp")
+    if os.environ.get("FORMA_NOTIFY") == "gemini_review":
+        return send(token, chat_id, "\n".join(str(x) for x in gemini_review_lines(repo)))
+
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
         event = json.load(f)
     kind = os.environ.get("GITHUB_EVENT_NAME", "")
-    repo = os.environ.get("GITHUB_REPOSITORY", "Sant0shiq/FitnesApp")
     action = event.get("action", "")
     lines = ["Forma AI | GitHub", repo]
 
@@ -56,7 +84,10 @@ def main():
     else:
         return 0
 
-    body = "\n".join(str(x) for x in lines if x)
+    return send(token, chat_id, "\n".join(str(x) for x in lines if x))
+
+def send(token, chat_id, body):
+    body = body[:4000]  # лимит Telegram — 4096 символов
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     data = urllib.parse.urlencode({"chat_id": chat_id, "text": body, "disable_web_page_preview": "true"}).encode()
     req = urllib.request.Request(url, data=data, method="POST")
