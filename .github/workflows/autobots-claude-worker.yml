@@ -33,7 +33,9 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ github.token }}
-          claude_args: "--max-turns 12"
+          claude_args: |
+  --max-turns 12
+  --allowedTools "Read,Glob,Grep,Write,Edit,Bash(git status:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh issue view:*)"
           prompt: |
             You are the implementation agent for Forma AI iOS.
             Work only on GitHub issue #${{ inputs.issue_number }} in Sant0shiq/FitnesApp.
