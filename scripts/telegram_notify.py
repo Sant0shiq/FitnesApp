@@ -6,6 +6,7 @@ GITHUB_EVENT_NAME, GITHUB_REPOSITORY. No external dependencies.
 
 FORMA_NOTIFY=gemini_review: итог Gemini review из файла GEMINI_RESULT
 (пишет autobots_gemini_review.py), плюс PR_NUMBER и RUN_URL.
+FORMA_NOTIFY=message: готовый текст NOTIFY_TEXT (например, итог Claude autofix) и RUN_URL.
 """
 import json
 import os
@@ -25,15 +26,22 @@ def gemini_review_lines(repo):
         result = {"status": "failed", "reason": "ревьюер не записал результат"}
     status = result.get("status")
     lines = ["Forma AI | Gemini review", repo]
+    # Явно различаем: опубликовано / пропущено (не ошибка) / не выполнено (ошибка).
     if status == "posted":
-        lines += [f"PR #{pr}: {str(result.get('pr_title', ''))[:180]}",
+        lines += ["✅ Gemini review опубликован",
+                  f"PR #{pr}: {str(result.get('pr_title', ''))[:180]}",
                   f"Вердикт: {result.get('verdict', 'не распознан')}",
                   str(result.get("review_url", "")),
                   "", str(result.get("excerpt", ""))[:700]]
     elif status == "skipped":
-        lines += [f"PR #{pr}: ревью пропущено", str(result.get("reason", ""))[:300], run_url]
+        lines += ["⚪ Gemini review пропущен (это не ошибка)",
+                  f"PR #{pr}: ревью пропущено", str(result.get("reason", ""))[:300], run_url]
     else:
-        lines += [f"PR #{pr}: ревью НЕ выполнено", str(result.get("reason", ""))[:300], run_url]
+        lines += ["❌ Gemini review НЕ выполнен (ошибка)",
+                  f"PR #{pr}: ревью НЕ выполнено", str(result.get("reason", ""))[:300]]
+        if result.get("attempts"):
+            lines.append(f"Попыток запроса к Gemini: {result['attempts']}")
+        lines.append(run_url)
     return lines
 
 def main():
@@ -46,6 +54,11 @@ def main():
     repo = os.environ.get("GITHUB_REPOSITORY", "Sant0shiq/FitnesApp")
     if os.environ.get("FORMA_NOTIFY") == "gemini_review":
         return send(token, chat_id, "\n".join(str(x) for x in gemini_review_lines(repo)))
+    if os.environ.get("FORMA_NOTIFY") == "message":
+        # Готовый текст от доверенного шага workflow (например, итог Claude autofix).
+        text = os.environ.get("NOTIFY_TEXT", "")[:1500]
+        return send(token, chat_id, "\n".join(x for x in ["Forma AI | AutoBots", repo, text,
+                                                          os.environ.get("RUN_URL", "")] if x))
 
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
         event = json.load(f)
