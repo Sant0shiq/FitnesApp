@@ -66,6 +66,18 @@ def main():
             if not result.get("ok"):
                 print("Telegram API did not accept message", file=sys.stderr)
                 return 1
+    except urllib.error.HTTPError as exc:
+        # Do not log the request URL or exception string: URL contains the bot token.
+        # Only print the HTTP status and a safe, fixed interpretation.
+        hints = {
+            400: "Bad Request: verify TELEGRAM_CHAT_ID and that the bot was started.",
+            401: "Unauthorized: verify the current TELEGRAM_BOT_TOKEN.",
+            403: "Forbidden: the bot may be blocked or unable to message this chat.",
+            404: "Not Found: verify the bot token.",
+            429: "Rate limited: retry later.",
+        }
+        print(f"Telegram HTTP {exc.code}: {hints.get(exc.code, 'Request rejected by Telegram.')}", file=sys.stderr)
+        return 1
     except (urllib.error.URLError, ValueError) as exc:
         print(f"Telegram delivery failed: {type(exc).__name__}", file=sys.stderr)
         return 1
