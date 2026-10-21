@@ -21,8 +21,18 @@ MAX_DIFF = 48000
 def request(url, *, method="GET", payload=None, headers=None, timeout=40):
     body = json.dumps(payload).encode("utf-8") if payload is not None else None
     req = urllib.request.Request(url, data=body, method=method, headers=headers or {})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        service = "Gemini" if url.startswith("https://generativelanguage.googleapis.com/") else "GitHub"
+        try:
+            details = json.loads(e.read().decode("utf-8"))
+            message = str(details.get("error", {}).get("message", ""))[:400]
+        except (ValueError, UnicodeError):
+            message = ""
+        # Never include URLs, credentials, or request bodies in diagnostics.
+        raise RuntimeError(f"{service} API HTTP {e.code}: {message}") from None
 
 def github(path, *, method="GET", payload=None):
     return request(API + path, method=method, payload=payload, headers={
@@ -99,7 +109,6 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except urllib.error.HTTPError as e:
-        # Never print request URL: may include sensitive information.
-        print(f"API request failed: HTTP {e.code}", file=sys.stderr)
+    except RuntimeError as e:
+        print(str(e), file=sys.stderr)
         sys.exit(1)
