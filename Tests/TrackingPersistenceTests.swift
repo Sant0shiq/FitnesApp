@@ -48,7 +48,7 @@ final class TrackingPersistenceTests: XCTestCase {
     }
     func testTrackingDataSurvivesReopeningPersistentStore() throws {
         let storeURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("fitness-persistence-\\(UUID().uuidString).sqlite")
+            .appendingPathComponent("fitness-persistence-\(UUID().uuidString).sqlite")
         defer {
             for suffix in ["", "-shm", "-wal"] {
                 try? FileManager.default.removeItem(atPath: storeURL.path + suffix)
