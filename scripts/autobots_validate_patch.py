@@ -37,6 +37,24 @@ DENIED_PATTERNS = [
 ]
 
 
+# Шаблоны токенов и ключей: такие строки не должны попасть ни в патч, ни в PR.
+SECRET_PATTERNS = [
+    rb"gh[pousr]_[A-Za-z0-9]{20,}",        # токены GitHub, включая GITHUB_TOKEN (ghs_)
+    rb"github_pat_[A-Za-z0-9_]{20,}",
+    rb"sk-ant-[A-Za-z0-9_-]{10,}",          # ключи Anthropic
+    rb"AIza[0-9A-Za-z_-]{30,}",             # ключи Google/Gemini
+    rb"AKIA[0-9A-Z]{16}",
+    rb"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    rb"x-access-token:",
+]
+
+
+def scan_secrets(name, data):
+    for pattern in SECRET_PATTERNS:
+        if re.search(pattern, data):
+            blocked(f"{name} содержит строку, похожую на токен или ключ ({pattern.decode()[:20]}…)")
+
+
 def blocked(reason):
     print(f"BLOCKED: {reason}")
     sys.exit(1)
@@ -90,6 +108,11 @@ def main():
         blocked(f"патч слишком большой: {size} байт")
     with open(patch_file, "rb") as f:
         patch = f.read()
+    scan_secrets("патч", patch)
+    summary_file = os.path.join(os.path.dirname(patch_file), "summary.md")
+    if os.path.exists(summary_file):
+        with open(summary_file, "rb") as f:
+            scan_secrets("summary", f.read())
 
     paths = numstat_paths(patch)
     if not paths:

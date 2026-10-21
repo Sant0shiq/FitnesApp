@@ -2,10 +2,13 @@
 name: Forma AI AutoBots - Claude issue worker
 
 # Два задания с разделёнными правами:
-#   generate — Claude работает с токеном ТОЛЬКО ДЛЯ ЧТЕНИЯ, без OIDC и без git-доступа
-#              на запись; результат — патч и summary в артефакте.
-#   publish  — без AI: доверенный скрипт из main проверяет патч и публикует его
-#              только в ветку claude/issue-N, открывает PR. Merge не выполняется.
+#   generate        — Claude с токеном только для чтения, без OIDC; результат — патч в артефакте.
+#   verify-generate — по логу GitHub Actions сверяет фактические права токена generate;
+#                     при несовпадении publish не запускается.
+#   publish         — без AI: доверенный скрипт из main проверяет патч и публикует его
+#                     только в ветку claude/issue-N, открывает PR. Merge не выполняется.
+#   verify-publish  — после publish сверяет фактические права его токена.
+# dry_run=true: Claude и Anthropic API не вызываются, вместо правок — шаблонный docs-файл.
 
 on:
   workflow_dispatch:
@@ -70,18 +73,6 @@ jobs:
           ref: main
           persist-credentials: false
 
-      # Реальная проверка: токен этого задания НЕ должен уметь пушить. Если push прошёл — стоп.
-      - name: Prove the job token cannot push
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if git -c core.hooksPath=/dev/null push --dry-run \
-              "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
-              "HEAD:refs/heads/claude/permission-probe" 2>"$RUNNER_TEMP/probe.err"; then
-            echo "::error::generate token can push — stopping"; exit 1
-          fi
-          echo "OK: push denied for the generate token:"; tail -n 2 "$RUNNER_TEMP/probe.err"
-
       - name: Dry run — fixed smoke-test file instead of Claude
         if: inputs.dry_run
         env:
@@ -139,13 +130,24 @@ jobs:
         env:
           OUT_DIR: ${{ runner.temp }}/claude-out
           SUMMARY: ${{ runner.temp }}/claude-summary.md
+          JOB_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           mkdir -p "$OUT_DIR"
           # Только add/diff: команды, не запускающие git-хуки.
           git -c core.hooksPath=/dev/null -c core.fsmonitor=false add -A
           git -c core.hooksPath=/dev/null -c core.fsmonitor=false diff --cached --binary --no-ext-diff --no-textconv > "$OUT_DIR/changes.patch"
           if [ -f "$SUMMARY" ]; then head -c 20000 "$SUMMARY" > "$OUT_DIR/summary.md"; else : > "$OUT_DIR/summary.md"; fi
           git diff --cached --stat
+          # В артефакт попадают только changes.patch и summary.md (не .git, не логи action).
+          # Проверка: в них нет токена этого задания и строк, похожих на токены/ключи.
+          if grep -rqF -- "$JOB_TOKEN" "$OUT_DIR"; then
+            echo "::error::job token found in artifact files — not uploading"; exit 1
+          fi
+          if grep -rqE -- 'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_|sk-ant-|x-access-token:|-----BEGIN [A-Z ]*PRIVATE KEY-----' "$OUT_DIR"; then
+            echo "::error::token-like string found in artifact files — not uploading"; exit 1
+          fi
+          ls -la "$OUT_DIR"
 
       - name: Upload patch artifact
         uses: actions/upload-artifact@v4
@@ -155,8 +157,27 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  publish:
+  verify-generate:
     needs: generate
+    if: github.repository == 'Sant0shiq/FitnesApp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Checkout trusted main (no credentials)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Check actual GITHUB_TOKEN permissions of generate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/autobots_check_token_permissions.py generate "Contents:read,Issues:read,Metadata:read"
+
+  publish:
+    needs: [generate, verify-generate]
     if: github.repository == 'Sant0shiq/FitnesApp' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -199,7 +220,10 @@ jobs:
           set -euo pipefail
           [[ "$ISSUE_NUMBER" =~ ^[0-9]{1,6}$ ]] || { echo "Invalid issue number"; exit 1; }
           BRANCH="claude/issue-${ISSUE_NUMBER}"
-          if git ls-remote --exit-code --heads "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH" >/dev/null; then
+          [[ "$BRANCH" =~ ^claude/issue-[0-9]{1,6}$ ]] || { echo "Invalid branch $BRANCH"; exit 1; }
+          REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          MAIN_BEFORE=$(git ls-remote "$REMOTE" refs/heads/main | cut -f1)
+          if git ls-remote --exit-code --heads "$REMOTE" "$BRANCH" >/dev/null; then
             echo "BLOCKED: branch $BRANCH already exists; delete it or review it first" | tee "$RUNNER_TEMP/validate.log"
             exit 1
           fi
@@ -207,8 +231,13 @@ jobs:
             -c core.hooksPath=/dev/null commit -q -m "Claude AutoBot: changes for issue #${ISSUE_NUMBER}" \
             -m "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           # Явный refspec: целевая ссылка всегда refs/heads/claude/issue-N, никогда main.
-          git -c core.hooksPath=/dev/null push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
-            "HEAD:refs/heads/${BRANCH}"
+          git -c core.hooksPath=/dev/null push --no-follow-tags "$REMOTE" "HEAD:refs/heads/${BRANCH}"
+          # Контроль: main на сервере не изменился.
+          MAIN_AFTER=$(git ls-remote "$REMOTE" refs/heads/main | cut -f1)
+          if [ -z "$MAIN_BEFORE" ] || [ "$MAIN_BEFORE" != "$MAIN_AFTER" ]; then
+            echo "::error::main changed during publish ($MAIN_BEFORE -> $MAIN_AFTER)"; exit 1
+          fi
+          echo "main unchanged: $MAIN_AFTER"
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
 
       - name: Open pull request (no merge)
@@ -262,8 +291,27 @@ jobs:
           fi
           gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$MSG"
 
+  verify-publish:
+    needs: publish
+    if: always() && needs.publish.result != 'skipped' && needs.publish.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Checkout trusted main (no credentials)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Check actual GITHUB_TOKEN permissions of publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/autobots_check_token_permissions.py publish "Actions:write,Contents:write,Issues:write,Metadata:read,PullRequests:write"
+
   report-generate-failure:
-    needs: generate
+    needs: [generate, verify-generate]
     if: failure() && needs.generate.outputs.issue_number != ''
     runs-on: ubuntu-latest
     timeout-minutes: 3
@@ -276,4 +324,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" \
-            --body "Claude AutoBot: этап generate завершился ошибкой, PR не создан. Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            --body "Claude AutoBot: этап generate или проверка его прав завершились ошибкой, PR не создан. Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
