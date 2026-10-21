@@ -1,0 +1,39 @@
+name: iOS compile check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-compile-check
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Compile for iOS Simulator (no signing)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project FitnessApp.xcodeproj \
+            -scheme FitnessApp \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/FitnessDerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee "$RUNNER_TEMP/fitness-build.log"
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fitness-build-log
+          path: ${{ runner.temp }}/fitness-build.log
+          retention-days: 2
