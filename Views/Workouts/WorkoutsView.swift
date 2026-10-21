@@ -19,6 +19,8 @@ struct WorkoutsView: View {
     @State private var selectedCode: String?
     /// Открытая сейчас тренировка (экран тренировки).
     @State private var openedWorkout: Workout?
+    /// Текст ошибки сохранения для пользователя.
+    @State private var saveError: String?
 
     var body: some View {
         let model = WorkoutsOverviewViewModel(finished: finished, active: active)
@@ -72,6 +74,14 @@ struct WorkoutsView: View {
             }
             .navigationDestination(item: $openedWorkout) { workout in
                 WorkoutSessionView(workout: workout)
+            }
+            .alert("Не удалось сохранить", isPresented: Binding(
+                get: { saveError != nil },
+                set: { if !$0 { saveError = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(saveError ?? "")
             }
         }
     }
@@ -166,9 +176,13 @@ struct WorkoutsView: View {
                 }
 
                 Button {
-                    let workout = WorkoutService.startWorkout(program: program, in: context)
-                    selectedCode = nil
-                    openedWorkout = workout
+                    do {
+                        let workout = try WorkoutService.startWorkout(program: program, in: context)
+                        selectedCode = nil
+                        openedWorkout = workout
+                    } catch {
+                        saveError = "Тренировка не начата: не удалось сохранить. Попробуйте ещё раз."
+                    }
                 } label: {
                     Label("Начать тренировку", systemImage: "play.fill")
                         .font(.headline)
@@ -189,10 +203,14 @@ struct WorkoutsView: View {
     }
 
     private func deleteFinished(at offsets: IndexSet) {
-        for index in offsets {
-            context.delete(finished[index])
+        let workouts = offsets.map { finished[$0] }
+        do {
+            for workout in workouts {
+                try WorkoutService.delete(workout, in: context)
+            }
+        } catch {
+            saveError = "Тренировка не удалена: не удалось сохранить. Попробуйте ещё раз."
         }
-        try? context.save()
     }
 }
 
