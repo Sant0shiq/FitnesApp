@@ -129,6 +129,14 @@ enum WorkoutService {
         }
     }
 
+    /// Невыполненные подходы с весом, но без повторений. При завершении они удаляются,
+    /// поэтому экран заранее предупреждает о них, чтобы ничего не терялось молча.
+    static func setsWithWeightButNoReps(in workout: Workout) -> [WorkoutSet] {
+        workout.orderedExercises.flatMap { item in
+            item.orderedSets.filter { !$0.isCompleted && $0.reps <= 0 && $0.weight > 0 }
+        }
+    }
+
     /// Завершает тренировку.
     /// - подходы с заполненными повторениями считаются выполненными;
     /// - пустые невыполненные подходы удаляются.

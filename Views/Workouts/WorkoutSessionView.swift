@@ -120,9 +120,14 @@ struct WorkoutSessionView: View {
             }
         }
         .confirmationDialog("Завершить тренировку?", isPresented: $confirmFinish, titleVisibility: .visible) {
-            Button("Завершить") { finish() }
+            if unfinishedWeightSets.isEmpty {
+                Button("Завершить") { finish() }
+            } else {
+                Button("Удалить их и завершить", role: .destructive) { finish() }
+                Button("Вернуться и дописать", role: .cancel) {}
+            }
         } message: {
-            Text("Подходы с заполненными повторениями сохранятся как выполненные, пустые подходы удалятся.")
+            Text(finishMessage)
         }
         .confirmationDialog("Удалить тренировку?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Удалить", role: .destructive) { deleteWorkout() }
@@ -185,6 +190,21 @@ struct WorkoutSessionView: View {
         perform("Введённые данные тренировки пока не сохранились. Не закрывайте приложение и попробуйте ещё раз.") {
             try WorkoutService.save(context, reason: reason)
         }
+    }
+
+    private var unfinishedWeightSets: [WorkoutSet] {
+        WorkoutService.setsWithWeightButNoReps(in: workout)
+    }
+
+    /// Если есть подходы с весом без повторений, предупреждаем: при завершении они удалятся.
+    private var finishMessage: String {
+        let pending = unfinishedWeightSets
+        guard !pending.isEmpty else {
+            return "Подходы с заполненными повторениями сохранятся как выполненные, пустые подходы удалятся."
+        }
+        let names = Set(pending.compactMap { $0.workoutExercise?.exerciseName }).sorted()
+        return "Подходов с весом, но без повторений: \(pending.count) (\(names.joined(separator: ", "))). "
+            + "При завершении они удалятся. Чтобы сохранить, впишите повторения."
     }
 
     /// Завершение сохраняется сразу, до закрытия экрана. Экран закрывается только после
