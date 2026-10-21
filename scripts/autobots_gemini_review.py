@@ -105,8 +105,8 @@ def main():
             f"PR #{PR}, commit `{sha}`. Автоматическое ревью только по доступному diff; "
             f"тесты этим агентом не запускались.\n\n{review[:12000]}\n\n"
             "**Решение о merge остаётся за владельцем.**")
-    print("Stage: post GitHub PR comment", flush=True)
-    github(f"/repos/{REPO}/issues/{PR}/comments", method="POST", payload={"body": body})
+    print("Stage: post GitHub PR review", flush=True)
+    github(f"/repos/{REPO}/pulls/{PR}/reviews", method="POST", payload={"body": body, "event": "COMMENT"})
     print(f"Review posted to PR #{PR}.")
     return 0
 
