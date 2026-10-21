@@ -1,0 +1,233 @@
+import SwiftUI
+import SwiftData
+
+/// Переход к прошлой тренировке из истории.
+enum WorkoutRoute: Hashable {
+    case detail(Workout)
+}
+
+/// Вкладка «Тренировки»: сегодняшняя тренировка, выбор A/B/C, последняя тренировка, история.
+struct WorkoutsView: View {
+    @Environment(\.modelContext) private var context
+
+    @Query(filter: #Predicate<Workout> { $0.isFinished == true }, sort: \Workout.date, order: .reverse)
+    private var finished: [Workout]
+    @Query(filter: #Predicate<Workout> { $0.isFinished == false }, sort: \Workout.date, order: .reverse)
+    private var active: [Workout]
+
+    /// Выбранная программа. nil — предложенная по кругу.
+    @State private var selectedCode: String?
+    /// Открытая сейчас тренировка (экран тренировки).
+    @State private var openedWorkout: Workout?
+
+    var body: some View {
+        let model = WorkoutsOverviewViewModel(finished: finished, active: active)
+
+        NavigationStack {
+            List {
+                Section {
+                    if let current = model.active {
+                        activeCard(current)
+                    } else {
+                        startCard(model)
+                    }
+                } header: {
+                    Text("Сегодня")
+                }
+
+                if let last = model.lastFinished {
+                    Section("Последняя тренировка") {
+                        NavigationLink(value: WorkoutRoute.detail(last)) {
+                            WorkoutHistoryRow(workout: last)
+                        }
+                    }
+                }
+
+                Section {
+                    if finished.isEmpty {
+                        Text("Завершённые тренировки появятся здесь.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(finished) { workout in
+                            NavigationLink(value: WorkoutRoute.detail(workout)) {
+                                WorkoutHistoryRow(workout: workout)
+                            }
+                        }
+                        .onDelete(perform: deleteFinished)
+                    }
+                } header: {
+                    Text("История")
+                } footer: {
+                    if !finished.isEmpty {
+                        Text("Нажми на тренировку, чтобы посмотреть подходы. Смахни влево, чтобы удалить.")
+                    }
+                }
+            }
+            .navigationTitle("Тренировки")
+            .navigationDestination(for: WorkoutRoute.self) { route in
+                switch route {
+                case .detail(let workout):
+                    WorkoutDetailView(workout: workout)
+                }
+            }
+            .navigationDestination(item: $openedWorkout) { workout in
+                WorkoutSessionView(workout: workout)
+            }
+        }
+    }
+
+    // MARK: - Карточки
+
+    private func activeCard(_ workout: Workout) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label(workout.title, systemImage: "figure.strengthtraining.traditional")
+                    .font(.headline)
+                    .foregroundStyle(Theme.accent)
+                Spacer()
+                Text("идёт")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Theme.accent.opacity(0.15), in: Capsule())
+                    .foregroundStyle(Theme.accent)
+            }
+            Text("Начата \(Fmt.dateTime(workout.date)) · выполнено подходов: \(workout.completedSetsCount)")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Button {
+                openedWorkout = workout
+            } label: {
+                Label("Продолжить тренировку", systemImage: "play.fill")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.accent)
+            .foregroundStyle(.black)
+            .controlSize(.large)
+        }
+        .padding(.vertical, 6)
+    }
+
+    private func startCard(_ model: WorkoutsOverviewViewModel) -> some View {
+        let code = selectedCode ?? model.suggestedCode
+        let program = WorkoutPrograms.program(code: code)
+
+        return VStack(alignment: .leading, spacing: 12) {
+            if let done = model.finishedToday {
+                Label("Сегодня уже выполнена: \(done.title)", systemImage: "checkmark.seal.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.green)
+            }
+
+            Picker("Программа", selection: Binding(
+                get: { selectedCode ?? model.suggestedCode },
+                set: { selectedCode = $0 }
+            )) {
+                ForEach(WorkoutPrograms.all) { item in
+                    Text(item.code).tag(item.code)
+                }
+            }
+            .pickerStyle(.segmented)
+
+            if let program {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(program.title)
+                            .font(.title3.weight(.bold))
+                        if code == model.suggestedCode {
+                            Text("по плану")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                        }
+                    }
+                    Text(program.focus)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    if let last = model.lastDate(for: program.code) {
+                        Text("Последний раз: \(Fmt.shortDate(last))")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(program.exercises.enumerated()), id: \.offset) { index, item in
+                        HStack {
+                            Text("\(index + 1). \(exerciseName(item.key))")
+                                .font(.subheadline)
+                            Spacer()
+                            Text("\(item.sets) × \(item.repMin)–\(item.repMax)")
+                                .font(.subheadline.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+
+                Button {
+                    let workout = WorkoutService.startWorkout(program: program, in: context)
+                    selectedCode = nil
+                    openedWorkout = workout
+                } label: {
+                    Label("Начать тренировку", systemImage: "play.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.accent)
+                .foregroundStyle(.black)
+                .controlSize(.large)
+            }
+        }
+        .padding(.vertical, 6)
+    }
+
+    /// Название из справочника (если упражнение переименуют — покажется новое).
+    private func exerciseName(_ key: String) -> String {
+        WorkoutService.exercise(forKey: key, in: context)?.name ?? WorkoutPrograms.defaultName(forKey: key)
+    }
+
+    private func deleteFinished(at offsets: IndexSet) {
+        for index in offsets {
+            context.delete(finished[index])
+        }
+        try? context.save()
+    }
+}
+
+/// Строка тренировки в истории.
+struct WorkoutHistoryRow: View {
+    let workout: Workout
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(workout.templateCode)
+                .font(.system(.title3, design: .rounded, weight: .heavy))
+                .frame(width: 40, height: 40)
+                .background(Theme.accent.opacity(0.15), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .foregroundStyle(Theme.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(workout.title)
+                    .font(.body.weight(.semibold))
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var subtitle: String {
+        var parts = [Fmt.dateTime(workout.date), "подходов: \(workout.completedSetsCount)"]
+        if let minutes = workout.durationMinutes {
+            parts.append("\(minutes) мин")
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+#Preview {
+    WorkoutsView()
+        .modelContainer(for: AppSchema.models, inMemory: true)
+        .preferredColorScheme(.dark)
+}

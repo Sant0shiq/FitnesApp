@@ -1,0 +1,351 @@
+import SwiftUI
+import SwiftData
+
+/// Экран тренировки: упражнения, прошлый результат, подходы, таймер отдыха.
+/// Открывается и для идущей тренировки, и для правки уже завершённой (тогда без таймера и кнопки «Завершить»).
+struct WorkoutSessionView: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @Bindable var workout: Workout
+
+    @State private var timer = RestTimerModel()
+    /// Прошлые результаты по ключу упражнения. Загружаются один раз при открытии.
+    @State private var previous: [String: PreviousResult] = [:]
+    @State private var confirmFinish = false
+    @State private var confirmDelete = false
+
+    var body: some View {
+        List {
+            Section {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Fmt.dateTime(workout.date))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Text("Выполнено подходов: \(workout.completedSetsCount)")
+                            .font(.headline)
+                    }
+                    Spacer()
+                    if workout.isFinished {
+                        Label("Завершена", systemImage: "checkmark.seal.fill")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.green)
+                    }
+                }
+            }
+
+            ForEach(workout.orderedExercises) { item in
+                WorkoutExerciseSection(
+                    item: item,
+                    previous: previous[item.exerciseKey],
+                    onToggle: { set in
+                        WorkoutService.toggleCompleted(set, in: context)
+                    },
+                    onAddSet: {
+                        WorkoutService.addSet(to: item, in: context)
+                    },
+                    onDeleteSet: { set in
+                        WorkoutService.deleteSet(set, in: context)
+                    }
+                )
+            }
+
+            Section("Заметка") {
+                TextField("Самочувствие, сон, что изменить", text: $workout.notes, axis: .vertical)
+                    .lineLimit(2...6)
+            }
+
+            if !workout.isFinished {
+                Section {
+                    Button {
+                        confirmFinish = true
+                    } label: {
+                        Label("Завершить тренировку", systemImage: "flag.checkered")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
+                    .foregroundStyle(.black)
+                    .controlSize(.large)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
+
+                Section {
+                    Button("Удалить эту тренировку", role: .destructive) {
+                        confirmDelete = true
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle(workout.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !workout.isFinished {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Завершить") { confirmFinish = true }
+                        .fontWeight(.semibold)
+                }
+            }
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Готово") { hideKeyboard() }
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !workout.isFinished {
+                RestTimerBar(timer: timer)
+            }
+        }
+        .confirmationDialog("Завершить тренировку?", isPresented: $confirmFinish, titleVisibility: .visible) {
+            Button("Завершить") { finish() }
+        } message: {
+            Text("Подходы с заполненными повторениями сохранятся как выполненные, пустые подходы удалятся.")
+        }
+        .confirmationDialog("Удалить тренировку?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Удалить", role: .destructive) { deleteWorkout() }
+        } message: {
+            Text("Все подходы этой тренировки будут удалены.")
+        }
+        .task {
+            loadPrevious()
+        }
+        .onDisappear {
+            // Таймер не останавливаем: при переключении вкладки он продолжает идти.
+            try? context.save()
+        }
+    }
+
+    // MARK: - Действия
+
+    private func loadPrevious() {
+        var result: [String: PreviousResult] = [:]
+        for item in workout.workoutExercises {
+            if let found = WorkoutHistory.previousResult(
+                forKey: item.exerciseKey,
+                before: workout.date,
+                excluding: workout,
+                in: context
+            ) {
+                result[item.exerciseKey] = found
+            }
+        }
+        previous = result
+    }
+
+    /// Сначала закрываем экран, потом сохраняем завершение —
+    /// чтобы экран не показывал удаляемые пустые подходы во время анимации.
+    private func finish() {
+        hideKeyboard()
+        let workout = workout
+        let context = context
+        dismiss()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            WorkoutService.finish(workout, in: context)
+        }
+    }
+
+    private func deleteWorkout() {
+        hideKeyboard()
+        let workout = workout
+        let context = context
+        dismiss()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            WorkoutService.delete(workout, in: context)
+        }
+    }
+
+    private func hideKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+}
+
+/// Одно упражнение на экране тренировки.
+struct WorkoutExerciseSection: View {
+    let item: WorkoutExercise
+    let previous: PreviousResult?
+    let onToggle: (WorkoutSet) -> Void
+    let onAddSet: () -> Void
+    let onDeleteSet: (WorkoutSet) -> Void
+
+    var body: some View {
+        let sets = item.orderedSets
+
+        Section {
+            if let previous {
+                PreviousResultView(previous: previous, unit: item.unit)
+            }
+
+            SetHeaderRow()
+
+            ForEach(sets) { set in
+                SetRowView(
+                    set: set,
+                    unit: item.unit,
+                    hint: previous?.sets.first { $0.setNumber == set.setNumber },
+                    onToggle: { onToggle(set) }
+                )
+            }
+            .onDelete { offsets in
+                for index in offsets {
+                    onDeleteSet(sets[index])
+                }
+            }
+
+            Button {
+                onAddSet()
+            } label: {
+                Label("Добавить подход", systemImage: "plus.circle")
+                    .font(.subheadline)
+            }
+
+            if ProgressionAdvisor.reachedTop(item) {
+                Label(ProgressionAdvisor.hintText, systemImage: "arrow.up.circle.fill")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.green)
+            }
+        } header: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(item.position + 1). \(item.exerciseName)")
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                Text("Цель: \(item.targetText) · \(item.muscleGroup)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .textCase(nil)
+        }
+    }
+}
+
+/// «Прошлый раз: 100 кг × 8 …» — только подсказка, ничего не подставляется.
+struct PreviousResultView: View {
+    let previous: PreviousResult
+    let unit: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Прошлый раз · \(Fmt.shortDate(previous.date))")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            ForEach(previous.sets) { set in
+                Text(Fmt.setLine(weight: set.weight, reps: set.reps, rir: set.rir, unit: unit))
+                    .font(.subheadline.monospacedDigit())
+            }
+            if previous.reachedTop {
+                Label(ProgressionAdvisor.hintText, systemImage: "arrow.up.circle.fill")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.green)
+                    .padding(.top, 2)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+/// Подписи колонок над подходами.
+struct SetHeaderRow: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("№").frame(width: 22)
+            Text("Вес").frame(width: 72)
+            Text("Повт.").frame(width: 56)
+            Text("RIR").frame(width: 48)
+            Spacer()
+            Text("Готово")
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
+}
+
+/// Строка подхода: вес, повторения, RIR, отметка «выполнен».
+/// Серым в пустых полях показан результат прошлой тренировки (только подсказка).
+struct SetRowView: View {
+    let set: WorkoutSet
+    let unit: String
+    let hint: SetSnapshot?
+    let onToggle: () -> Void
+
+    @State private var weightText: String
+    @State private var repsText: String
+    @State private var rirText: String
+
+    init(set: WorkoutSet, unit: String, hint: SetSnapshot?, onToggle: @escaping () -> Void) {
+        self.set = set
+        self.unit = unit
+        self.hint = hint
+        self.onToggle = onToggle
+        _weightText = State(initialValue: set.weight > 0 ? Fmt.compact(set.weight) : "")
+        _repsText = State(initialValue: set.reps > 0 ? String(set.reps) : "")
+        _rirText = State(initialValue: set.rir.map { String($0) } ?? "")
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("\(set.setNumber)")
+                .font(.subheadline.monospacedDigit().weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 22)
+
+            numberField(
+                text: $weightText,
+                placeholder: hint.map { $0.weight > 0 ? Fmt.compact($0.weight) : "0" } ?? unit,
+                keyboard: .decimalPad,
+                width: 72
+            )
+            numberField(
+                text: $repsText,
+                placeholder: hint.map { String($0.reps) } ?? "0",
+                keyboard: .numberPad,
+                width: 56
+            )
+            numberField(
+                text: $rirText,
+                placeholder: hint?.rir.map { String($0) } ?? "–",
+                keyboard: .numberPad,
+                width: 48
+            )
+
+            Spacer(minLength: 0)
+
+            Button(action: onToggle) {
+                Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
+                    .font(.title2)
+                    .foregroundStyle(set.isCompleted ? Theme.accent : Color.secondary)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(set.isCompleted ? "Подход выполнен" : "Отметить подход выполненным")
+        }
+        .onChange(of: weightText) { _, newValue in
+            set.weight = max(NumberParser.parse(newValue) ?? 0, 0)
+        }
+        .onChange(of: repsText) { _, newValue in
+            set.reps = max(Int(newValue.trimmingCharacters(in: .whitespaces)) ?? 0, 0)
+        }
+        .onChange(of: rirText) { _, newValue in
+            let trimmed = newValue.trimmingCharacters(in: .whitespaces)
+            set.rir = trimmed.isEmpty ? nil : Int(trimmed).map { max($0, 0) }
+        }
+        // Если вес подставлен приложением (из предыдущего подхода), обновляем поле.
+        .onChange(of: set.weight) { _, newValue in
+            let shown = NumberParser.parse(weightText) ?? 0
+            if shown != newValue {
+                weightText = newValue > 0 ? Fmt.compact(newValue) : ""
+            }
+        }
+    }
+
+    private func numberField(text: Binding<String>, placeholder: String, keyboard: UIKeyboardType, width: CGFloat) -> some View {
+        TextField(placeholder, text: text)
+            .keyboardType(keyboard)
+            .multilineTextAlignment(.center)
+            .font(.body.monospacedDigit())
+            .padding(.vertical, 6)
+            .frame(width: width)
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}

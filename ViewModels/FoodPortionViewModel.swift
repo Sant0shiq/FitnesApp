@@ -1,0 +1,84 @@
+import Foundation
+import Observation
+import SwiftData
+
+/// Быстрое добавление продукта из базы: вводятся только граммы, КБЖУ считается само.
+@Observable
+final class FoodPortionViewModel {
+    /// Готовая кнопка количества: «100 г», «2 шт».
+    struct QuickAmount: Identifiable, Hashable {
+        let title: String
+        let grams: Double
+        var id: String { title }
+    }
+
+    let food: Food
+    let day: Date
+    var gramsText: String
+    var mealType: MealType
+
+    static let maxGrams = 5000.0
+
+    init(food: Food, day: Date, mealType: MealType) {
+        self.food = food
+        self.day = day
+        self.mealType = mealType
+        // Подставляем количество: как в прошлый раз → 1 штука → 100 г.
+        let initial = food.lastGrams ?? food.gramsPerPiece ?? 100
+        gramsText = Fmt.compact(initial)
+    }
+
+    /// Граммы из поля ввода (nil, если введено что-то не то).
+    var grams: Double? {
+        guard let value = NumberParser.parse(gramsText), value > 0, value <= Self.maxGrams else { return nil }
+        return value
+    }
+
+    /// КБЖУ для введённых граммов — пересчитывается при каждом изменении поля.
+    var nutrition: NutritionValues {
+        food.nutrition(forGrams: grams ?? 0)
+    }
+
+    var canSave: Bool { grams != nil }
+
+    var showsError: Bool { !gramsText.isEmpty && grams == nil }
+
+    /// Сколько это штук (для яиц, бананов и т.п.).
+    var piecesHint: String? {
+        guard let piece = food.gramsPerPiece, piece > 0, let grams else { return nil }
+        return "≈ \(Fmt.compact(grams / piece)) шт"
+    }
+
+    var quickAmounts: [QuickAmount] {
+        if let piece = food.gramsPerPiece, piece > 0 {
+            return (1...4).map { count in
+                QuickAmount(title: "\(count) шт", grams: piece * Double(count))
+            }
+        }
+        return [50, 100, 150, 200, 250, 300].map { value in
+            QuickAmount(title: "\(Int(value)) г", grams: value)
+        }
+    }
+
+    func apply(_ amount: QuickAmount) {
+        gramsText = Fmt.compact(amount.grams)
+    }
+
+    /// Добавляет запись в дневник. Возвращает true, если получилось.
+    @discardableResult
+    func save(in context: ModelContext) -> Bool {
+        guard let grams else { return false }
+        let entry = MealEntry(
+            date: DayRange.entryDate(for: day),
+            mealType: mealType,
+            name: food.name,
+            grams: grams,
+            nutrition: food.nutrition(forGrams: grams)
+        )
+        context.insert(entry)
+        food.lastUsedAt = .now
+        food.lastGrams = grams
+        try? context.save()
+        return true
+    }
+}

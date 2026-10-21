@@ -1,0 +1,151 @@
+import SwiftUI
+import SwiftData
+
+/// Выбор продукта: недавние, мои продукты, встроенная база, поиск, ручной ввод.
+/// Открывается кнопкой «Добавить продукт».
+struct FoodPickerView: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @Query(sort: \Food.name) private var foods: [Food]
+
+    let day: Date
+    let mealType: MealType
+
+    @State private var search = ""
+    @State private var showNewFood = false
+    @State private var editingFood: Food?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if search.isEmpty {
+                    Section {
+                        NavigationLink {
+                            MealEntryFormView(day: day, mealType: mealType, onSaved: close)
+                        } label: {
+                            Label("Ввести вручную", systemImage: "square.and.pencil")
+                        }
+                        Button {
+                            showNewFood = true
+                        } label: {
+                            Label("Создать свой продукт", systemImage: "plus.square.on.square")
+                        }
+                    } footer: {
+                        Text("Выбери продукт — останется ввести только граммы.")
+                    }
+
+                    if !recentFoods.isEmpty {
+                        Section("Недавние") {
+                            rows(recentFoods)
+                        }
+                    }
+                    if !customFoods.isEmpty {
+                        Section("Мои продукты") {
+                            rows(customFoods)
+                        }
+                    }
+                    Section("База продуктов") {
+                        rows(builtInFoods)
+                    }
+                } else {
+                    Section {
+                        rows(searchResults)
+                        NavigationLink {
+                            MealEntryFormView(day: day, mealType: mealType, name: search, onSaved: close)
+                        } label: {
+                            Label("Ввести «\(search)» вручную", systemImage: "square.and.pencil")
+                        }
+                    } header: {
+                        if searchResults.isEmpty {
+                            Text("Ничего не найдено")
+                        }
+                    }
+                }
+            }
+            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Найти продукт")
+            .navigationTitle("Добавить продукт")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Закрыть") { dismiss() }
+                }
+            }
+            .navigationDestination(for: Food.self) { food in
+                FoodPortionView(food: food, day: day, mealType: mealType, onSaved: close)
+            }
+            .sheet(isPresented: $showNewFood) {
+                NavigationStack {
+                    FoodEditorView(food: nil)
+                }
+            }
+            .sheet(item: $editingFood) { food in
+                NavigationStack {
+                    FoodEditorView(food: food)
+                }
+            }
+        }
+    }
+
+    // MARK: - Списки
+
+    private var recentFoods: [Food] {
+        let used = foods.filter { $0.lastUsedAt != nil }
+        let sorted = used.sorted { ($0.lastUsedAt ?? .distantPast) > ($1.lastUsedAt ?? .distantPast) }
+        return Array(sorted.prefix(6))
+    }
+
+    private var customFoods: [Food] {
+        foods.filter { $0.isCustom }
+    }
+
+    private var builtInFoods: [Food] {
+        foods.filter { !$0.isCustom }
+    }
+
+    private var searchResults: [Food] {
+        let query = search.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else { return foods }
+        return foods.filter { $0.name.localizedCaseInsensitiveContains(query) }
+    }
+
+    private func rows(_ items: [Food]) -> some View {
+        ForEach(items) { food in
+            NavigationLink(value: food) {
+                FoodRow(food: food)
+            }
+            .swipeActions(edge: .trailing) {
+                if food.isCustom {
+                    Button(role: .destructive) {
+                        delete(food)
+                    } label: {
+                        Label("Удалить", systemImage: "trash")
+                    }
+                }
+                Button {
+                    editingFood = food
+                } label: {
+                    Label("Изменить", systemImage: "pencil")
+                }
+                .tint(.blue)
+            }
+        }
+    }
+
+    // MARK: - Действия
+
+    /// Закрыть окно добавления целиком (после сохранения записи).
+    private func close() {
+        dismiss()
+    }
+
+    private func delete(_ food: Food) {
+        guard food.isCustom else { return }
+        context.delete(food)
+        try? context.save()
+    }
+}
+
+#Preview {
+    FoodPickerView(day: .now, mealType: .lunch)
+        .modelContainer(for: AppSchema.models, inMemory: true)
+}
