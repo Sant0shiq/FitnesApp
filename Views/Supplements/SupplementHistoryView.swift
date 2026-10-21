@@ -15,6 +15,7 @@ struct SupplementHistoryView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \SupplementIntake.date, order: .reverse) private var intakes: [SupplementIntake]
     @State private var editingIntake: SupplementIntake?
+    @State private var pendingDeletion: [SupplementIntake]?
 
     var body: some View {
         let days = Dictionary(grouping: intakes) { DayRange.start(of: $0.date) }
@@ -43,9 +44,7 @@ struct SupplementHistoryView: View {
                                 .buttonStyle(.plain)
                             }
                             .onDelete { offsets in
-                                for index in offsets {
-                                    SupplementService.delete(group.items[index], in: context)
-                                }
+                                pendingDeletion = offsets.map { group.items[$0] }
                             }
                         } header: {
                             Text("\(DayRange.title(for: group.day)), \(Fmt.shortDate(group.day))")
@@ -55,6 +54,11 @@ struct SupplementHistoryView: View {
             }
         }
         .navigationTitle("История приёма")
+        .confirmDeletion($pendingDeletion, title: "Удалить отметку приёма?") { items in
+            for intake in items where !intake.isDeleted {
+                SupplementService.delete(intake, in: context)
+            }
+        }
         .sheet(item: $editingIntake) { intake in
             NavigationStack {
                 IntakeEditorView(intake: intake)
