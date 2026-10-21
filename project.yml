@@ -39,3 +39,14 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fitnessapp.personaltracker.tests
         GENERATE_INFOPLIST_FILE: YES
+  FitnessAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: FitnessApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fitnessapp.personaltracker.uitests
+        GENERATE_INFOPLIST_FILE: YES
