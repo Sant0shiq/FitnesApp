@@ -185,4 +185,42 @@ final class StoreBackupTests: XCTestCase {
             XCTAssertEqual(try String(contentsOf: replaced.appendingPathComponent(name), encoding: .utf8), text, name)
         }
     }
+
+    // MARK: - Просьба о восстановлении
+
+    func testRestoreRequestAcceptsOnlyBackupFolderNames() throws {
+        try FileManager.default.createDirectory(at: backups, withIntermediateDirectories: true)
+        XCTAssertThrowsError(try StoreBackup.requestRestore(from: root.appendingPathComponent(".."), backupsDirectory: backups))
+        XCTAssertThrowsError(try StoreBackup.requestRestore(from: root, backupsDirectory: backups))
+        XCTAssertFalse(StoreBackup.hasRestoreRequest(in: backups))
+
+        let folder = backups.appendingPathComponent("backup-20260101T000000Z", isDirectory: true)
+        try StoreBackup.requestRestore(from: folder, backupsDirectory: backups)
+        XCTAssertEqual(StoreBackup.requestedRestore(in: backups)?.lastPathComponent, folder.lastPathComponent)
+        StoreBackup.cancelRestoreRequest(backupsDirectory: backups)
+        XCTAssertNil(StoreBackup.requestedRestore(in: backups))
+    }
+
+    func testUnreadableRestoreRequestIsRemovedWithoutTouchingStore() throws {
+        try FileManager.default.createDirectory(at: backups, withIntermediateDirectories: true)
+        try Data("../../etc".utf8).write(to: backups.appendingPathComponent("restore-request"))
+        XCTAssertNil(StoreBackup.requestedRestore(in: backups))
+        XCTAssertNil(AppDatabase.restoreIfRequested(storeURL: store, backupsDirectory: backups, now: start))
+        XCTAssertFalse(StoreBackup.hasRestoreRequest(in: backups))
+        XCTAssertEqual(try String(contentsOf: store, encoding: .utf8), "db")
+    }
+
+    func testReplacedStoresAreListedSeparatelyFromBackups() throws {
+        let folder = backups.appendingPathComponent("backup-20260101T000000Z", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("old-db".utf8).write(to: folder.appendingPathComponent("default.store"))
+        let replaced = try StoreBackup.restore(from: folder, to: store, now: start) { _ in }
+
+        XCTAssertEqual(try StoreBackup.backups(in: backups).map(\.url.lastPathComponent), [folder.lastPathComponent])
+        let listed = try StoreBackup.replacedStores(in: backups)
+        XCTAssertEqual(listed.map(\.url.lastPathComponent), [replaced.lastPathComponent])
+        XCTAssertEqual(listed.first?.date, start)
+        XCTAssertGreaterThan(StoreBackup.size(of: replaced), 0)
+    }
 }
+

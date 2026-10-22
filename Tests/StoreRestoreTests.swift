@@ -163,4 +163,67 @@ final class StoreRestoreTests: XCTestCase {
         XCTAssertThrowsError(try AppDatabase.restore(from: partial, storeURL: store))
         try assertOriginalData(try openContext())
     }
+
+    // MARK: - Восстановление с экрана «Резервные копии» (при следующем запуске)
+
+    /// Копия при первом запуске, затем данные меняются: вес удалён, добавлена вода.
+    private func backupThenChangeData() throws -> URL {
+        try fillStore()
+        XCTAssertTrue(launch(at: start))
+        let backup = try XCTUnwrap(StoreBackup.backups(in: backups).last)
+        let context = try openContext()
+        for entry in try context.fetch(FetchDescriptor<WeightEntry>()) {
+            context.delete(entry)
+        }
+        context.insert(WaterEntry(date: start, milliliters: 250))
+        try context.save()
+        return backup.url
+    }
+
+    func testRequestedRestoreRunsOnNextLaunch() throws {
+        let backup = try backupThenChangeData()
+        try StoreBackup.requestRestore(from: backup, backupsDirectory: backups)
+        XCTAssertEqual(StoreBackup.requestedRestore(in: backups)?.lastPathComponent, backup.lastPathComponent)
+
+        XCTAssertTrue(launch(at: start.addingTimeInterval(60)))
+
+        XCTAssertEqual(AppDatabase.lastRestore?.succeeded, true)
+        XCTAssertFalse(StoreBackup.hasRestoreRequest(in: backups), "просьба выполнена и убрана")
+        try assertOriginalData(try openContext())
+        XCTAssertTrue(try openContext().fetch(FetchDescriptor<WaterEntry>()).isEmpty)
+        XCTAssertEqual(try StoreBackup.replacedStores(in: backups).count, 1, "прежние данные отложены")
+    }
+
+    func testRestoreCanBeUndoneFromDataBeforeRestore() throws {
+        let backup = try backupThenChangeData()
+        try StoreBackup.requestRestore(from: backup, backupsDirectory: backups)
+        XCTAssertTrue(launch(at: start.addingTimeInterval(60)))
+
+        let before = try XCTUnwrap(StoreBackup.replacedStores(in: backups).last)
+        try StoreBackup.requestRestore(from: before.url, backupsDirectory: backups)
+        XCTAssertTrue(launch(at: start.addingTimeInterval(120)))
+
+        XCTAssertEqual(AppDatabase.lastRestore?.succeeded, true)
+        let context = try openContext()
+        XCTAssertEqual(try context.fetch(FetchDescriptor<WaterEntry>()).map(\.milliliters), [250], "вернулось как было")
+        XCTAssertTrue(try context.fetch(FetchDescriptor<WeightEntry>()).isEmpty)
+    }
+
+    func testFailedRequestedRestoreKeepsDataAndIsNotRepeated() throws {
+        try fillStore()
+        XCTAssertTrue(launch(at: start))
+        let broken = backups.appendingPathComponent("backup-20260101T000000Z", isDirectory: true)
+        try FileManager.default.createDirectory(at: broken, withIntermediateDirectories: true)
+        try Data(repeating: 0x5A, count: 4096).write(to: broken.appendingPathComponent("default.store"))
+        try StoreBackup.requestRestore(from: broken, backupsDirectory: backups)
+
+        XCTAssertTrue(launch(at: start.addingTimeInterval(60)), "текущая база открывается")
+
+        XCTAssertEqual(AppDatabase.lastRestore?.succeeded, false)
+        XCTAssertFalse(StoreBackup.hasRestoreRequest(in: backups), "неудачная просьба не повторяется")
+        try assertOriginalData(try openContext())
+        XCTAssertTrue(launch(at: start.addingTimeInterval(120)))
+        XCTAssertNil(AppDatabase.lastRestore)
+    }
 }
+
