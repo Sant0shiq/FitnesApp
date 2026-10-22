@@ -121,7 +121,8 @@ enum StoreBackup {
     ///
     /// Текущая база не удаляется: её файлы переносятся в `replaced-…` рядом с копиями.
     /// После восстановления `validate` открывает базу; если это не удалось, текущая база
-    /// возвращается на место и ошибка пробрасывается. Возвращает папку с прежней базой.
+    /// возвращается на место и ошибка пробрасывается (если вернуть не вышло, она остаётся в `replaced-…`).
+    /// Возвращает папку с прежней базой.
     @discardableResult
     static func restore(
         from backup: URL,
@@ -138,6 +139,7 @@ enum StoreBackup {
         try fileManager.createDirectory(at: replaced, withIntermediateDirectories: true)
         let items = storeItems(for: storeURL)
         var moved: [URL] = []
+        var copied: [URL] = []
         do {
             for item in items where fileManager.fileExists(atPath: item.path) {
                 try fileManager.moveItem(at: item, to: replaced.appendingPathComponent(item.lastPathComponent))
@@ -146,18 +148,30 @@ enum StoreBackup {
             for item in items {
                 let source = backup.appendingPathComponent(item.lastPathComponent)
                 guard fileManager.fileExists(atPath: source.path) else { continue }
+                // Запоминаем до копирования: прерванная копия тоже должна быть убрана.
+                copied.append(item)
                 try fileManager.copyItem(at: source, to: item)
             }
             try validate(storeURL)
         } catch {
-            // Возвращаем прежнюю базу на место.
-            for item in items {
+            // Убираем только то, что пришло из копии: ещё не перенесённые файлы прежней базы не трогаем.
+            for item in copied {
                 try? fileManager.removeItem(at: item)
             }
+            var returnedAll = true
             for item in moved {
-                try? fileManager.moveItem(at: replaced.appendingPathComponent(item.lastPathComponent), to: item)
+                do {
+                    try fileManager.moveItem(at: replaced.appendingPathComponent(item.lastPathComponent), to: item)
+                } catch {
+                    returnedAll = false
+                }
             }
-            try? fileManager.removeItem(at: replaced)
+            if returnedAll {
+                try? fileManager.removeItem(at: replaced)
+            } else {
+                // Прежняя база осталась в replaced-…: папку не удаляем, иначе данные пропадут.
+                logger.fault("Store not returned after failed restore, kept in \(replaced.lastPathComponent, privacy: .public)")
+            }
             logger.error("Store restore failed: \(String(describing: error), privacy: .public)")
             throw error
         }
