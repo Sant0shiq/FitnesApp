@@ -101,8 +101,9 @@ final class StoreBackupTests: XCTestCase {
 
     func testVerifiedBackupsAreNotPushedOutByUnverified() throws {
         for index in 0..<2 {
-            let folder = backup(at: start.addingTimeInterval(Double(index) * day))
-            StoreBackup.storeOpened(backup: folder, backupsDirectory: backups)
+            let folder = try XCTUnwrap(backup(at: start.addingTimeInterval(Double(index) * day)))
+            XCTAssertTrue(StoreBackup.markVerified(folder))
+            StoreBackup.pruneOldBackups(in: backups)
         }
         for index in 2..<8 {
             _ = backup(at: start.addingTimeInterval(Double(index) * day))
@@ -197,7 +198,7 @@ final class StoreBackupTests: XCTestCase {
         let folder = backups.appendingPathComponent("backup-20260101T000000Z", isDirectory: true)
         try StoreBackup.requestRestore(from: folder, backupsDirectory: backups)
         XCTAssertEqual(StoreBackup.requestedRestore(in: backups)?.lastPathComponent, folder.lastPathComponent)
-        StoreBackup.cancelRestoreRequest(backupsDirectory: backups)
+        try StoreBackup.removeRestoreRequest(backupsDirectory: backups)
         XCTAssertNil(StoreBackup.requestedRestore(in: backups))
     }
 
@@ -221,6 +222,85 @@ final class StoreBackupTests: XCTestCase {
         XCTAssertEqual(listed.map(\.url.lastPathComponent), [replaced.lastPathComponent])
         XCTAssertEqual(listed.first?.date, start)
         XCTAssertGreaterThan(StoreBackup.size(of: replaced), 0)
+    }
+
+    // MARK: - Состав копии
+
+    func testBackupListRequiresExactNonEmptyStoreFile() throws {
+        for (folderName, fileName, contents) in [
+            ("backup-20260101T000000Z", "README.txt", Data("readme".utf8)),
+            ("backup-20260102T000000Z", "other.sqlite", Data("db".utf8)),
+            ("backup-20260103T000000Z", "default.store", Data())
+        ] {
+            let folder = backups.appendingPathComponent(folderName, isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try contents.write(to: folder.appendingPathComponent(fileName))
+            XCTAssertThrowsError(try StoreBackup.restore(from: folder, to: store) { _ in }, folderName)
+        }
+        XCTAssertTrue(try StoreBackup.backups(in: backups).isEmpty)
+        XCTAssertEqual(try String(contentsOf: store, encoding: .utf8), "db", "база не тронута")
+    }
+
+    func testOldVerifiedMarkerIsNotTrusted() throws {
+        let folder = try XCTUnwrap(backup(at: start))
+        try Data().write(to: folder.appendingPathComponent(".verified"))   // отметка прежней версии
+        XCTAssertEqual(try StoreBackup.backups(in: backups).map(\.isVerified), [false])
+        XCTAssertTrue(StoreBackup.markVerified(folder))
+        XCTAssertEqual(try StoreBackup.backups(in: backups).map(\.isVerified), [true])
+    }
+
+    // MARK: - Безопасность просьбы о восстановлении
+
+    /// Удаление файлов с именем `failingName` завершается ошибкой.
+    private final class FailingRemoval: FileManager {
+        var failingName = ""
+        override func removeItem(at url: URL) throws {
+            if url.lastPathComponent == failingName { throw CocoaError(.fileWriteNoPermission) }
+            try super.removeItem(at: url)
+        }
+    }
+
+    func testRestoreRequestThatCannotBeRemovedIsNotExecuted() throws {
+        let folder = try prepareRestore()
+        try StoreBackup.requestRestore(from: folder, backupsDirectory: backups)
+        let fileManager = FailingRemoval()
+        fileManager.failingName = "restore-request"
+
+        let result = AppDatabase.restoreIfRequested(storeURL: store, backupsDirectory: backups, now: start,
+                                                    fileManager: fileManager)
+
+        XCTAssertEqual(result?.outcome, .requestNotRemoved)
+        try assertOriginalStore()
+        XCTAssertEqual(try replacedFolders(), [], "к базе не прикасались")
+        XCTAssertTrue(StoreBackup.hasRestoreRequest(in: backups))
+        XCTAssertThrowsError(try StoreBackup.removeRestoreRequest(backupsDirectory: backups, fileManager: fileManager))
+    }
+
+    func testCommittedRestoreWhoseJournalWasNotRemovedIsNotRolledBack() throws {
+        let folder = try prepareRestore()
+        let fileManager = FailingRemoval()
+        fileManager.failingName = "restore-journal"   // как будто приложение закрылось сразу после проверки
+        try StoreBackup.restore(from: folder, to: store, fileManager: fileManager) { _ in }
+
+        XCTAssertEqual(try StoreBackup.recoverInterruptedRestore(storeURL: store, backupsDirectory: backups), .completed)
+        XCTAssertEqual(try String(contentsOf: store, encoding: .utf8), "old-db", "восстановленная база осталась")
+        XCTAssertNil(try StoreBackup.recoverInterruptedRestore(storeURL: store, backupsDirectory: backups))
+    }
+
+    func testNewRestoreIsRefusedWhileJournalExists() throws {
+        let folder = try prepareRestore()
+        let fileManager = FailingMoves()
+        fileManager.failFrom = 2   // откат тоже не удался — журнал остаётся
+        XCTAssertThrowsError(try StoreBackup.restore(from: folder, to: store, fileManager: fileManager) { _ in })
+        XCTAssertThrowsError(try StoreBackup.restore(from: folder, to: store) { _ in }) { error in
+            guard case StoreBackup.RestoreError.restoreInProgress = error else {
+                return XCTFail("ожидалась restoreInProgress, получено \(error)")
+            }
+        }
+        // При следующем запуске прежняя база возвращается целиком.
+        XCTAssertEqual(try StoreBackup.recoverInterruptedRestore(storeURL: store, backupsDirectory: backups), .rolledBack)
+        try assertOriginalStore()
+        XCTAssertEqual(try replacedFolders(), [])
     }
 }
 

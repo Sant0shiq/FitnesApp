@@ -10,14 +10,7 @@ struct BackupsView: View {
         List {
             if let result = AppDatabase.lastRestore {
                 Section {
-                    if result.succeeded {
-                        Label("Данные восстановлены из копии.", systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
-                    } else {
-                        Label("Восстановить не удалось: копия не открылась. Данные остались прежними.",
-                              systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
-                    }
+                    restoreResult(result.outcome)
                 }
             }
 
@@ -47,7 +40,7 @@ struct BackupsView: View {
             } header: {
                 Text("Копии на этом iPhone")
             } footer: {
-                Text("Копия делается автоматически при запуске, не чаще раза в сутки. «Проверена» — после этой копии данные открылись без ошибок. Копии хранятся только на этом iPhone: удаление приложения стирает и их.")
+                Text("Копия делается автоматически при запуске, не чаще раза в сутки. «Проверена» — сама копия открылась и все записи в ней прочитались. Копии хранятся только на этом iPhone: удаление приложения стирает и их.")
             }
 
             if !model.replaced.isEmpty {
@@ -85,6 +78,27 @@ struct BackupsView: View {
             }
         } message: { item in
             Text("Записи, сделанные после \(dateText(item.date)), пропадут из приложения. Текущие данные не удаляются: они сохранятся в разделе «Данные до восстановления». Восстановление начнётся при следующем запуске.")
+        }
+    }
+
+    @ViewBuilder
+    private func restoreResult(_ outcome: AppDatabase.RestoreResult.Outcome) -> some View {
+        switch outcome {
+        case .restored:
+            Label("Данные восстановлены из копии.", systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+        case .failed:
+            Label("Восстановить не удалось: копия не прошла проверку. Данные остались прежними.",
+                  systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+        case .requestNotRemoved:
+            Label("Восстановление не выполнено: не удалось подготовить его безопасно. Данные остались прежними.",
+                  systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+        case .interruptedAndRolledBack:
+            Label("Прошлое восстановление прервалось. Прежние данные возвращены на место.",
+                  systemImage: "arrow.uturn.backward.circle.fill")
+                .foregroundStyle(.orange)
         }
     }
 
