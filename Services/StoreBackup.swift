@@ -21,6 +21,7 @@ enum StoreBackup {
     private static let temporaryPrefix = "tmp-"
     private static let replacedPrefix = "replaced-"
     private static let verifiedMarker = ".verified"
+    private static let restoreRequestFile = "restore-request"
 
     struct Backup {
         let url: URL
@@ -117,6 +118,62 @@ enum StoreBackup {
             .sorted { $0.date < $1.date }
     }
 
+    /// Прежние базы, отложенные при восстановлении (`replaced-…`), от старой к новой.
+    /// Из них можно восстановиться так же, как из копии, — это отменяет восстановление.
+    static func replacedStores(in directory: URL, fileManager: FileManager = .default) throws -> [Backup] {
+        guard fileManager.fileExists(atPath: directory.path) else { return [] }
+        return try fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            .compactMap { url -> Backup? in
+                let name = url.lastPathComponent
+                guard name.hasPrefix(replacedPrefix),
+                      let date = parse(String(name.dropFirst(replacedPrefix.count).prefix(16))),
+                      containsStore(url, fileManager: fileManager) else { return nil }
+                return Backup(url: url, date: date, isVerified: false)
+            }
+            .sorted { $0.date < $1.date }
+    }
+
+    // MARK: - Восстановление при следующем запуске
+
+    /// Открытую базу подменить нельзя, поэтому восстановление записывается как просьба
+    /// и выполняется при следующем запуске до открытия базы (см. `AppDatabase.open`).
+    static func requestRestore(from backup: URL, backupsDirectory: URL = defaultDirectory) throws {
+        // Сохраняется только имя папки: восстановление всегда идёт из `backupsDirectory`.
+        guard isRestorable(name: backup.lastPathComponent) else {
+            throw RestoreError.incompleteBackup(backup)
+        }
+        try Data(backup.lastPathComponent.utf8)
+            .write(to: backupsDirectory.appendingPathComponent(restoreRequestFile), options: .atomic)
+    }
+
+    /// Папка, из которой попросили восстановиться, или nil.
+    static func requestedRestore(in backupsDirectory: URL = defaultDirectory) -> URL? {
+        let file = backupsDirectory.appendingPathComponent(restoreRequestFile)
+        guard let data = try? Data(contentsOf: file),
+              let name = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
+              isRestorable(name: name) else { return nil }
+        return backupsDirectory.appendingPathComponent(name, isDirectory: true)
+    }
+
+    /// Убирает просьбу о восстановлении (в том числе испорченную).
+    static func cancelRestoreRequest(backupsDirectory: URL = defaultDirectory, fileManager: FileManager = .default) {
+        try? fileManager.removeItem(at: backupsDirectory.appendingPathComponent(restoreRequestFile))
+    }
+
+    static func hasRestoreRequest(in backupsDirectory: URL = defaultDirectory, fileManager: FileManager = .default) -> Bool {
+        fileManager.fileExists(atPath: backupsDirectory.appendingPathComponent(restoreRequestFile).path)
+    }
+
+    /// Размер папки копии в байтах.
+    static func size(of folder: URL, fileManager: FileManager = .default) -> Int64 {
+        guard let files = fileManager.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey]) else { return 0 }
+        var total: Int64 = 0
+        for case let file as URL in files {
+            total += Int64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        }
+        return total
+    }
+
     /// Восстанавливает базу из копии. Вызывать только ДО открытия базы.
     ///
     /// Текущая база не удаляется: её файлы переносятся в `replaced-…` рядом с копиями.
@@ -180,6 +237,11 @@ enum StoreBackup {
     }
 
     // MARK: - Внутреннее
+
+    /// Только имя папки копии или отложенной базы, без путей.
+    private static func isRestorable(name: String) -> Bool {
+        !name.contains("/") && name != ".." && (name.hasPrefix(prefix) || name.hasPrefix(replacedPrefix))
+    }
 
     private static func copyStoreItems(of storeURL: URL, into folder: URL, fileManager: FileManager) throws {
         for item in storeItems(for: storeURL) where fileManager.fileExists(atPath: item.path) {

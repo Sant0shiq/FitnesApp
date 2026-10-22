@@ -11,8 +11,13 @@ struct DatabaseErrorView: View {
                     Label("Не удалось открыть данные", systemImage: "externaldrive.badge.exclamationmark")
                         .font(.title2.bold())
                     Text("Ваши записи не удалены: приложение не меняет и не пересоздаёт файл базы. Не удаляйте приложение — это сотрёт данные.")
-                    Text("Закройте приложение и откройте снова. Если ошибка повторится, отправьте текст ниже разработчику.")
+                    Text("Закройте приложение и откройте снова. Если ошибка повторится, можно восстановить данные из резервной копии или отправить текст ниже разработчику.")
                         .foregroundStyle(.secondary)
+                    NavigationLink {
+                        BackupsView()
+                    } label: {
+                        Label("Восстановить из резервной копии", systemImage: "clock.arrow.circlepath")
+                    }
                     Text(String(describing: error))
                         .font(.footnote.monospaced())
                         .textSelection(.enabled)

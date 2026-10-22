@@ -29,6 +29,19 @@ final class FitnessNavigationUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Вода"].waitForExistence(timeout: 10))
     }
 
+    func testBackupsScreenOpensFromMore() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing"]
+        app.launch()
+
+        XCTAssertTrue(app.tabBars.buttons["Ещё"].waitForExistence(timeout: 20))
+        app.tabBars.buttons["Ещё"].tap()
+        let backups = app.cells.containing(.staticText, identifier: "Резервные копии").firstMatch
+        XCTAssertTrue(backups.waitForExistence(timeout: 10))
+        backups.tap()
+        XCTAssertTrue(app.navigationBars["Резервные копии"].waitForExistence(timeout: 10))
+    }
+
     func testAddWeightFromEmptyState() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-ui-testing"]
