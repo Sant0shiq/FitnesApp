@@ -22,6 +22,8 @@ enum StoreValidator {
     }
 
     private static let sqliteHeader = Data("SQLite format 3\u{0}".utf8)
+    /// Служебные сущности истории изменений Core Data: SwiftData включает её в каждой базе.
+    private static let historyEntities: Set<String> = ["CHANGE", "TRANSACTION", "TRANSACTIONSTRING"]
 
     /// - Parameters:
     ///   - knownEntities: имена сущностей схемы приложения.
@@ -77,8 +79,9 @@ enum StoreValidator {
         } catch {
             throw Failure.notAppStore
         }
-        guard !entities.isEmpty else { throw Failure.notAppStore }
-        let unknown = entities.filter { !knownEntities.contains($0) }
+        let appEntities = entities.filter { !historyEntities.contains($0) }
+        guard !appEntities.isEmpty else { throw Failure.notAppStore }
+        let unknown = appEntities.filter { !knownEntities.contains($0) }
         guard unknown.isEmpty else { throw Failure.unknownEntities(unknown.sorted()) }
     }
 
