@@ -21,6 +21,8 @@ struct WorkoutsView: View {
     @State private var openedWorkout: Workout?
     /// Текст ошибки сохранения для пользователя.
     @State private var saveError: String?
+    /// Тренировки, которые смахнули в истории: удаляются только после подтверждения.
+    @State private var pendingDeletion: [Workout]?
 
     var body: some View {
         let model = WorkoutsOverviewViewModel(finished: finished, active: active)
@@ -55,7 +57,10 @@ struct WorkoutsView: View {
                                 WorkoutHistoryRow(workout: workout)
                             }
                         }
-                        .onDelete(perform: deleteFinished)
+                        // Свайп только спрашивает: тренировка удаляется после «Удалить».
+                        .onDelete { offsets in
+                            pendingDeletion = offsets.map { finished[$0] }
+                        }
                     }
                 } header: {
                     Text("История")
@@ -66,6 +71,13 @@ struct WorkoutsView: View {
                 }
             }
             .navigationTitle("Тренировки")
+            .confirmDeletion(
+                $pendingDeletion,
+                title: "Удалить тренировку?",
+                message: "Тренировка и все её подходы будут удалены без возможности восстановления."
+            ) { workouts in
+                deleteFinished(workouts)
+            }
             .navigationDestination(for: WorkoutRoute.self) { route in
                 switch route {
                 case .detail(let workout):
@@ -202,8 +214,7 @@ struct WorkoutsView: View {
         WorkoutService.exercise(forKey: key, in: context)?.name ?? WorkoutPrograms.defaultName(forKey: key)
     }
 
-    private func deleteFinished(at offsets: IndexSet) {
-        let workouts = offsets.map { finished[$0] }
+    private func deleteFinished(_ workouts: [Workout]) {
         do {
             for workout in workouts {
                 try WorkoutService.delete(workout, in: context)
