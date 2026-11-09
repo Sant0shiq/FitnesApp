@@ -138,44 +138,46 @@ final class MealEntryFormViewModel {
     func save(in context: ModelContext) -> Bool {
         guard canSave, let grams, let totals else { return false }
 
-        if let entry = editingEntry {
-            entry.name = trimmedName
-            entry.grams = grams
-            entry.kcal = totals.kcal
-            entry.protein = totals.protein
-            entry.fat = totals.fat
-            entry.carbs = totals.carbs
-            entry.mealType = mealType
-        } else {
-            context.insert(MealEntry(
-                date: DayRange.entryDate(for: day),
-                mealType: mealType,
-                name: trimmedName,
-                grams: grams,
-                nutrition: totals
-            ))
-            if saveToBase, let per100 {
-                let food = Food(
+        return DataStore.perform(context, action: "save meal entry", failure: "Запись о еде не сохранена.") {
+            if let entry = editingEntry {
+                entry.name = trimmedName
+                entry.grams = grams
+                entry.kcal = totals.kcal
+                entry.protein = totals.protein
+                entry.fat = totals.fat
+                entry.carbs = totals.carbs
+                entry.mealType = mealType
+            } else {
+                context.insert(MealEntry(
+                    date: DayRange.entryDate(for: day),
+                    mealType: mealType,
                     name: trimmedName,
-                    category: "Мои продукты",
-                    kcalPer100g: per100.kcal,
-                    proteinPer100g: per100.protein,
-                    fatPer100g: per100.fat,
-                    carbsPer100g: per100.carbs,
-                    isCustom: true
-                )
-                food.lastUsedAt = .now
-                food.lastGrams = grams
-                context.insert(food)
+                    grams: grams,
+                    nutrition: totals
+                ))
+                if saveToBase, let per100 {
+                    let food = Food(
+                        name: trimmedName,
+                        category: "Мои продукты",
+                        kcalPer100g: per100.kcal,
+                        proteinPer100g: per100.protein,
+                        fatPer100g: per100.fat,
+                        carbsPer100g: per100.carbs,
+                        isCustom: true
+                    )
+                    food.lastUsedAt = .now
+                    food.lastGrams = grams
+                    context.insert(food)
+                }
             }
         }
-        try? context.save()
-        return true
     }
 
-    func delete(in context: ModelContext) {
-        guard let entry = editingEntry else { return }
-        context.delete(entry)
-        try? context.save()
+    @discardableResult
+    func delete(in context: ModelContext) -> Bool {
+        guard let entry = editingEntry else { return false }
+        return DataStore.perform(context, action: "delete meal entry", failure: "Запись о еде не удалена.") {
+            context.delete(entry)
+        }
     }
 }

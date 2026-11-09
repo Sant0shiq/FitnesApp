@@ -45,7 +45,7 @@ enum SupplementSeeder {
             inserted = true
         }
         if inserted {
-            try? context.save()
+            saveSeed(context, reason: "seed supplements")
         }
     }
 }

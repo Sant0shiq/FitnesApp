@@ -91,7 +91,7 @@ enum FoodSeeder {
             inserted = true
         }
         if inserted {
-            try? context.save()
+            saveSeed(context, reason: "seed foods")
         }
     }
 }

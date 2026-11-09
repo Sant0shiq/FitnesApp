@@ -180,10 +180,11 @@ struct WaistView: View {
     }
 
     private func delete(_ items: [WaistEntry]) {
-        for entry in items where !entry.isDeleted {
-            context.delete(entry)
+        DataStore.perform(context, action: "delete entries", failure: "Замер талии не удалён.") {
+            for entry in items where !entry.isDeleted {
+                context.delete(entry)
+            }
         }
-        try? context.save()
     }
 }
 
