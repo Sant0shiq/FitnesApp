@@ -56,10 +56,17 @@ struct WorkoutsView: View {
                             NavigationLink(value: WorkoutRoute.detail(workout)) {
                                 WorkoutHistoryRow(workout: workout)
                             }
-                        }
-                        // Свайп только спрашивает: тренировка удаляется после «Удалить».
-                        .onDelete { offsets in
-                            pendingDeletion = offsets.map { finished[$0] }
+                            // Свайп только спрашивает: тренировка удаляется после «Удалить».
+                            // Не `.onDelete`: он считает строку удалённой, и после «Отмена»
+                            // повторный свайп по ней больше не открывал кнопку (UI-тест, CI 9 ноября).
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button {
+                                    pendingDeletion = [workout]
+                                } label: {
+                                    Label("Удалить", systemImage: "trash")
+                                }
+                                .tint(.red)
+                            }
                         }
                     }
                 } header: {

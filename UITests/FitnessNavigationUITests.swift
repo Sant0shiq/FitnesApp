@@ -180,15 +180,9 @@ final class FitnessNavigationUITests: XCTestCase {
         dialog.buttons["Отмена"].tap()
         XCTAssertTrue(historyRow().waitForExistence(timeout: 5), "после «Отмена» тренировка остаётся")
 
-        // После «Отмена» строка может остаться в полуоткрытом состоянии без видимой кнопки,
-        // и новый свайп влево ничего не делает (CI, 9 ноября, 2 прогона из 3). Как сделал бы
-        // человек: свайп вправо закрывает строку, затем снова влево.
-        for _ in 0..<3 where !swipeDelete.exists {
-            historyRow().swipeRight()
-            historyRow().swipeLeft()
-            _ = swipeDelete.waitForExistence(timeout: 3)
-        }
-        XCTAssertTrue(swipeDelete.exists)
+        // Повторный свайп после «Отмена» снова открывает кнопку (с `.onDelete` она пропадала).
+        historyRow().swipeLeft()
+        XCTAssertTrue(swipeDelete.waitForExistence(timeout: 5))
         swipeDelete.tap()
         XCTAssertTrue(dialog.waitForExistence(timeout: 5))
         dialog.buttons["Удалить"].tap()
