@@ -144,7 +144,7 @@ class GeminiReviewTests(unittest.TestCase):
         self.assertEqual(result["status"], "posted")
         self.assertEqual(result["attempts"], 2)
         self.assertEqual(apis.gemini_calls, 2)
-        self.assertEqual(sleeps, [2.5])                 # 2 с backoff + 0.5 jitter
+        self.assertEqual(sleeps, [5.5])                 # 5 с backoff + 0.5 jitter
         self.assertEqual(len(apis.posted_reviews), 1)
 
     def test_429_then_success_respects_retry_after(self):
@@ -154,17 +154,17 @@ class GeminiReviewTests(unittest.TestCase):
         self.assertEqual(result["attempts"], 2)
         self.assertEqual(sleeps, [7.0])
 
-    def test_three_503_fail_without_posting_review(self):
-        apis = FakeApis([http_error(503), http_error(503), http_error(503)])
+    def test_five_503_fail_without_posting_review(self):
+        apis = FakeApis([http_error(503)] * 5)
         code, result, sleeps, _ = self.run_review(apis)
         self.assertEqual(code, 1)
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["http_status"], 503)
-        self.assertEqual(result["attempts"], 3)
+        self.assertEqual(result["attempts"], 5)
         self.assertIn("HTTP 503", result["reason"])
-        self.assertIn("попыток: 3", result["reason"])
-        self.assertEqual(apis.gemini_calls, 3)
-        self.assertEqual(sleeps, [2.5, 4.5])            # экспоненциальный рост
+        self.assertIn("попыток: 5", result["reason"])
+        self.assertEqual(apis.gemini_calls, 5)
+        self.assertEqual(sleeps, [5.5, 10.5, 20.5, 40.5])  # экспоненциальный рост, ~77 с всего
         self.assertEqual(apis.posted_reviews, [], "Пустое ревью не публикуется")
 
     def test_permanent_errors_are_not_retried(self):
@@ -178,6 +178,13 @@ class GeminiReviewTests(unittest.TestCase):
                 self.assertEqual(apis.gemini_calls, 1)
                 self.assertEqual(sleeps, [])
                 self.assertEqual(apis.posted_reviews, [])
+
+    def test_overload_for_a_minute_then_success(self):
+        # Как в run 39633518012: несколько 503 подряд, затем модель отвечает.
+        apis = FakeApis([http_error(503, "high demand")] * 4 + [gemini_ok()])
+        code, result, sleeps, _ = self.run_review(apis)
+        self.assertEqual((code, result["status"], result["attempts"]), (0, "posted", 5))
+        self.assertLess(sum(sleeps), 180.0)
 
     def test_retry_after_above_limit_stops_retrying(self):
         apis = FakeApis([http_error(503, headers={"Retry-After": "120"}), gemini_ok()])
@@ -235,7 +242,7 @@ class GeminiReviewTests(unittest.TestCase):
         self.assertEqual(apis.gemini_calls, 0)
 
     def test_failed_run_can_be_retried_automatically(self):
-        apis = FakeApis([http_error(503), http_error(503), http_error(503), gemini_ok()])
+        apis = FakeApis([http_error(503)] * 5 + [gemini_ok()])
         self.assertEqual(self.run_review(apis)[1]["status"], "failed")
         code, result, _, _ = self.run_review(apis)
         self.assertEqual(result["status"], "posted", "После сбоя метки нет, повторный запуск разрешён")

@@ -40,14 +40,16 @@ AUTOBOT_BRANCH = re.compile(r"^claude/issue-[0-9]{1,6}$")
 VERDICTS = ("БЕЗ КРИТИЧНЫХ ЗАМЕЧАНИЙ", "ЕСТЬ ЗАМЕЧАНИЯ", "КРИТИЧНО")
 _result = {"status": "failed", "reason": "скрипт завершился до результата"}
 
-# Повторы запроса к Gemini при временных ошибках. Всего попыток — не больше трёх,
+# Повторы запроса к Gemini при временных ошибках. Всего попыток — не больше пяти,
 # общее время — не больше GEMINI_TOTAL_BUDGET (шаг workflow ограничен 4 минутами).
-GEMINI_MAX_ATTEMPTS = 3
+# Перегрузка модели (503 «high demand») обычно длится десятки секунд, поэтому паузы
+# 5, 10, 20, 40 с: всего около 75 с ожидания.
+GEMINI_MAX_ATTEMPTS = 5
 GEMINI_RETRY_STATUSES = {429, 500, 502, 503, 504}
 GEMINI_TOTAL_BUDGET = 180.0
 GEMINI_ATTEMPT_TIMEOUT = 100.0
-BACKOFF_BASE = 2.0
-BACKOFF_MAX = 30.0
+BACKOFF_BASE = 5.0
+BACKOFF_MAX = 60.0
 # Подменяются в тестах.
 sleep = time.sleep
 monotonic = time.monotonic

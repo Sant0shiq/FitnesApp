@@ -9,6 +9,7 @@ struct WaistView: View {
     @State private var period: ChartPeriod = .quarter
     @State private var showAdd = false
     @State private var editingEntry: WaistEntry?
+    @State private var pendingDeletion: [WaistEntry]?
 
     var body: some View {
         let model = WaistViewModel(entries: entries, period: period)
@@ -21,6 +22,9 @@ struct WaistView: View {
             }
         }
         .navigationTitle("Талия")
+        .confirmDeletion($pendingDeletion, title: "Удалить замер талии?") { items in
+            delete(items)
+        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -96,7 +100,7 @@ struct WaistView: View {
                     .buttonStyle(.plain)
                 }
                 .onDelete { offsets in
-                    delete(at: offsets)
+                    pendingDeletion = offsets.map { entries[$0] }
                 }
             } header: {
                 Text("История")
@@ -175,9 +179,9 @@ struct WaistView: View {
         return .primary
     }
 
-    private func delete(at offsets: IndexSet) {
-        for index in offsets {
-            context.delete(entries[index])
+    private func delete(_ items: [WaistEntry]) {
+        for entry in items where !entry.isDeleted {
+            context.delete(entry)
         }
         try? context.save()
     }

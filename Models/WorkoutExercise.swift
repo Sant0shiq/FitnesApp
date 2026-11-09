@@ -38,9 +38,10 @@ final class WorkoutExercise {
         self.unit = exercise.unit
     }
 
-    /// Подходы по порядку номеров.
+    /// Подходы по порядку номеров. Удалённые, но ещё не сохранённые подходы не показываются:
+    /// на iOS 17 они какое-то время остаются в связи `sets`.
     var orderedSets: [WorkoutSet] {
-        sets.sorted { $0.setNumber < $1.setNumber }
+        sets.filter { !$0.isDeleted }.sorted { $0.setNumber < $1.setNumber }
     }
 
     /// Выполненные подходы.

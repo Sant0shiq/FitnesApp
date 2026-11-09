@@ -29,6 +29,19 @@ final class FitnessNavigationUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Вода"].waitForExistence(timeout: 10))
     }
 
+    func testBackupsScreenOpensFromMore() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing"]
+        app.launch()
+
+        XCTAssertTrue(app.tabBars.buttons["Ещё"].waitForExistence(timeout: 20))
+        app.tabBars.buttons["Ещё"].tap()
+        let backups = app.cells.containing(.staticText, identifier: "Резервные копии").firstMatch
+        XCTAssertTrue(backups.waitForExistence(timeout: 10))
+        backups.tap()
+        XCTAssertTrue(app.navigationBars["Резервные копии"].waitForExistence(timeout: 10))
+    }
+
     func testAddWeightFromEmptyState() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-ui-testing"]
@@ -63,6 +76,45 @@ final class FitnessNavigationUITests: XCTestCase {
         XCTAssertTrue(add250.waitForExistence(timeout: 10))
         add250.tap()
         XCTAssertTrue(app.staticTexts["+250 мл"].waitForExistence(timeout: 10))
+    }
+
+    /// Удаление свайпом спрашивает подтверждение: «Отмена» оставляет запись, «Удалить» удаляет.
+    func testSwipeDeleteWaterAsksForConfirmation() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing"]
+        app.launch()
+
+        app.tabBars.buttons["Ещё"].tap()
+        let water = app.cells.containing(.staticText, identifier: "Вода").firstMatch
+        XCTAssertTrue(water.waitForExistence(timeout: 10))
+        water.tap()
+        let add250 = app.buttons["Добавить 250 миллилитров"]
+        XCTAssertTrue(add250.waitForExistence(timeout: 10))
+        add250.tap()
+        let entry = app.staticTexts["+250 мл"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 10))
+
+        // Системная кнопка свайпа зависит от языка симулятора.
+        let swipeDelete = app.buttons.matching(NSPredicate(format: "label IN %@", ["Delete", "Удалить"])).firstMatch
+        let dialog = app.sheets.firstMatch
+
+        entry.swipeLeft()
+        XCTAssertTrue(swipeDelete.waitForExistence(timeout: 5))
+        swipeDelete.tap()
+        XCTAssertTrue(dialog.waitForExistence(timeout: 5))
+        XCTAssertTrue(dialog.staticTexts["Удалить запись воды?"].exists)
+        dialog.buttons["Отмена"].tap()
+        XCTAssertTrue(entry.waitForExistence(timeout: 5), "после «Отмена» запись остаётся")
+
+        if !swipeDelete.exists {
+            entry.swipeLeft()
+        }
+        XCTAssertTrue(swipeDelete.waitForExistence(timeout: 5))
+        swipeDelete.tap()
+        XCTAssertTrue(dialog.waitForExistence(timeout: 5))
+        dialog.buttons["Удалить"].tap()
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: entry)
+        wait(for: [gone], timeout: 10)
     }
 
 

@@ -1,21 +1,30 @@
 name: iOS simulator smoke and model tests
 on:
   workflow_dispatch:
-  push:
+  # macOS-минуты в приватном репозитории считаются x10, поэтому тесты идут только на PR.
+  # После мержа main собирает ios-device-archive.yml: это ловит поломку компиляции без повторных тестов.
+  pull_request:
+    # Черновики не проверяются; проверка запустится, когда PR станет ready for review.
+    types: [opened, synchronize, reopened, ready_for_review]
+    # Свой файл не в списке: правку только workflow проверяйте вручную (workflow_dispatch).
     paths:
-      - '.github/workflows/ios-build.yml'
       - 'project.yml'
       - 'Tests/**'
       - 'Models/**'
       - 'UITests/**'
       - 'App/**'
+      - 'Services/**'
+      - 'Views/**'
+      - 'ViewModels/**'
+      - 'Components/**'
 permissions:
   contents: read
 concurrency:
-  group: ios-smoke-check
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 jobs:
   build:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: macos-15
     timeout-minutes: 25
     steps:
@@ -58,7 +67,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          xcodebuild -project FitnessApp.xcodeproj -scheme FitnessApp -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE_ID" -derivedDataPath "$RUNNER_TEMP/FitnessDerivedData" CODE_SIGNING_ALLOWED=NO test 2>&1 | tee "$RUNNER_TEMP/fitness-tests.log"
+          xcodebuild -project FitnessApp.xcodeproj -scheme FitnessApp -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE_ID" -derivedDataPath "$RUNNER_TEMP/FitnessDerivedData" -only-testing:FitnessAppTests CODE_SIGNING_ALLOWED=NO test 2>&1 | tee "$RUNNER_TEMP/fitness-tests.log"
       - name: Run UI tests on simulator
         shell: bash
         run: |

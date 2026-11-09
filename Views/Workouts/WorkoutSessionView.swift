@@ -6,6 +6,7 @@ import SwiftData
 struct WorkoutSessionView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @Bindable var workout: Workout
 
     @State private var timer = RestTimerModel()
@@ -13,8 +14,20 @@ struct WorkoutSessionView: View {
     @State private var previous: [String: PreviousResult] = [:]
     @State private var confirmFinish = false
     @State private var confirmDelete = false
+    /// Тренировка уже завершена или удалена и экран закрывается: её данные больше не читаем.
+    @State private var isClosing = false
+    /// Текст ошибки сохранения для пользователя.
+    @State private var saveError: String?
 
     var body: some View {
+        if isClosing {
+            Color.clear
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         List {
             Section {
                 HStack {
@@ -39,13 +52,19 @@ struct WorkoutSessionView: View {
                     item: item,
                     previous: previous[item.exerciseKey],
                     onToggle: { set in
-                        WorkoutService.toggleCompleted(set, in: context)
+                        perform("Отметка подхода не сохранилась. Попробуйте ещё раз.") {
+                            try WorkoutService.toggleCompleted(set, in: context)
+                        }
                     },
                     onAddSet: {
-                        WorkoutService.addSet(to: item, in: context)
+                        perform("Подход не добавлен: не удалось сохранить. Попробуйте ещё раз.") {
+                            try WorkoutService.addSet(to: item, in: context)
+                        }
                     },
                     onDeleteSet: { set in
-                        WorkoutService.deleteSet(set, in: context)
+                        perform("Подход не удалён: не удалось сохранить. Попробуйте ещё раз.") {
+                            try WorkoutService.deleteSet(set, in: context)
+                        }
                     }
                 )
             }
@@ -101,21 +120,41 @@ struct WorkoutSessionView: View {
             }
         }
         .confirmationDialog("Завершить тренировку?", isPresented: $confirmFinish, titleVisibility: .visible) {
-            Button("Завершить") { finish() }
+            if unfinishedWeightSets.isEmpty {
+                Button("Завершить") { finish() }
+            } else {
+                Button("Удалить их и завершить", role: .destructive) { finish() }
+                Button("Вернуться и дописать", role: .cancel) {}
+            }
         } message: {
-            Text("Подходы с заполненными повторениями сохранятся как выполненные, пустые подходы удалятся.")
+            Text(finishMessage)
         }
         .confirmationDialog("Удалить тренировку?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Удалить", role: .destructive) { deleteWorkout() }
         } message: {
             Text("Все подходы этой тренировки будут удалены.")
         }
+        .alert("Не удалось сохранить", isPresented: Binding(
+            get: { saveError != nil },
+            set: { if !$0 { saveError = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(saveError ?? "")
+        }
         .task {
             loadPrevious()
         }
+        // Приложение уходит в фон: сохраняем введённые вес, повторения и заметку сразу,
+        // не дожидаясь автосохранения SwiftData.
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active {
+                saveEdits(reason: "app left foreground")
+            }
+        }
         .onDisappear {
             // Таймер не останавливаем: при переключении вкладки он продолжает идти.
-            try? context.save()
+            saveEdits(reason: "workout screen disappeared")
         }
     }
 
@@ -136,26 +175,65 @@ struct WorkoutSessionView: View {
         previous = result
     }
 
-    /// Сначала закрываем экран, потом сохраняем завершение —
-    /// чтобы экран не показывал удаляемые пустые подходы во время анимации.
+    /// Выполняет действие с тренировкой. Ошибку сохранения показывает пользователю
+    /// (в лог она уже записана в WorkoutService).
+    private func perform(_ failureMessage: String, _ action: () throws -> Void) {
+        do {
+            try action()
+        } catch {
+            saveError = failureMessage
+        }
+    }
+
+    private func saveEdits(reason: String) {
+        guard !isClosing else { return }
+        perform("Введённые данные тренировки пока не сохранились. Не закрывайте приложение и попробуйте ещё раз.") {
+            try WorkoutService.save(context, reason: reason)
+        }
+    }
+
+    private var unfinishedWeightSets: [WorkoutSet] {
+        WorkoutService.setsWithWeightButNoReps(in: workout)
+    }
+
+    /// Если есть подходы с весом без повторений, предупреждаем: при завершении они удалятся.
+    private var finishMessage: String {
+        let pending = unfinishedWeightSets
+        guard !pending.isEmpty else {
+            return "Подходы с заполненными повторениями сохранятся как выполненные, пустые подходы удалятся."
+        }
+        let names = Set(pending.compactMap { $0.workoutExercise?.exerciseName }).sorted()
+        return "Подходов с весом, но без повторений: \(pending.count) (\(names.joined(separator: ", "))). "
+            + "При завершении они удалятся. Чтобы сохранить, впишите повторения."
+    }
+
+    /// Завершение сохраняется сразу, до закрытия экрана. Экран закрывается только после
+    /// успешного сохранения и больше не показывает подходы, удалённые при завершении.
     private func finish() {
         hideKeyboard()
-        let workout = workout
-        let context = context
-        dismiss()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            WorkoutService.finish(workout, in: context)
+        do {
+            try WorkoutService.finish(workout, in: context)
+        } catch {
+            saveError = "Тренировка не завершена: не удалось сохранить. Введённые подходы на месте, попробуйте ещё раз."
+            return
         }
+        close()
     }
 
     private func deleteWorkout() {
         hideKeyboard()
-        let workout = workout
-        let context = context
-        dismiss()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            WorkoutService.delete(workout, in: context)
+        do {
+            try WorkoutService.delete(workout, in: context)
+        } catch {
+            saveError = "Тренировка не удалена: не удалось сохранить. Попробуйте ещё раз."
+            return
         }
+        close()
+    }
+
+    private func close() {
+        isClosing = true
+        dismiss()
     }
 
     private func hideKeyboard() {
@@ -189,15 +267,17 @@ struct WorkoutExerciseSection: View {
                     unit: item.unit,
                     hint: previous?.sets.first { $0.setNumber == set.setNumber },
                     onToggle: { onToggle(set) },
-                    onDelete: {
-                        setPendingDeletion = set
-                        showDeleteConfirmation = true
-                    }
+                    onDelete: { requestDeletion(of: set) }
                 )
-            }
-            .onDelete { offsets in
-                for index in offsets {
-                    onDeleteSet(sets[index])
+                // Свайп только предлагает удалить: подход удаляется после подтверждения.
+                // Не role: .destructive — иначе List сразу убирает строку до подтверждения.
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    Button {
+                        requestDeletion(of: set)
+                    } label: {
+                        Label("Удалить", systemImage: "trash")
+                    }
+                    .tint(.red)
                 }
             }
 
@@ -233,6 +313,11 @@ struct WorkoutExerciseSection: View {
         } message: {
             Text("Подход будет удалён, остальные перенумеруются.")
         }
+    }
+
+    private func requestDeletion(of set: WorkoutSet) {
+        setPendingDeletion = set
+        showDeleteConfirmation = true
     }
 }
 
