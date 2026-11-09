@@ -113,7 +113,16 @@ struct WeightEditorView: View {
 
     /// Сохраняет сразу или сначала спрашивает про замену веса за тот же день.
     private func trySave() {
-        if let existing = viewModel.sameDayEntry(in: context) {
+        let existing: WeightEntry?
+        do {
+            existing = try viewModel.sameDayEntry(in: context)
+        } catch {
+            // Не удалось проверить день — не сохраняем, чтобы не создать дубль.
+            DataStore.logger.error("Weight same-day check failed: \(String(describing: error), privacy: .public)")
+            SaveErrorPresenter.report("Не удалось проверить записи за этот день. Вес не сохранён, попробуйте ещё раз.")
+            return
+        }
+        if let existing {
             fieldFocused = false
             sameDayEntry = existing
             confirmReplace = true

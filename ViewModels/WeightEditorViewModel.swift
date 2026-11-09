@@ -57,14 +57,19 @@ final class WeightEditorViewModel {
 
     /// Другая запись за тот же календарный день (по часовому поясу iPhone), не та, что редактируется.
     /// Если за день уже несколько записей (сделаны до этого правила), возвращается последняя.
-    func sameDayEntry(in context: ModelContext) -> WeightEntry? {
+    /// Ошибка чтения базы не скрывается: «не удалось проверить» ≠ «записи нет», иначе появился бы дубль.
+    /// - fetch: чтение из базы (в тестах — подмена, чтобы проверить ошибку).
+    func sameDayEntry(
+        in context: ModelContext,
+        fetch: ((FetchDescriptor<WeightEntry>) throws -> [WeightEntry])? = nil
+    ) throws -> WeightEntry? {
         let start = DayRange.start(of: date)
         let end = DayRange.nextDayStart(after: date)
         let descriptor = FetchDescriptor<WeightEntry>(
             predicate: #Predicate<WeightEntry> { $0.date >= start && $0.date < end },
             sortBy: [SortDescriptor(\WeightEntry.date, order: .reverse)]
         )
-        let found = (try? context.fetch(descriptor)) ?? []
+        let found = try fetch?(descriptor) ?? context.fetch(descriptor)
         let editingID = editingEntry?.persistentModelID
         return found.first { $0.persistentModelID != editingID }
     }

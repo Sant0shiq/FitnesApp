@@ -45,7 +45,7 @@ final class WeightSameDayTests: XCTestCase {
     func testNextLocalDayIsNotTheSameDay() throws {
         let context = try makeContext()
         XCTAssertTrue(newEntryModel(at: local(23, 59), weight: "110").save(in: context))
-        XCTAssertNil(newEntryModel(at: local(0, 1, day: 1), weight: "109,9").sameDayEntry(in: context))
+        XCTAssertNil(try newEntryModel(at: local(0, 1, day: 1), weight: "109,9").sameDayEntry(in: context))
     }
 
     func testReplaceUpdatesExistingWithoutDuplicate() throws {
@@ -92,7 +92,7 @@ final class WeightSameDayTests: XCTestCase {
         let entry = try XCTUnwrap(try context.fetch(FetchDescriptor<WeightEntry>()).first)
         let edit = WeightEditorViewModel(entry: entry, lastWeight: nil)
         edit.weightText = "109,7"
-        XCTAssertNil(edit.sameDayEntry(in: context))
+        XCTAssertNil(try edit.sameDayEntry(in: context))
         XCTAssertTrue(edit.save(in: context))
         XCTAssertEqual(try weights(context), [109.7])
     }
@@ -108,5 +108,17 @@ final class WeightSameDayTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(again.sameDayEntry(in: context)).weight, 110.8, "предлагается последняя за день")
         XCTAssertTrue(again.save(in: context, replacing: try XCTUnwrap(again.sameDayEntry(in: context))))
         XCTAssertEqual(try weights(context), [110, 110.5])
+    }
+
+    func testFetchErrorIsReportedNotTreatedAsNoEntry() throws {
+        // Ошибка чтения не должна превращаться в «записи за день нет» — иначе появится дубль.
+        struct FetchFailed: Error {}
+        let context = try makeContext()
+        XCTAssertTrue(newEntryModel(at: local(7), weight: "110").save(in: context))
+        let again = newEntryModel(at: local(9), weight: "109,6")
+        XCTAssertThrowsError(try again.sameDayEntry(in: context) { _ in throw FetchFailed() }) {
+            XCTAssertTrue($0 is FetchFailed)
+        }
+        XCTAssertEqual(try weights(context), [110], "ничего не добавлено")
     }
 }
