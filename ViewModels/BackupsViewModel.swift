@@ -131,6 +131,9 @@ final class BackupsViewModel {
         if case .notEnoughSpace(let needed)? = error as? BackupImport.Failure {
             return "Недостаточно места на iPhone: для проверки копии нужно около \(needed.formatted(.byteCount(style: .file)))."
         }
+        if case .missingExternalData? = error as? StoreValidator.Failure {
+            return "В копии не хватает фото: она неполная и не загружена. Данные в приложении не изменились."
+        }
         switch error as? BackupArchive.Failure {
         case .notBackupFile?:
             return "Это не файл резервной копии приложения."

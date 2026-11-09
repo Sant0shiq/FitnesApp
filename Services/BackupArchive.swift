@@ -217,6 +217,19 @@ enum BackupArchive {
         return manifest
     }
 
+    /// Совпадает ли папка копии с описанием в точности: тот же набор файлов, размеры и SHA-256.
+    /// Посторонние файлы вне состава копии (например, отметка «Проверена») не учитываются.
+    static func folderMatches(_ folder: URL, manifest: Manifest, fileManager: FileManager = .default) -> Bool {
+        guard let files = try? collectFiles(in: folder, storeName: manifest.storeName, fileManager: fileManager),
+              files.map(\.0).sorted() == manifest.files.map(\.path).sorted() else { return false }
+        let expected = Dictionary(manifest.files.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
+        for (path, url) in files {
+            guard let entry = expected[path], let actual = try? digest(of: url),
+                  actual.0 == entry.size, actual.1 == entry.sha256 else { return false }
+        }
+        return true
+    }
+
     // MARK: - Проверки
 
     /// Правила описания: формат, версии, пути, повторы, размеры.

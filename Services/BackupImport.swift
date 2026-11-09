@@ -21,47 +21,78 @@ enum BackupImport {
     }
 
     /// Проверяет файл и кладёт копию в `backupsDirectory`. Тот же файл повторно не распаковывается.
+    ///
+    /// Итоговая папка `imported-…` появляется только после всех проверок и уже с отметкой «Проверена»:
+    /// распаковка и проверка идут во временной `.importing-…`, затем одно переименование.
+    /// Прерванная загрузка оставляет только `.importing-…` — она убирается при следующей загрузке
+    /// (это всегда наш собственный незаконченный дубликат файла, который у пользователя остаётся).
+    /// - afterUnpack: для тестов — вызывается после распаковки, до проверки базы.
     static func importArchive(
         _ archive: URL,
         backupsDirectory: URL = StoreBackup.defaultDirectory,
-        fileManager: FileManager = .default
+        fileManager: FileManager = .default,
+        afterUnpack: ((URL) throws -> Void)? = nil
     ) throws -> Imported {
         // Быстрый отказ чужому или испорченному файлу до распаковки.
         let (manifest, contentID) = try BackupArchive.readHeader(of: archive)
         try fileManager.createDirectory(at: backupsDirectory, withIntermediateDirectories: true)
-        removeUnpackLeftovers(in: backupsDirectory, fileManager: fileManager)
-        try ensureFreeSpace(for: manifest, in: backupsDirectory)
+        removeLeftovers(in: backupsDirectory, fileManager: fileManager)
 
         // Папка определяется содержимым, а не только датой: другая копия с той же датой
         // никогда не подменит уже загруженную.
         let folder = StoreBackup.importedFolder(createdAt: manifest.createdAt, contentID: contentID, in: backupsDirectory)
         if fileManager.fileExists(atPath: folder.path) {
-            // Тот же файл уже загружен и проверен — второй экземпляр не нужен.
-            if StoreBackup.isVerified(folder, fileManager: fileManager) {
-                return Imported(folder: folder, createdAt: manifest.createdAt)
-            }
-            // Непроверенная папка с таким именем сюда попасть не могла; её не трогаем.
-            throw BackupArchive.Failure.destinationExists
+            return try reuseExisting(folder, for: archive, manifest: manifest, fileManager: fileManager)
         }
 
-        let unpacked = try BackupArchive.unpack(archive, to: folder, fileManager: fileManager)
+        try ensureFreeSpace(for: manifest, in: backupsDirectory)
+        let staging = backupsDirectory.appendingPathComponent(stagingPrefix + UUID().uuidString, isDirectory: true)
         do {
+            let unpacked = try BackupArchive.unpack(archive, to: staging, fileManager: fileManager)
             // Файл могли подменить между чтением описания и распаковкой: имя папки должно описывать её содержимое.
             guard unpacked == manifest else { throw BackupArchive.Failure.invalidManifest("changed during import") }
-            try AppDatabase.validateBackup(folder, storeName: manifest.storeName)
-            guard StoreBackup.markVerified(folder, fileManager: fileManager) else { throw CocoaError(.fileWriteUnknown) }
+            try afterUnpack?(staging)
+            try AppDatabase.validateBackup(staging, storeName: manifest.storeName)
+            guard StoreBackup.markVerified(staging, fileManager: fileManager) else { throw CocoaError(.fileWriteUnknown) }
+            try fileManager.moveItem(at: staging, to: folder)
         } catch {
-            // Папку создала эта загрузка, и копия не годится — убираем её целиком.
-            try? fileManager.removeItem(at: folder)
+            // Временную папку создала эта загрузка — убираем её целиком.
+            try? fileManager.removeItem(at: staging)
             throw error
         }
         logger.info("Backup imported: \(folder.lastPathComponent, privacy: .public)")
         return Imported(folder: folder, createdAt: manifest.createdAt)
     }
 
+    /// Папка с этим отпечатком уже есть. Выбранный файл всё равно проверяется целиком:
+    /// успех возвращается только для исправного файла.
+    private static func reuseExisting(
+        _ folder: URL, for archive: URL, manifest: BackupArchive.Manifest, fileManager: FileManager
+    ) throws -> Imported {
+        let verified = try BackupArchive.verify(archive)
+        guard verified == manifest else { throw BackupArchive.Failure.invalidManifest("changed during import") }
+        if StoreBackup.isVerified(folder, fileManager: fileManager) {
+            return Imported(folder: folder, createdAt: manifest.createdAt)
+        }
+        // Папка без отметки (например, загрузка прежней версией прервалась после распаковки).
+        // Её не удаляем: доводим до конца, только если содержимое в точности совпадает с исправным файлом
+        // и проходит полную проверку базы; иначе — ошибка, папка остаётся как есть и не помечается.
+        guard BackupArchive.folderMatches(folder, manifest: manifest, fileManager: fileManager) else {
+            throw Failure.unfinishedImportDiffers(folder.lastPathComponent)
+        }
+        try AppDatabase.validateBackup(folder, storeName: manifest.storeName)
+        guard StoreBackup.markVerified(folder, fileManager: fileManager) else { throw CocoaError(.fileWriteUnknown) }
+        logger.info("Unfinished import completed: \(folder.lastPathComponent, privacy: .public)")
+        return Imported(folder: folder, createdAt: manifest.createdAt)
+    }
+
+    static let stagingPrefix = ".importing-"
+
     enum Failure: Error, Equatable {
         /// На iPhone не хватит места: распакованная копия и её проверка требуют свободного места.
         case notEnoughSpace(needed: Int64)
+        /// Незавершённая загрузка с таким же отпечатком, но другим содержимым: не трогаем её.
+        case unfinishedImportDiffers(String)
     }
 
     /// Нужно место на распаковку и на временный дубликат для проверки (×2), плюс запас 100 МБ.
@@ -75,10 +106,10 @@ enum BackupImport {
         guard available >= needed else { throw Failure.notEnoughSpace(needed: needed) }
     }
 
-    /// Временные папки распаковки, оставшиеся после прерванной загрузки.
-    private static func removeUnpackLeftovers(in directory: URL, fileManager: FileManager) {
+    /// Временные папки прерванных загрузок (`.importing-…`, `.unpack-…`) — только наши собственные.
+    private static func removeLeftovers(in directory: URL, fileManager: FileManager) {
         let names = (try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []
-        for name in names where name.hasPrefix(".unpack-") {
+        for name in names where name.hasPrefix(stagingPrefix) || name.hasPrefix(".unpack-") {
             try? fileManager.removeItem(at: directory.appendingPathComponent(name))
         }
     }
