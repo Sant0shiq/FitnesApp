@@ -23,6 +23,8 @@ enum BackupArchive {
     static let maxManifestSize = 8 * 1024 * 1024
     static let maxFileCount = 100_000
     static let maxPathLength = 1024
+    /// Общий объём файлов в копии. Больше — это не копия приложения (и не поместится на iPhone).
+    static let maxTotalSize: Int64 = 20 * 1024 * 1024 * 1024
 
     struct Entry: Codable, Equatable {
         /// Путь относительно папки копии, через «/».
@@ -111,14 +113,19 @@ enum BackupArchive {
             for (entry, source) in zip(entries, sources) {
                 let input = try FileHandle(forReadingFrom: source)
                 defer { try? input.close() }
+                // Второй проход сверяется с первым: если файл изменился между ними, архив не создаётся.
+                var hasher = SHA256()
                 var remaining = entry.size
                 while remaining > 0 {
                     guard let chunk = try input.read(upToCount: Int(min(remaining, chunkSize))), !chunk.isEmpty else {
                         throw Failure.sizeMismatch   // файл изменился во время упаковки
                     }
+                    hasher.update(data: chunk)
                     try output.write(contentsOf: chunk)
                     remaining -= Int64(chunk.count)
                 }
+                if let extra = try input.read(upToCount: 1), !extra.isEmpty { throw Failure.sizeMismatch }
+                guard hex(hasher.finalize()) == entry.sha256 else { throw Failure.checksumMismatch(entry.path) }
             }
             try output.synchronize()
         } catch {
@@ -221,11 +228,13 @@ enum BackupArchive {
             guard isSafePath(entry.path, roots: roots) else { throw Failure.invalidManifest("path: \(entry.path)") }
             // Повторы без учёта регистра: на iPhone разные по регистру имена могут совпасть.
             guard seen.insert(entry.path.lowercased()).inserted else { throw Failure.invalidManifest("duplicate: \(entry.path)") }
-            guard entry.size >= 0 else { throw Failure.invalidManifest("size: \(entry.path)") }
+            guard entry.size >= 0, entry.size <= maxTotalSize else { throw Failure.invalidManifest("size: \(entry.path)") }
             guard entry.sha256.count == 64, entry.sha256.allSatisfy({ "0123456789abcdef".contains($0) }) else {
                 throw Failure.invalidManifest("checksum: \(entry.path)")
             }
         }
+        // Сумма без переполнения: каждый размер ≤ maxTotalSize, а файлов ≤ maxFileCount.
+        guard totalSize(of: manifest) <= maxTotalSize else { throw Failure.invalidManifest("total size") }
         guard manifest.files.contains(where: { $0.path == manifest.storeName && $0.size > 0 }) else {
             throw Failure.invalidManifest("no store file")
         }
@@ -256,6 +265,17 @@ enum BackupArchive {
         !name.isEmpty && name != "." && name != ".." && !name.contains("/") && !name.contains("\u{0}")
     }
 
+    /// Сумма размеров файлов; при переполнении — Int64.max (такой архив отклоняется).
+    static func totalSize(of manifest: Manifest) -> Int64 {
+        var total: Int64 = 0
+        for entry in manifest.files {
+            let (sum, overflow) = total.addingReportingOverflow(max(entry.size, 0))
+            if overflow { return .max }
+            total = sum
+        }
+        return total
+    }
+
     // MARK: - Внутреннее
 
     private static let chunkSize: Int64 = 1024 * 1024
@@ -279,8 +299,7 @@ enum BackupArchive {
             throw Failure.invalidManifest("json")
         }
         try validate(manifest)
-        let payload = manifest.files.reduce(Int64(0)) { $0 + $1.size }
-        guard Int64(magic.count + 4 + length) + payload == archiveSize else { throw Failure.sizeMismatch }
+        guard Int64(magic.count + 4 + length) + totalSize(of: manifest) == archiveSize else { throw Failure.sizeMismatch }
         return manifest
     }
 
