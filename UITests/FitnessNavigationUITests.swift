@@ -180,10 +180,17 @@ final class FitnessNavigationUITests: XCTestCase {
         dialog.buttons["Отмена"].tap()
         XCTAssertTrue(historyRow().waitForExistence(timeout: 5), "после «Отмена» тренировка остаётся")
 
-        if !swipeDelete.exists {
-            historyRow().swipeLeft()
+        // После «Отмена» строка ещё закрывается анимацией: свайп в этот момент может не сработать
+        // (CI, 9 ноября). Ждём, пока кнопка свайпа исчезнет, и при необходимости повторяем свайп.
+        if swipeDelete.exists {
+            let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: swipeDelete)
+            _ = XCTWaiter.wait(for: [closed], timeout: 3)
         }
-        XCTAssertTrue(swipeDelete.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !swipeDelete.exists {
+            historyRow().swipeLeft()
+            _ = swipeDelete.waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(swipeDelete.exists)
         swipeDelete.tap()
         XCTAssertTrue(dialog.waitForExistence(timeout: 5))
         dialog.buttons["Удалить"].tap()
