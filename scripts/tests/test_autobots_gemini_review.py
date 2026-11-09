@@ -274,12 +274,13 @@ class GeminiReviewTests(unittest.TestCase):
         self.assertEqual(data["run_url"], f"https://github.com/{REPO}/actions/runs/7")
 
     def test_status_comment_records_failure_then_is_updated_not_duplicated(self):
-        apis = FakeApis([http_error(503), http_error(503), http_error(503), gemini_ok()])
+        attempts = load("autobots_gemini_review", {"GITHUB_REPOSITORY": REPO, "GITHUB_TOKEN": "t"}).GEMINI_MAX_ATTEMPTS
+        apis = FakeApis([http_error(503)] * attempts + [gemini_ok()])
         self.run_review(apis)
         failed = self.status_json(apis)
         self.assertEqual(failed["gemini"]["status"], "failed")
         self.assertEqual(failed["gemini"]["http_status"], 503)
-        self.assertEqual(failed["gemini"]["attempts"], 3)
+        self.assertEqual(failed["gemini"]["attempts"], attempts)
         self.run_review(apis)
         self.assertEqual(self.status_json(apis)["gemini"]["status"], "posted")
         self.assertEqual([w[0] for w in apis.comment_writes], ["POST", "PATCH"])
