@@ -187,7 +187,9 @@ final class FitnessNavigationUITests: XCTestCase {
         swipeDelete.tap()
         XCTAssertTrue(dialog.waitForExistence(timeout: 5))
         dialog.buttons["Удалить"].tap()
-        let gone = expectation(for: NSPredicate(format: "count == 0"), evaluatedWith: rows)
-        wait(for: [gone], timeout: 10)
+        // История пуста. Строки «Тренировка A» не считаем: без истории по плану снова A,
+        // и её название показывает карточка «Сегодня».
+        XCTAssertTrue(app.staticTexts["Завершённые тренировки появятся здесь."].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Последняя тренировка"].exists)
     }
 }
