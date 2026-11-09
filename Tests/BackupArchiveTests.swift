@@ -266,4 +266,75 @@ final class BackupArchiveTests: XCTestCase {
         try data.write(to: url)
         assertRejected(url, .invalidManifest("json"))
     }
+
+    // MARK: - Согласованность базы и фото
+
+    private func liveExternalFiles(of store: URL) -> [URL] {
+        let folder = store.deletingLastPathComponent().appendingPathComponent(".default_SUPPORT/_EXTERNAL_DATA")
+        return ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+    }
+
+    func testSnapshotReferencesLargePhotoFileButNotSmallInlinePhoto() throws {
+        let (store, _) = try makeStore()
+        let snapshot = root.appendingPathComponent("snap-\(UUID().uuidString).store")
+        try BackupExport.snapshot(of: store, to: snapshot)
+        let references = try BackupExport.externalReferences(inStore: snapshot)
+        XCTAssertEqual(references.count, 1, "крупное фото хранится отдельным файлом")
+        XCTAssertEqual(Set(liveExternalFiles(of: store).map(\.lastPathComponent)), references)
+
+        let (small, _) = try makeStore(photoBytes: 64)
+        let smallSnapshot = root.appendingPathComponent("snap-\(UUID().uuidString).store")
+        try BackupExport.snapshot(of: small, to: smallSnapshot)
+        XCTAssertTrue(try BackupExport.externalReferences(inStore: smallSnapshot).isEmpty, "маленькое фото внутри базы")
+    }
+
+    func testExportRetriesWhenPhotoFileDisappearsBetweenSnapshotAndCopy() throws {
+        let (store, photo) = try makeStore()
+        let file = try XCTUnwrap(liveExternalFiles(of: store).first)
+        let aside = root.appendingPathComponent("aside-\(UUID().uuidString)")
+        var attempts: [Int] = []
+        let archive = try BackupExport.export(storeURL: store, to: root.appendingPathComponent("Export"), now: Date(timeIntervalSince1970: 1_790_000_000)) { attempt in
+            attempts.append(attempt)
+            // Первая попытка: файл фото пропадает сразу после снимка (как при удалении в этот момент).
+            if attempt == 1 { try FileManager.default.moveItem(at: file, to: aside) }
+            if attempt == 2 { try FileManager.default.moveItem(at: aside, to: file) }
+        }
+        XCTAssertEqual(attempts, [1, 2], "несогласованный снимок не упакован, сделан новый")
+
+        let restored = root.appendingPathComponent("restored-retry", isDirectory: true)
+        try BackupArchive.unpack(archive, to: restored)
+        let context = ModelContext(try AppDatabase.makeContainer(
+            configuration: ModelConfiguration(url: restored.appendingPathComponent(StoreBackup.defaultStoreName))))
+        XCTAssertEqual(try context.fetch(FetchDescriptor<ProgressPhoto>()).first?.imageData, photo)
+    }
+
+    func testExportFailsWhenPhotoFileStaysMissing() throws {
+        let (store, _) = try makeStore()
+        let file = try XCTUnwrap(liveExternalFiles(of: store).first)
+        let exportDirectory = root.appendingPathComponent("Export-missing", isDirectory: true)
+        XCTAssertThrowsError(try BackupExport.export(storeURL: store, to: exportDirectory) { attempt in
+            if attempt == 1 { try FileManager.default.removeItem(at: file) }
+        }) {
+            XCTAssertEqual($0 as? BackupExport.Failure, .missingExternalData([file.lastPathComponent]))
+        }
+        let left = (try? FileManager.default.contentsOfDirectory(atPath: exportDirectory.path)) ?? []
+        XCTAssertEqual(left, [], "ни файла копии, ни временной папки")
+    }
+
+    func testRejectsOversizedAndOverflowingTotals() throws {
+        let db = Data("db".utf8)
+        var huge = manifest([entry("default.store", db)])
+        huge.files[0].size = BackupArchive.maxTotalSize + 1
+        assertRejected(try craft(huge, payload: db), .invalidManifest("size: default.store"))
+
+        var total = manifest([entry("default.store", db), entry(".default_SUPPORT/a", db)])
+        total.files[0].size = BackupArchive.maxTotalSize
+        total.files[1].size = BackupArchive.maxTotalSize
+        assertRejected(try craft(total, payload: db + db), .invalidManifest("total size"))
+
+        var overflow = manifest([entry("default.store", db)])
+        overflow.files = (0..<3).map { BackupArchive.Entry(path: $0 == 0 ? "default.store" : ".default_SUPPORT/\($0)", size: .max, sha256: sha(db)) }
+        XCTAssertEqual(BackupArchive.totalSize(of: overflow), .max, "сумма без переполнения")
+        assertRejected(try craft(overflow, payload: db), .invalidManifest("size: default.store"))
+    }
 }

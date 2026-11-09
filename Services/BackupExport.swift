@@ -22,7 +22,16 @@ enum BackupExport {
         case missingStore
         /// SQLite не смогла сделать снимок.
         case snapshotFailed(String)
+        /// Снимок ссылается на фото, которого нет среди скопированных файлов (данные менялись во время выгрузки).
+        case missingExternalData([String])
     }
+
+    /// Сколько раз пробовать сделать согласованный снимок, если фото менялись во время выгрузки.
+    static let snapshotAttempts = 3
+
+    /// Атрибуты `.externalStorage` схемы V1 (таблица и столбец SQLite). Новые такие атрибуты
+    /// появятся только с новой версией схемы — тогда список дополняется (тест проверяет фото).
+    static let externalStorageColumns: [(table: String, column: String)] = [("ZPROGRESSPHOTO", "ZIMAGEDATA")]
 
     /// Временная папка для выгрузки. Только файлы этого экрана, пользовательских данных здесь нет.
     static var defaultDirectory: URL {
@@ -45,7 +54,8 @@ enum BackupExport {
         storeURL: URL,
         to directory: URL = defaultDirectory,
         now: Date = .now,
-        fileManager: FileManager = .default
+        fileManager: FileManager = .default,
+        afterSnapshot: ((Int) throws -> Void)? = nil
     ) throws -> URL {
         guard fileManager.fileExists(atPath: storeURL.path) else { throw Failure.missingStore }
         let storeName = storeURL.lastPathComponent
@@ -53,16 +63,8 @@ enum BackupExport {
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
 
         let staging = directory.appendingPathComponent("staging-\(UUID().uuidString)", isDirectory: true)
-        try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
         defer { try? fileManager.removeItem(at: staging) }
-
-        try snapshot(of: storeURL, to: staging.appendingPathComponent(storeName))
-        // Внешние данные (фото) — после снимка: всё, на что он ссылается, уже лежит в папке.
-        let support = StoreBackup.storeItems(for: storeURL)[3]
-        if fileManager.fileExists(atPath: support.path) {
-            try fileManager.copyItem(at: support, to: staging.appendingPathComponent(support.lastPathComponent))
-        }
-
+        try makeConsistentSnapshot(of: storeURL, in: staging, fileManager: fileManager, afterSnapshot: afterSnapshot)
         try AppDatabase.validateBackup(staging, storeName: storeName)
 
         let archive = directory.appendingPathComponent(fileName(for: now))
@@ -75,6 +77,70 @@ enum BackupExport {
         }
         logger.info("Backup exported: \(archive.lastPathComponent, privacy: .public)")
         return archive
+    }
+
+    /// Снимок базы и копия внешних данных, согласованные между собой.
+    ///
+    /// SQLite-снимок — одна точка во времени, а папку фото копируем после него. Фото, добавленное позже,
+    /// лишь лишний файл. Опасно фото, удалённое между шагами: снимок ссылается на него, а файла уже нет.
+    /// Поэтому после копирования каждая ссылка снимка на внешний файл проверяется; если чего-то нет,
+    /// снимок делается заново (данные успели измениться), после `snapshotAttempts` попыток — ошибка.
+    static func makeConsistentSnapshot(
+        of storeURL: URL,
+        in staging: URL,
+        fileManager: FileManager = .default,
+        afterSnapshot: ((Int) throws -> Void)? = nil
+    ) throws {
+        let storeName = storeURL.lastPathComponent
+        let support = StoreBackup.storeItems(for: storeURL)[3]
+        var missing: [String] = []
+        for attempt in 1...snapshotAttempts {
+            try? fileManager.removeItem(at: staging)
+            try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
+            let snapshotURL = staging.appendingPathComponent(storeName)
+            try snapshot(of: storeURL, to: snapshotURL)
+            try afterSnapshot?(attempt)
+            if fileManager.fileExists(atPath: support.path) {
+                try fileManager.copyItem(at: support, to: staging.appendingPathComponent(support.lastPathComponent))
+            }
+            let external = staging.appendingPathComponent(support.lastPathComponent).appendingPathComponent("_EXTERNAL_DATA")
+            missing = try externalReferences(inStore: snapshotURL)
+                .filter { !fileManager.fileExists(atPath: external.appendingPathComponent($0).path) }
+                .sorted()
+            if missing.isEmpty { return }
+            logger.notice("Export attempt \(attempt): \(missing.count) external files changed, retrying")
+        }
+        throw Failure.missingExternalData(missing)
+    }
+
+    /// Имена внешних файлов, на которые ссылается база (Core Data хранит в столбце либо сами данные
+    /// с меткой 1, либо метку 2 и имя файла в `_EXTERNAL_DATA`).
+    static func externalReferences(inStore storeURL: URL) throws -> Set<String> {
+        var db: OpaquePointer?
+        let opened = sqlite3_open_v2(storeURL.path, &db, SQLITE_OPEN_READONLY, nil)
+        defer { sqlite3_close(db) }
+        guard opened == SQLITE_OK, let db else { throw Failure.snapshotFailed("open: \(opened)") }
+        var names = Set<String>()
+        for (table, column) in externalStorageColumns {
+            var statement: OpaquePointer?
+            guard sqlite3_prepare_v2(db, "SELECT \(column) FROM \(table)", -1, &statement, nil) == SQLITE_OK else {
+                throw Failure.snapshotFailed(String(cString: sqlite3_errmsg(db)))
+            }
+            defer { sqlite3_finalize(statement) }
+            while true {
+                let step = sqlite3_step(statement)
+                if step == SQLITE_DONE { break }
+                guard step == SQLITE_ROW else { throw Failure.snapshotFailed(String(cString: sqlite3_errmsg(db))) }
+                let count = Int(sqlite3_column_bytes(statement, 0))
+                guard count > 1, let bytes = sqlite3_column_blob(statement, 0) else { continue }
+                let blob = Data(bytes: bytes, count: count)
+                guard blob.first == 2 else { continue }   // 1 — данные внутри базы
+                let name = String(decoding: blob.dropFirst(), as: UTF8.self)
+                    .trimmingCharacters(in: CharacterSet(charactersIn: "\u{0}").union(.whitespacesAndNewlines))
+                if !name.isEmpty { names.insert(name) }
+            }
+        }
+        return names
     }
 
     /// Согласованный снимок базы SQLite одним файлом (вместе с содержимым `-wal`).
