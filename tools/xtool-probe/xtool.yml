@@ -1,0 +1,6 @@
+version: 1
+# Намеренно НЕ com.fitnessapp.personaltracker: проба не должна пересекаться
+# с установленным приложением и его данными. xtool при подписи всё равно
+# добавляет префикс XTL-<id>. к Bundle ID.
+bundleID: com.fitnessapp.xtoolprobe
+product: FormaProbe
