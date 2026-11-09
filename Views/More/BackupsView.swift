@@ -1,6 +1,7 @@
 import SwiftData
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 /// «Резервные копии»: какие копии есть на iPhone и восстановление данных из выбранной.
 /// Открытую базу подменить нельзя, поэтому восстановление выполняется при следующем запуске.
@@ -8,6 +9,7 @@ struct BackupsView: View {
     @Environment(\.modelContext) private var context
     @State private var model = BackupsViewModel()
     @State private var saveError: String?
+    @State private var showImporter = false
     @State private var pending: BackupsViewModel.Item?
 
     var body: some View {
@@ -49,6 +51,18 @@ struct BackupsView: View {
                 Text("Копия делается автоматически при запуске, не чаще раза в сутки. «Проверена» — сама копия открылась и все записи в ней прочитались. Копии хранятся только на этом iPhone: удаление приложения стирает и их.")
             }
 
+            if !model.imported.isEmpty {
+                Section {
+                    ForEach(model.imported) { item in
+                        row(item, badge: item.isVerified ? "Из файла · проверена" : "Из файла")
+                    }
+                } header: {
+                    Text("Загруженные из «Файлов»")
+                } footer: {
+                    Text("Дата — когда копия была сделана.")
+                }
+            }
+
             if !model.replaced.isEmpty {
                 Section {
                     ForEach(model.replaced) { item in
@@ -69,6 +83,18 @@ struct BackupsView: View {
         }
         .navigationTitle("Резервные копии")
         .onAppear { model.load() }
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.data]) { result in
+            if case .success(let file) = result {
+                Task { await model.importBackup(from: file) }
+            }
+        }
+        // Загруженная копия сразу предлагается к восстановлению — тем же подтверждением, что и любая копия.
+        .onChange(of: model.justImported) { _, item in
+            if let item {
+                pending = item
+                model.justImported = nil
+            }
+        }
         .sheet(
             isPresented: Binding(get: { model.exportedFile != nil }, set: { if !$0 { model.finishExport() } })
         ) {
@@ -112,10 +138,25 @@ struct BackupsView: View {
             if let message = saveError ?? model.exportError {
                 Text(message).foregroundStyle(.red)
             }
+            Button {
+                showImporter = true
+            } label: {
+                HStack {
+                    Label("Загрузить копию из «Файлов»", systemImage: "square.and.arrow.up")
+                    Spacer()
+                    if model.isImporting {
+                        ProgressView()
+                    }
+                }
+            }
+            .disabled(model.isImporting || model.requested != nil)
+            if let message = model.importError {
+                Text(message).foregroundStyle(.red)
+            }
         } header: {
             Text("Копия вне iPhone")
         } footer: {
-            Text("Все записи и фото одним файлом. Сохраните его в iCloud Drive или на компьютер: такая копия переживёт удаление приложения. Перед сохранением файл проверяется целиком.")
+            Text("Все записи и фото одним файлом. Сохраните его в iCloud Drive или на компьютер: такая копия переживёт удаление приложения. Перед сохранением и при загрузке файл проверяется целиком; загрузка сама ничего не меняет — восстановление только после подтверждения.")
         }
     }
 

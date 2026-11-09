@@ -17,6 +17,13 @@ final class BackupsViewModel {
     private(set) var backups: [Item] = []
     /// Данные, отложенные при прошлых восстановлениях, от новых к старым.
     private(set) var replaced: [Item] = []
+    /// Копии, загруженные из «Файлов», от новых к старым.
+    private(set) var imported: [Item] = []
+    /// Идёт проверка файла копии из «Файлов».
+    private(set) var isImporting = false
+    private(set) var importError: String?
+    /// Только что загруженная копия: для неё сразу спрашивается подтверждение восстановления.
+    var justImported: Item?
     /// Из чего восстановиться при следующем запуске.
     private(set) var requested: URL?
     private(set) var errorMessage: String?
@@ -36,6 +43,7 @@ final class BackupsViewModel {
         do {
             backups = try StoreBackup.backups(in: directory).reversed().map { item($0) }
             replaced = try StoreBackup.replacedStores(in: directory).reversed().map { item($0) }
+            imported = try StoreBackup.importedBackups(in: directory).reversed().map { item($0) }
             errorMessage = nil
         } catch {
             errorMessage = "Не удалось прочитать список копий."
@@ -46,7 +54,7 @@ final class BackupsViewModel {
     /// Дата копии, из которой запланировано восстановление.
     var requestedDate: Date? {
         guard let requested else { return nil }
-        return (backups + replaced).first { $0.url.lastPathComponent == requested.lastPathComponent }?.date
+        return (backups + replaced + imported).first { $0.url.lastPathComponent == requested.lastPathComponent }?.date
     }
 
     func requestRestore(from item: Item) {
@@ -91,6 +99,44 @@ final class BackupsViewModel {
         case .failure(let error):
             BackupExport.logger.error("Export failed: \(String(describing: error), privacy: .public)")
             exportError = "Не удалось сделать файл копии: данные не прошли проверку или не хватило места. Данные в приложении не изменились."
+        }
+    }
+
+    /// Проверяет выбранный в «Файлах» файл и добавляет копию в список. Данные приложения не меняются:
+    /// восстановление — только после подтверждения (`requestRestore`).
+    @MainActor
+    func importBackup(from file: URL) async {
+        guard !isImporting else { return }
+        isImporting = true
+        importError = nil
+        let directory = directory
+        let result = await Task.detached(priority: .userInitiated) {
+            // Файл из «Файлов» доступен только внутри этого разрешения.
+            let scoped = file.startAccessingSecurityScopedResource()
+            defer { if scoped { file.stopAccessingSecurityScopedResource() } }
+            return Result<BackupImport.Imported, Error> { try BackupImport.importArchive(file, backupsDirectory: directory) }
+        }.value
+        isImporting = false
+        switch result {
+        case .success(let imported):
+            load()
+            justImported = self.imported.first { $0.url.lastPathComponent == imported.folder.lastPathComponent }
+        case .failure(let error):
+            BackupImport.logger.error("Import failed: \(String(describing: error), privacy: .public)")
+            importError = Self.importMessage(for: error)
+        }
+    }
+
+    static func importMessage(for error: Error) -> String {
+        switch error as? BackupArchive.Failure {
+        case .notBackupFile?:
+            return "Это не файл резервной копии приложения."
+        case .unsupportedFormat?, .unsupportedSchema?:
+            return "Копия сделана другой версией приложения и не может быть загружена."
+        case .sizeMismatch?, .checksumMismatch?, .invalidManifest?:
+            return "Файл копии повреждён или неполный. Данные в приложении не изменились."
+        default:
+            return "Копия не прошла проверку. Данные в приложении не изменились."
         }
     }
 

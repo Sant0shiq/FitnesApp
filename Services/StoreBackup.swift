@@ -24,6 +24,9 @@ enum StoreBackup {
     private static let prefix = "backup-"
     private static let temporaryPrefix = "tmp-"
     private static let replacedPrefix = "replaced-"
+    /// Копии, загруженные из файла `.formabackup` («Файлы»). Имя: `imported-<дата создания копии>`.
+    /// Автоматически не удаляются: их сделал и выбрал сам пользователь.
+    static let importedPrefix = "imported-"
     /// Отметка «Проверена». Прежняя отметка `.verified` ставилась после открытия рабочей базы,
     /// а не копии, поэтому не учитывается: такие копии считаются непроверенными.
     private static let verifiedMarker = ".checked"
@@ -178,6 +181,32 @@ enum StoreBackup {
             .sorted { $0.date < $1.date }
     }
 
+    /// Копии, загруженные из файла (`imported-…`), от старой к новой. Дата — когда копия была сделана.
+    static func importedBackups(
+        in directory: URL, storeName: String = defaultStoreName, fileManager: FileManager = .default
+    ) throws -> [Backup] {
+        guard fileManager.fileExists(atPath: directory.path) else { return [] }
+        return try fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            .compactMap { url -> Backup? in
+                let name = url.lastPathComponent
+                guard name.hasPrefix(importedPrefix),
+                      let date = parse(String(name.dropFirst(importedPrefix.count))),
+                      containsStore(url, storeName: storeName, fileManager: fileManager) else { return nil }
+                let verified = fileManager.fileExists(atPath: url.appendingPathComponent(verifiedMarker).path)
+                return Backup(url: url, date: date, isVerified: verified)
+            }
+            .sorted { $0.date < $1.date }
+    }
+
+    /// Папка для копии из файла, сделанной в `createdAt`.
+    static func importedFolder(createdAt: Date, in directory: URL = defaultDirectory) -> URL {
+        directory.appendingPathComponent(importedPrefix + stamp(createdAt), isDirectory: true)
+    }
+
+    static func isVerified(_ backup: URL, fileManager: FileManager = .default) -> Bool {
+        fileManager.fileExists(atPath: backup.appendingPathComponent(verifiedMarker).path)
+    }
+
     // MARK: - Восстановление при следующем запуске
 
     /// Открытую базу подменить нельзя, поэтому восстановление записывается как просьба
@@ -319,7 +348,7 @@ enum StoreBackup {
 
     /// Только имя папки копии или отложенной базы, без путей.
     private static func isRestorable(name: String) -> Bool {
-        !name.contains("/") && name != ".." && (name.hasPrefix(prefix) || name.hasPrefix(replacedPrefix))
+        !name.contains("/") && name != ".." && (name.hasPrefix(prefix) || name.hasPrefix(replacedPrefix) || name.hasPrefix(importedPrefix))
     }
 
     private static func copyStoreItems(of storeURL: URL, into folder: URL, fileManager: FileManager) throws {
