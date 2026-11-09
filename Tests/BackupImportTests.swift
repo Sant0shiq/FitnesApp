@@ -122,4 +122,27 @@ final class BackupImportTests: XCTestCase {
         XCTAssertThrowsError(try StoreBackup.requestRestore(
             from: backups.appendingPathComponent("other-20260101T000000Z"), backupsDirectory: backups))
     }
+
+    func testDifferentBackupsWithSameCreationTimeStayDistinct() throws {
+        // Ревью ChatGPT: две разные копии с одной датой не должны подменять друг друга.
+        let photoA = Data((0..<300_000).map { UInt8(truncatingIfNeeded: $0 &* 7) })
+        let photoB = Data((0..<300_000).map { UInt8(truncatingIfNeeded: $0 &* 11) })
+        let archiveA = try exportedArchive(weight: 101, photo: photoA)
+        let archiveB = try exportedArchive(weight: 99, photo: photoB)
+        XCTAssertEqual(try BackupArchive.readManifest(of: archiveA).createdAt, try BackupArchive.readManifest(of: archiveB).createdAt)
+
+        let importedA = try BackupImport.importArchive(archiveA, backupsDirectory: backups)
+        let importedB = try BackupImport.importArchive(archiveB, backupsDirectory: backups)
+        XCTAssertNotEqual(importedA.folder, importedB.folder, "разное содержимое — разные папки")
+        XCTAssertEqual(try StoreBackup.importedBackups(in: backups).count, 2)
+        XCTAssertEqual(try weights(at: importedA.folder.appendingPathComponent(StoreBackup.defaultStoreName)), [101])
+
+        // Восстанавливается именно выбранная копия B — с её весом и фото.
+        let current = try makeStore("current-b", weight: 80)
+        try StoreBackup.requestRestore(from: importedB.folder, backupsDirectory: backups)
+        XCTAssertEqual(AppDatabase.restoreIfRequested(storeURL: current, backupsDirectory: backups, now: createdAt)?.outcome, .restored)
+        XCTAssertEqual(try weights(at: current), [99])
+        let context = ModelContext(try AppDatabase.makeContainer(configuration: ModelConfiguration(url: current)))
+        XCTAssertEqual(try context.fetch(FetchDescriptor<ProgressPhoto>()).first?.imageData, photoB)
+    }
 }

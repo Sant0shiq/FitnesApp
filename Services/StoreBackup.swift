@@ -24,7 +24,8 @@ enum StoreBackup {
     private static let prefix = "backup-"
     private static let temporaryPrefix = "tmp-"
     private static let replacedPrefix = "replaced-"
-    /// Копии, загруженные из файла `.formabackup` («Файлы»). Имя: `imported-<дата создания копии>`.
+    /// Копии, загруженные из файла `.formabackup` («Файлы»).
+    /// Имя: `imported-<дата создания копии>-<отпечаток содержимого>`, см. `importedFolder`.
     /// Автоматически не удаляются: их сделал и выбрал сам пользователь.
     static let importedPrefix = "imported-"
     /// Отметка «Проверена». Прежняя отметка `.verified` ставилась после открытия рабочей базы,
@@ -190,7 +191,7 @@ enum StoreBackup {
             .compactMap { url -> Backup? in
                 let name = url.lastPathComponent
                 guard name.hasPrefix(importedPrefix),
-                      let date = parse(String(name.dropFirst(importedPrefix.count))),
+                      let date = parse(String(name.dropFirst(importedPrefix.count).prefix(16))),
                       containsStore(url, storeName: storeName, fileManager: fileManager) else { return nil }
                 let verified = fileManager.fileExists(atPath: url.appendingPathComponent(verifiedMarker).path)
                 return Backup(url: url, date: date, isVerified: verified)
@@ -198,9 +199,11 @@ enum StoreBackup {
             .sorted { $0.date < $1.date }
     }
 
-    /// Папка для копии из файла, сделанной в `createdAt`.
-    static func importedFolder(createdAt: Date, in directory: URL = defaultDirectory) -> URL {
-        directory.appendingPathComponent(importedPrefix + stamp(createdAt), isDirectory: true)
+    /// Папка для копии из файла: дата создания (для списка) и отпечаток содержимого (для различения).
+    /// Две разные копии с одинаковой датой получают разные папки; один и тот же файл — одну.
+    static func importedFolder(createdAt: Date, contentID: String, in directory: URL = defaultDirectory) -> URL {
+        let id = String(contentID.lowercased().filter { "0123456789abcdef".contains($0) }.prefix(32))
+        return directory.appendingPathComponent(importedPrefix + stamp(createdAt) + "-" + id, isDirectory: true)
     }
 
     static func isVerified(_ backup: URL, fileManager: FileManager = .default) -> Bool {

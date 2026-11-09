@@ -27,13 +27,16 @@ enum BackupImport {
         fileManager: FileManager = .default
     ) throws -> Imported {
         // Быстрый отказ чужому или испорченному файлу до распаковки.
-        let manifest = try BackupArchive.readManifest(of: archive)
+        let (manifest, contentID) = try BackupArchive.readHeader(of: archive)
         try fileManager.createDirectory(at: backupsDirectory, withIntermediateDirectories: true)
         removeUnpackLeftovers(in: backupsDirectory, fileManager: fileManager)
+        try ensureFreeSpace(for: manifest, in: backupsDirectory)
 
-        let folder = StoreBackup.importedFolder(createdAt: manifest.createdAt, in: backupsDirectory)
+        // Папка определяется содержимым, а не только датой: другая копия с той же датой
+        // никогда не подменит уже загруженную.
+        let folder = StoreBackup.importedFolder(createdAt: manifest.createdAt, contentID: contentID, in: backupsDirectory)
         if fileManager.fileExists(atPath: folder.path) {
-            // Эта копия уже загружена и проверена — второй экземпляр не нужен.
+            // Тот же файл уже загружен и проверен — второй экземпляр не нужен.
             if StoreBackup.isVerified(folder, fileManager: fileManager) {
                 return Imported(folder: folder, createdAt: manifest.createdAt)
             }
@@ -41,8 +44,10 @@ enum BackupImport {
             throw BackupArchive.Failure.destinationExists
         }
 
-        try BackupArchive.unpack(archive, to: folder, fileManager: fileManager)
+        let unpacked = try BackupArchive.unpack(archive, to: folder, fileManager: fileManager)
         do {
+            // Файл могли подменить между чтением описания и распаковкой: имя папки должно описывать её содержимое.
+            guard unpacked == manifest else { throw BackupArchive.Failure.invalidManifest("changed during import") }
             try AppDatabase.validateBackup(folder, storeName: manifest.storeName)
             guard StoreBackup.markVerified(folder, fileManager: fileManager) else { throw CocoaError(.fileWriteUnknown) }
         } catch {
@@ -52,6 +57,22 @@ enum BackupImport {
         }
         logger.info("Backup imported: \(folder.lastPathComponent, privacy: .public)")
         return Imported(folder: folder, createdAt: manifest.createdAt)
+    }
+
+    enum Failure: Error, Equatable {
+        /// На iPhone не хватит места: распакованная копия и её проверка требуют свободного места.
+        case notEnoughSpace(needed: Int64)
+    }
+
+    /// Нужно место на распаковку и на временный дубликат для проверки (×2), плюс запас 100 МБ.
+    private static func ensureFreeSpace(for manifest: BackupArchive.Manifest, in directory: URL) throws {
+        let payload = BackupArchive.totalSize(of: manifest)
+        let (doubled, overflow) = payload.multipliedReportingOverflow(by: 2)
+        let needed = overflow ? Int64.max : doubled &+ 100 * 1024 * 1024
+        let values = try? directory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        // Если система не сообщила свободное место, не мешаем: распаковка сама остановится на ошибке записи.
+        guard let available = values?.volumeAvailableCapacityForImportantUsage else { return }
+        guard available >= needed else { throw Failure.notEnoughSpace(needed: needed) }
     }
 
     /// Временные папки распаковки, оставшиеся после прерванной загрузки.

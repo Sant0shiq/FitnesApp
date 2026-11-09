@@ -128,6 +128,9 @@ final class BackupsViewModel {
     }
 
     static func importMessage(for error: Error) -> String {
+        if case .notEnoughSpace(let needed)? = error as? BackupImport.Failure {
+            return "Недостаточно места на iPhone: для проверки копии нужно около \(needed.formatted(.byteCount(style: .file)))."
+        }
         switch error as? BackupArchive.Failure {
         case .notBackupFile?:
             return "Это не файл резервной копии приложения."
