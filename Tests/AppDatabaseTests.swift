@@ -6,14 +6,9 @@ import SwiftData
 /// открывается новой версией без потерь, и файл базы остаётся тем же.
 @MainActor
 final class AppDatabaseTests: XCTestCase {
+    /// Своя папка на каждый тест; удаляется при следующем прогоне, а не сразу (см. TestStores).
     private func makeStoreURL() throws -> URL {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("app-database-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        addTeardownBlock {
-            try? FileManager.default.removeItem(at: directory)
-        }
-        return directory.appendingPathComponent("store.sqlite")
+        try TestStores.makeStoreURL("app-database")
     }
 
     /// Так база открывалась до версии схемы: `.modelContainer(for: AppSchema.models)`.

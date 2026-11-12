@@ -47,13 +47,8 @@ final class TrackingPersistenceTests: XCTestCase {
         XCTAssertEqual(remaining.first?.milliliters, 500)
     }
     func testTrackingDataSurvivesReopeningPersistentStore() throws {
-        let storeURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("fitness-persistence-\(UUID().uuidString).sqlite")
-        defer {
-            for suffix in ["", "-shm", "-wal"] {
-                try? FileManager.default.removeItem(atPath: storeURL.path + suffix)
-            }
-        }
+        // Удаляется при следующем прогоне, а не сразу (см. TestStores).
+        let storeURL = try TestStores.makeStoreURL("fitness-persistence")
         let day = Date(timeIntervalSince1970: 1_700_000_000)
         do {
             let config = ModelConfiguration(url: storeURL)
