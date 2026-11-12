@@ -9,6 +9,9 @@ struct WeightEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: WeightEditorViewModel
     @State private var confirmDelete = false
+    /// Запись за тот же день, о замене которой спрашиваем.
+    @State private var sameDayEntry: WeightEntry?
+    @State private var confirmReplace = false
     @FocusState private var fieldFocused: Bool
 
     /// - entry: запись для редактирования (nil — новая запись)
@@ -71,9 +74,7 @@ struct WeightEditorView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Сохранить") {
-                        if viewModel.save(in: context) {
-                            dismiss()
-                        }
+                        trySave()
                     }
                     .fontWeight(.semibold)
                     .disabled(!viewModel.canSave)
@@ -86,12 +87,47 @@ struct WeightEditorView: View {
                     }
                 }
             }
+            .confirmationDialog(
+                "За этот день уже есть вес",
+                isPresented: $confirmReplace,
+                titleVisibility: .visible,
+                presenting: sameDayEntry
+            ) { existing in
+                Button("Заменить на \(Fmt.kg(viewModel.parsedWeight))") {
+                    if viewModel.save(in: context, replacing: existing) {
+                        dismiss()
+                    }
+                }
+                Button("Отмена", role: .cancel) {}
+            } message: { existing in
+                Text("\(Fmt.shortDate(existing.date)): \(Fmt.kg(existing.weight)). Заменить значение? Второй записи за день не будет.")
+            }
             .onAppear {
                 // Для новой записи сразу открываем клавиатуру.
                 if !viewModel.isEditing {
                     fieldFocused = true
                 }
             }
+        }
+    }
+
+    /// Сохраняет сразу или сначала спрашивает про замену веса за тот же день.
+    private func trySave() {
+        let existing: WeightEntry?
+        do {
+            existing = try viewModel.sameDayEntry(in: context)
+        } catch {
+            // Не удалось проверить день — не сохраняем, чтобы не создать дубль.
+            DataStore.logger.error("Weight same-day check failed: \(String(describing: error), privacy: .public)")
+            SaveErrorPresenter.report("Не удалось проверить записи за этот день. Вес не сохранён, попробуйте ещё раз.")
+            return
+        }
+        if let existing {
+            fieldFocused = false
+            sameDayEntry = existing
+            confirmReplace = true
+        } else if viewModel.save(in: context) {
+            dismiss()
         }
     }
 
