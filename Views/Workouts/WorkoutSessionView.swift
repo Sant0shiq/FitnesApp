@@ -18,6 +18,9 @@ struct WorkoutSessionView: View {
     @State private var isClosing = false
     /// Текст ошибки сохранения для пользователя.
     @State private var saveError: String?
+    /// Упражнение, которое пользователь заменяет (открыт лист выбора).
+    @State private var replacing: WorkoutExercise?
+    @State private var showAddExercise = false
 
     var body: some View {
         if isClosing {
@@ -65,8 +68,22 @@ struct WorkoutSessionView: View {
                         perform("Подход не удалён: не удалось сохранить. Попробуйте ещё раз.") {
                             try WorkoutService.deleteSet(set, in: context)
                         }
-                    }
+                    },
+                    onReplace: workout.isFinished ? nil : { replacing = item }
                 )
+            }
+
+            if !workout.isFinished {
+                Section {
+                    Button {
+                        showAddExercise = true
+                    } label: {
+                        Label("Добавить упражнение", systemImage: "plus.circle")
+                    }
+                    .accessibilityIdentifier("add-exercise")
+                } footer: {
+                    Text("Добавляется только в эту тренировку. Программа A/B/C не меняется.")
+                }
             }
 
             Section("Заметка") {
@@ -142,6 +159,20 @@ struct WorkoutSessionView: View {
         } message: {
             Text(saveError ?? "")
         }
+        .sheet(item: $replacing) { item in
+            ExercisePickerView(title: "Заменить «\(item.exerciseName)»", excludedKeys: usedKeys) { exercise in
+                editExercises("Упражнение не заменено: не удалось сохранить. Попробуйте ещё раз.") {
+                    try WorkoutService.replaceExercise(item, with: exercise, in: context)
+                }
+            }
+        }
+        .sheet(isPresented: $showAddExercise) {
+            ExercisePickerView(title: "Добавить упражнение", excludedKeys: usedKeys) { exercise in
+                editExercises("Упражнение не добавлено: не удалось сохранить. Попробуйте ещё раз.") {
+                    try WorkoutService.addExercise(exercise, to: workout, in: context)
+                }
+            }
+        }
         .task {
             loadPrevious()
         }
@@ -180,6 +211,25 @@ struct WorkoutSessionView: View {
     private func perform(_ failureMessage: String, _ action: () throws -> Void) {
         do {
             try action()
+        } catch {
+            saveError = failureMessage
+        }
+    }
+
+    /// Ключи упражнений этой тренировки: в листе выбора они скрыты, чтобы не было дублей.
+    private var usedKeys: Set<String> {
+        Set(workout.workoutExercises.filter { !$0.isDeleted }.map(\.exerciseKey))
+    }
+
+    /// Добавление или замена упражнения. Понятный отказ (например, «уже записаны подходы»)
+    /// показывается своим текстом, сбой сохранения — общим. После успеха обновляются подсказки «Прошлый раз».
+    private func editExercises(_ failureMessage: String, _ action: () throws -> Void) {
+        hideKeyboard()
+        do {
+            try action()
+            loadPrevious()
+        } catch let error as WorkoutEditError {
+            saveError = error.errorDescription
         } catch {
             saveError = failureMessage
         }
@@ -248,6 +298,8 @@ struct WorkoutExerciseSection: View {
     let onToggle: (WorkoutSet) -> Void
     let onAddSet: () -> Void
     let onDeleteSet: (WorkoutSet) -> Void
+    /// nil — замена недоступна (завершённая тренировка).
+    var onReplace: (() -> Void)? = nil
     @State private var setPendingDeletion: WorkoutSet?
     @State private var showDeleteConfirmation = false
 
@@ -289,6 +341,19 @@ struct WorkoutExerciseSection: View {
             }
 
             ExerciseHistoryLink(item: item)
+
+            if let onReplace {
+                Button {
+                    onReplace()
+                } label: {
+                    Label("Заменить упражнение", systemImage: "arrow.triangle.2.circlepath")
+                        .font(.subheadline)
+                }
+                // Пока в упражнении есть записанные подходы, замена недоступна:
+                // иначе результаты попали бы в историю другого упражнения.
+                .disabled(WorkoutService.hasEnteredSets(item))
+                .accessibilityIdentifier("replace-exercise-\(item.exerciseKey)")
+            }
 
             if ProgressionAdvisor.reachedTop(item) {
                 Label(ProgressionAdvisor.hintText, systemImage: "arrow.up.circle.fill")

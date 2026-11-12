@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 12104 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 12609 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (26)
@@ -42,6 +42,7 @@
 - BackupImport.swift (117)
 - DataStore.swift (89) — SaveErrorPresenter
 - DayRange.swift (47)
+- ExerciseHistory.swift (111) — ExerciseSession, ExerciseHistorySummary
 - ExerciseSeeder.swift (34)
 - FoodSeeder.swift (98)
 - Formatters.swift (64) — Fmt
@@ -64,6 +65,7 @@
 - BackupArchiveTests.swift (341)
 - BackupImportTests.swift (267)
 - DataStoreTests.swift (70)
+- ExerciseHistoryTests.swift (165)
 - StoreBackupTests.swift (307)
 - StoreRestoreTests.swift (431) — ForeignRecord
 - TestStores.swift (42)
@@ -136,8 +138,9 @@
 - WeightView.swift (208)
 
 ## Views/Workouts/
-- WorkoutDetailView.swift (82)
-- WorkoutSessionView.swift (462) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
+- ExerciseHistoryView.swift (161) — ChartPoint, ExerciseHistoryLink
+- WorkoutDetailView.swift (83)
+- WorkoutSessionView.swift (529) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
 - WorkoutsView.swift (270) — WorkoutRoute, WorkoutHistoryRow
 
 ## tools/xtool-probe/
