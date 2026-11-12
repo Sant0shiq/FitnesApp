@@ -21,6 +21,8 @@ struct WorkoutsView: View {
     @State private var openedWorkout: Workout?
     /// Текст ошибки сохранения для пользователя.
     @State private var saveError: String?
+    /// Тренировки, которые смахнули в истории: удаляются только после подтверждения.
+    @State private var pendingDeletion: [Workout]?
 
     var body: some View {
         let model = WorkoutsOverviewViewModel(finished: finished, active: active)
@@ -54,8 +56,18 @@ struct WorkoutsView: View {
                             NavigationLink(value: WorkoutRoute.detail(workout)) {
                                 WorkoutHistoryRow(workout: workout)
                             }
+                            // Свайп только спрашивает: тренировка удаляется после «Удалить».
+                            // Не `.onDelete`: он считает строку удалённой, и после «Отмена»
+                            // повторный свайп по ней больше не открывал кнопку (UI-тест, CI 9 ноября).
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button {
+                                    pendingDeletion = [workout]
+                                } label: {
+                                    Label("Удалить", systemImage: "trash")
+                                }
+                                .tint(.red)
+                            }
                         }
-                        .onDelete(perform: deleteFinished)
                     }
                 } header: {
                     Text("История")
@@ -66,6 +78,13 @@ struct WorkoutsView: View {
                 }
             }
             .navigationTitle("Тренировки")
+            .confirmDeletion(
+                $pendingDeletion,
+                title: "Удалить тренировку?",
+                message: "Тренировка и все её подходы будут удалены без возможности восстановления."
+            ) { workouts in
+                deleteFinished(workouts)
+            }
             .navigationDestination(for: WorkoutRoute.self) { route in
                 switch route {
                 case .detail(let workout):
@@ -202,8 +221,7 @@ struct WorkoutsView: View {
         WorkoutService.exercise(forKey: key, in: context)?.name ?? WorkoutPrograms.defaultName(forKey: key)
     }
 
-    private func deleteFinished(at offsets: IndexSet) {
-        let workouts = offsets.map { finished[$0] }
+    private func deleteFinished(_ workouts: [Workout]) {
         do {
             for workout in workouts {
                 try WorkoutService.delete(workout, in: context)
