@@ -20,6 +20,11 @@ final class BackupsViewModel {
     /// Из чего восстановиться при следующем запуске.
     private(set) var requested: URL?
     private(set) var errorMessage: String?
+    /// Идёт выгрузка копии в файл.
+    private(set) var isExporting = false
+    /// Готовый проверенный файл копии: его предлагается сохранить в «Файлы».
+    var exportedFile: URL?
+    private(set) var exportError: String?
 
     private let directory: URL
 
@@ -64,6 +69,37 @@ final class BackupsViewModel {
             requested = StoreBackup.requestedRestore(in: directory)
             errorMessage = "Не удалось отменить восстановление. Попробуйте ещё раз."
         }
+    }
+
+    /// Делает файл копии текущих данных. Тяжёлая работа (снимок, проверка, упаковка) — не на главном потоке.
+    @MainActor
+    func exportCurrentData(storeURL: URL?) async {
+        guard !isExporting else { return }
+        guard let storeURL else {
+            exportError = "Выгрузка недоступна: данные не сохраняются на этом устройстве."
+            return
+        }
+        isExporting = true
+        exportError = nil
+        let result = await Task.detached(priority: .userInitiated) {
+            Result { try BackupExport.export(storeURL: storeURL) }
+        }.value
+        isExporting = false
+        switch result {
+        case .success(let url):
+            exportedFile = url
+        case .failure(let error):
+            BackupExport.logger.error("Export failed: \(String(describing: error), privacy: .public)")
+            exportError = "Не удалось сделать файл копии: данные не прошли проверку или не хватило места. Данные в приложении не изменились."
+        }
+    }
+
+    /// Файл уже сохранён в «Файлы» (или пользователь отказался) — временная копия не нужна.
+    func finishExport() {
+        if let exportedFile {
+            try? FileManager.default.removeItem(at: exportedFile)
+        }
+        exportedFile = nil
     }
 
     private func item(_ backup: StoreBackup.Backup) -> Item {
