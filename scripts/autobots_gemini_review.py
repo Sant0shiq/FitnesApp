@@ -28,9 +28,14 @@ MAX_DIFF = 48000
 # (первое ревью + повторные после раундов autofix).
 AUTO_MARKER = "<!-- forma-autobots-gemini:auto"
 MAX_AUTO_REVIEWS = 4
+# Один комментарий-итог на PR: редактируется при каждом запуске, не дублируется.
+STATUS_MARKER = "<!-- forma-autobots-status -->"
+RUN_URL = os.environ.get("RUN_URL", "")
+
 
 def auto_marker(sha):
     return f"{AUTO_MARKER} sha={sha} -->"
+
 AUTOBOT_BRANCH = re.compile(r"^claude/issue-[0-9]{1,6}$")
 VERDICTS = ("БЕЗ КРИТИЧНЫХ ЗАМЕЧАНИЙ", "ЕСТЬ ЗАМЕЧАНИЯ", "КРИТИЧНО")
 _result = {"status": "failed", "reason": "скрипт завершился до результата"}
@@ -82,6 +87,54 @@ def record(status, reason="", **extra):
     """Итог для Telegram: status = posted | skipped | failed."""
     _result.clear()
     _result.update({"status": status, "reason": reason, "trigger": TRIGGER, **extra})
+
+_pr_head = {}
+
+def status_comment_body():
+    """Итог проверки для людей и для чтения через GitHub API (JSON-блок)."""
+    data = {
+        "schema": "forma-autobots-status/v1",
+        "pr": int(PR),
+        "head_sha": _pr_head.get("sha", ""),
+        "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "run_url": RUN_URL,
+        "gemini": {k: _result.get(k) for k in
+                   ("status", "verdict", "review_url", "attempts", "http_status", "reason", "trigger")
+                   if _result.get(k) not in (None, "")},
+    }
+    # Текст ошибки пришёл от внешнего API: без обратных кавычек, чтобы не сломать разметку.
+    safe = json.dumps(data, ensure_ascii=False, indent=2).replace("`", "'")
+    gemini = data["gemini"]
+    if gemini.get("status") == "posted":
+        line = f"✅ ревью опубликовано, вердикт: {gemini.get('verdict', 'не распознан')} — {gemini.get('review_url', '')}"
+    else:
+        line = f"❌ ревью не выполнено: {str(gemini.get('reason', '')).replace('`', "'")[:300]}"
+    return (
+        "## 🤖 Forma AI AutoBots: статус проверок\n\n"
+        f"- Gemini review: {line}\n"
+        f"- Коммит: `{data['head_sha'][:12]}` · обновлено {data['updated_at']}"
+        + (f" · [run]({RUN_URL})" if RUN_URL else "") + "\n\n"
+        "Комментарий обновляется автоматически при каждой проверке. Решение о merge — за владельцем.\n\n"
+        f"{STATUS_MARKER}\n<details><summary>JSON</summary>\n\n```json\n{safe}\n```\n</details>"
+    )
+
+def upsert_status_comment():
+    """Создаёт или обновляет комментарий-итог. Только для posted/failed и корректного номера PR."""
+    if _result.get("status") not in ("posted", "failed") or not re.fullmatch(r"[1-9][0-9]{0,5}", PR):
+        return
+    try:
+        comments = github(f"/repos/{REPO}/issues/{PR}/comments?per_page=100")
+        mine = [c for c in comments if STATUS_MARKER in (c.get("body") or "")
+                and (c.get("user") or {}).get("login") == "github-actions[bot]"]
+        body = status_comment_body()
+        if mine:
+            github(f"/repos/{REPO}/issues/comments/{mine[0]['id']}", method="PATCH", payload={"body": body})
+        else:
+            github(f"/repos/{REPO}/issues/{PR}/comments", method="POST", payload={"body": body})
+        print("Status comment updated.")
+    except RuntimeError as e:
+        # Итог в Telegram и файл результата всё равно сохраняются.
+        print(f"Status comment not updated: {e}", file=sys.stderr)
 
 def save_result():
     if RESULT_FILE:
@@ -168,6 +221,7 @@ def main():
 
     print("Stage: read PR metadata", flush=True)
     pr = github(f"/repos/{REPO}/pulls/{PR}")
+    _pr_head.update(pr.get("head") or {})
     if pr.get("state") != "open" or pr.get("draft"):
         return skip("PR закрыт или в черновике")
     if TRIGGER == "autobots":
@@ -265,4 +319,5 @@ if __name__ == "__main__":
         record("failed", str(e))
     finally:
         save_result()
+    upsert_status_comment()
     sys.exit(code)
