@@ -77,32 +77,34 @@ final class FoodEditorViewModel {
     @discardableResult
     func save(in context: ModelContext) -> Bool {
         guard canSave, let values, let piece else { return false }
-        if let food = editingFood {
-            if canRename { food.name = trimmedName }
-            food.kcalPer100g = values.kcal
-            food.proteinPer100g = values.protein
-            food.fatPer100g = values.fat
-            food.carbsPer100g = values.carbs
-            food.gramsPerPiece = piece
-        } else {
-            context.insert(Food(
-                name: trimmedName,
-                category: "Мои продукты",
-                kcalPer100g: values.kcal,
-                proteinPer100g: values.protein,
-                fatPer100g: values.fat,
-                carbsPer100g: values.carbs,
-                gramsPerPiece: piece,
-                isCustom: true
-            ))
+        return DataStore.perform(context, action: "save food", failure: "Продукт не сохранён.") {
+            if let food = editingFood {
+                if canRename { food.name = trimmedName }
+                food.kcalPer100g = values.kcal
+                food.proteinPer100g = values.protein
+                food.fatPer100g = values.fat
+                food.carbsPer100g = values.carbs
+                food.gramsPerPiece = piece
+            } else {
+                context.insert(Food(
+                    name: trimmedName,
+                    category: "Мои продукты",
+                    kcalPer100g: values.kcal,
+                    proteinPer100g: values.protein,
+                    fatPer100g: values.fat,
+                    carbsPer100g: values.carbs,
+                    gramsPerPiece: piece,
+                    isCustom: true
+                ))
+            }
         }
-        try? context.save()
-        return true
     }
 
-    func delete(in context: ModelContext) {
-        guard let food = editingFood, food.isCustom else { return }
-        context.delete(food)
-        try? context.save()
+    @discardableResult
+    func delete(in context: ModelContext) -> Bool {
+        guard let food = editingFood, food.isCustom else { return false }
+        return DataStore.perform(context, action: "delete food", failure: "Продукт не удалён.") {
+            context.delete(food)
+        }
     }
 }

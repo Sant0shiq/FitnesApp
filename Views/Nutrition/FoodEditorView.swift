@@ -74,8 +74,9 @@ struct FoodEditorView: View {
         }
         .confirmationDialog("Удалить продукт?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Удалить", role: .destructive) {
-                viewModel.delete(in: context)
-                dismiss()
+                if viewModel.delete(in: context) {
+                    dismiss()
+                }
             }
         }
     }

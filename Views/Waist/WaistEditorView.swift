@@ -85,8 +85,9 @@ struct WaistEditorView: View {
             }
             .confirmationDialog("Удалить эту запись?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Удалить", role: .destructive) {
-                    viewModel.delete(in: context)
-                    dismiss()
+                    if viewModel.delete(in: context) {
+                        dismiss()
+                    }
                 }
             }
             .confirmationDialog(

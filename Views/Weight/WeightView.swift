@@ -191,10 +191,11 @@ struct WeightView: View {
     }
 
     private func delete(_ items: [WeightEntry]) {
-        for entry in items where !entry.isDeleted {
-            context.delete(entry)
+        DataStore.perform(context, action: "delete entries", failure: "Запись веса не удалена.") {
+            for entry in items where !entry.isDeleted {
+                context.delete(entry)
+            }
         }
-        try? context.save()
     }
 }
 

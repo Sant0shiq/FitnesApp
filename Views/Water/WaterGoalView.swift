@@ -38,8 +38,9 @@ struct WaterGoalView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Сохранить") {
-                        WaterService.setGoal(goal, in: context)
-                        dismiss()
+                        if WaterService.setGoal(goal, in: context) {
+                            dismiss()
+                        }
                     }
                     .fontWeight(.semibold)
                 }

@@ -150,8 +150,9 @@ struct FoodPickerView: View {
 
     private func delete(_ food: Food) {
         guard food.isCustom, !food.isDeleted else { return }
-        context.delete(food)
-        try? context.save()
+        DataStore.perform(context, action: "delete custom food", failure: "Продукт не удалён.") {
+            context.delete(food)
+        }
     }
 }
 

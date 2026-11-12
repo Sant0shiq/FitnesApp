@@ -6,7 +6,7 @@ import SwiftData
 enum ExerciseSeeder {
     static func seedIfNeeded(in context: ModelContext) {
         if (try? insertMissing(in: context)) == true {
-            try? context.save()
+            saveSeed(context, reason: "seed exercises")
         }
     }
 

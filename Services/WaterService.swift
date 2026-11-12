@@ -16,27 +16,31 @@ enum WaterService {
         entries.reduce(0) { $0 + $1.milliliters }
     }
 
-    /// Добавляет воду в выбранный день. Возвращает false, если объём вне допустимого диапазона.
+    /// Добавляет воду в выбранный день. Возвращает false, если объём вне допустимого диапазона
+    /// или запись не сохранилась (тогда пользователь видит ошибку).
     /// Для сегодняшнего дня время — текущее, для прошлого — тот день с текущим временем суток.
     @discardableResult
     static func add(_ milliliters: Int, to day: Date, in context: ModelContext) -> Bool {
         guard amountRange.contains(milliliters) else { return false }
-        let entry = WaterEntry(date: DayRange.entryDate(for: day), milliliters: milliliters)
-        context.insert(entry)
-        try? context.save()
-        return true
+        return DataStore.perform(context, action: "add water", failure: "Вода не добавлена.") {
+            context.insert(WaterEntry(date: DayRange.entryDate(for: day), milliliters: milliliters))
+        }
     }
 
     /// Удаляет одну ошибочную запись.
-    static func delete(_ entry: WaterEntry, in context: ModelContext) {
-        context.delete(entry)
-        try? context.save()
+    @discardableResult
+    static func delete(_ entry: WaterEntry, in context: ModelContext) -> Bool {
+        DataStore.perform(context, action: "delete water", failure: "Запись воды не удалена.") {
+            context.delete(entry)
+        }
     }
 
     /// Сохраняет новую цель на день.
-    static func setGoal(_ milliliters: Int, in context: ModelContext) {
+    @discardableResult
+    static func setGoal(_ milliliters: Int, in context: ModelContext) -> Bool {
         let settings = SettingsService.ensureSettings(in: context)
-        settings.waterGoalMl = min(max(milliliters, goalRange.lowerBound), goalRange.upperBound)
-        try? context.save()
+        return DataStore.perform(context, action: "set water goal", failure: "Цель по воде не сохранена.") {
+            settings.waterGoalMl = min(max(milliliters, goalRange.lowerBound), goalRange.upperBound)
+        }
     }
 }

@@ -60,20 +60,22 @@ final class WeightEditorViewModel {
     func save(in context: ModelContext) -> Bool {
         guard let weight = parsedWeight else { return false }
         let cleanNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let entry = editingEntry {
-            entry.weight = weight
-            entry.date = date
-            entry.note = cleanNote
-        } else {
-            context.insert(WeightEntry(date: date, weight: weight, note: cleanNote))
+        return DataStore.perform(context, action: "save weight", failure: "Вес не сохранён.") {
+            if let entry = editingEntry {
+                entry.weight = weight
+                entry.date = date
+                entry.note = cleanNote
+            } else {
+                context.insert(WeightEntry(date: date, weight: weight, note: cleanNote))
+            }
         }
-        try? context.save()
-        return true
     }
 
-    func delete(in context: ModelContext) {
-        guard let entry = editingEntry else { return }
-        context.delete(entry)
-        try? context.save()
+    @discardableResult
+    func delete(in context: ModelContext) -> Bool {
+        guard let entry = editingEntry else { return false }
+        return DataStore.perform(context, action: "delete weight", failure: "Запись веса не удалена.") {
+            context.delete(entry)
+        }
     }
 }

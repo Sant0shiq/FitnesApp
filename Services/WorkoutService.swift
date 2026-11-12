@@ -12,29 +12,13 @@ enum WorkoutService {
 
     /// Сохраняет несохранённые правки (например, введённый вес). Ошибка пишется в лог и пробрасывается.
     static func save(_ context: ModelContext, reason: String) throws {
-        guard context.hasChanges else { return }
-        do {
-            try context.save()
-        } catch {
-            logger.error("Save failed (\(reason, privacy: .public)): \(String(describing: error), privacy: .public)")
-            throw error
-        }
+        try DataStore.save(context, reason: reason)
     }
 
-    /// Граница транзакции для каждого действия:
-    /// 1) сохраняются уже введённые правки — при ошибке ничего не откатывается, правки остаются в контексте;
-    /// 2) действие выполняется и сохраняется одним `save`; при любой ошибке действия или сохранения
-    ///    `rollback()` убирает все изменения действия, в базе не остаётся частичного состояния.
+    /// Граница транзакции для каждого действия (см. `DataStore.commit`):
+    /// при ошибке действия или сохранения в базе не остаётся частичного состояния.
     static func commit<T>(_ context: ModelContext, action: String, _ change: () throws -> T) throws -> T {
-        try save(context, reason: "pending edits before \(action)")
-        do {
-            let result = try change()
-            try save(context, reason: action)
-            return result
-        } catch {
-            context.rollback()
-            throw error
-        }
+        try DataStore.commit(context, action: action, change)
     }
 
     /// Упражнение справочника по ключу.

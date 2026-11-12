@@ -227,10 +227,11 @@ struct DayNutritionView: View {
     }
 
     private func delete(_ items: [MealEntry]) {
-        for entry in items where !entry.isDeleted {
-            context.delete(entry)
+        DataStore.perform(context, action: "delete entries", failure: "Запись о еде не удалена.") {
+            for entry in items where !entry.isDeleted {
+                context.delete(entry)
+            }
         }
-        try? context.save()
     }
 }
 

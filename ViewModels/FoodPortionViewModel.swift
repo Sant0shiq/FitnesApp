@@ -68,17 +68,17 @@ final class FoodPortionViewModel {
     @discardableResult
     func save(in context: ModelContext) -> Bool {
         guard let grams else { return false }
-        let entry = MealEntry(
-            date: DayRange.entryDate(for: day),
-            mealType: mealType,
-            name: food.name,
-            grams: grams,
-            nutrition: food.nutrition(forGrams: grams)
-        )
-        context.insert(entry)
-        food.lastUsedAt = .now
-        food.lastGrams = grams
-        try? context.save()
-        return true
+        return DataStore.perform(context, action: "add meal entry", failure: "Запись о еде не добавлена.") {
+            let entry = MealEntry(
+                date: DayRange.entryDate(for: day),
+                mealType: mealType,
+                name: food.name,
+                grams: grams,
+                nutrition: food.nutrition(forGrams: grams)
+            )
+            context.insert(entry)
+            food.lastUsedAt = .now
+            food.lastGrams = grams
+        }
     }
 }

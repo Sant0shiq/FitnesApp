@@ -25,8 +25,9 @@ struct SupplementSettingsView: View {
                         Toggle("Включена", isOn: Binding(
                             get: { supplement.isActive },
                             set: { newValue in
-                                supplement.isActive = newValue
-                                try? context.save()
+                                DataStore.perform(context, action: "toggle supplement", failure: "Добавка не включена и не выключена.") {
+                                    supplement.isActive = newValue
+                                }
                             }
                         ))
                         .labelsHidden()
