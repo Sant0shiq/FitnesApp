@@ -23,8 +23,8 @@ final class FoodPortionViewModel {
         self.food = food
         self.day = day
         self.mealType = mealType
-        // Подставляем количество: как в прошлый раз → 1 штука → 100 г.
-        let initial = food.lastGrams ?? food.gramsPerPiece ?? 100
+        // Подставляем количество: как в прошлый раз → 1 штука → обычная порция блюда → 100 г.
+        let initial = food.lastGrams ?? food.gramsPerPiece ?? FoodPortions.preset(for: food)?.defaultGrams ?? 100
         gramsText = Fmt.compact(initial)
     }
 
@@ -45,14 +45,33 @@ final class FoodPortionViewModel {
 
     /// Сколько это штук (для яиц, бананов и т.п.).
     var piecesHint: String? {
-        guard let piece = food.gramsPerPiece, piece > 0, let grams else { return nil }
-        return "≈ \(Fmt.compact(grams / piece)) шт"
+        guard let grams else { return nil }
+        if let piece = food.gramsPerPiece, piece > 0 {
+            return "≈ \(Fmt.compact(grams / piece)) шт"
+        }
+        // Готовое блюдо: сколько это порций или штук и какой вес принят за одну.
+        guard let preset = FoodPortions.preset(for: food) else { return nil }
+        let count = Fmt.compact(grams / preset.grams)
+        switch preset.unit {
+        case .piece: return "≈ \(count) шт (\(preset.unitDescription))"
+        case .portion: return "≈ \(count) порц. (\(preset.unitDescription))"
+        }
+    }
+
+    /// Пояснение для готовых блюд: значения приблизительные.
+    var approximationNote: String? {
+        FoodPortions.isApproximate(category: food.category) ? FoodPortions.approximationNote : nil
     }
 
     var quickAmounts: [QuickAmount] {
         if let piece = food.gramsPerPiece, piece > 0 {
             return (1...4).map { count in
                 QuickAmount(title: "\(count) шт", grams: piece * Double(count))
+            }
+        }
+        if let preset = FoodPortions.preset(for: food) {
+            return preset.quickCounts.map { count in
+                QuickAmount(title: preset.title(count: count), grams: preset.grams * count)
             }
         }
         return [50, 100, 150, 200, 250, 300].map { value in

@@ -60,7 +60,12 @@ struct FoodPortionView: View {
                     Text("Введи количество от 1 до \(Int(FoodPortionViewModel.maxGrams)) г")
                         .foregroundStyle(.red)
                 } else {
-                    Text("На 100 г: \(Fmt.int(viewModel.food.kcalPer100g)) ккал · \(Fmt.macros(viewModel.food.per100g))")
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("На 100 г: \(Fmt.int(viewModel.food.kcalPer100g)) ккал · \(Fmt.macros(viewModel.food.per100g))")
+                        if let note = viewModel.approximationNote {
+                            Text(note)
+                        }
+                    }
                 }
             }
 
