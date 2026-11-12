@@ -1,3 +1,9 @@
 # Python
 __pycache__/
 *.pyc
+
+# Вложенная старая копия репозитория (не часть проекта)
+/FitnesApp/
+
+# Локальные настройки Claude Code
+.claude/settings.local.json
