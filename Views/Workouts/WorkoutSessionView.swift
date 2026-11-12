@@ -333,6 +333,10 @@ struct WorkoutExerciseSection: View {
                 }
             }
 
+            if let current = WorkoutService.currentSet(of: item) {
+                quickEntryRow(for: current)
+            }
+
             Button {
                 onAddSet()
             } label: {
@@ -385,6 +389,45 @@ struct WorkoutExerciseSection: View {
     private func requestDeletion(of set: WorkoutSet) {
         setPendingDeletion = set
         showDeleteConfirmation = true
+    }
+
+    /// Быстрый ввод текущего подхода: шаг веса и «как в прошлый раз».
+    private func quickEntryRow(for current: WorkoutSet) -> some View {
+        let step = WorkoutService.weightStep
+        let hint = previous?.sets.first { $0.setNumber == current.setNumber }
+        let minusDisabled = current.weight <= 0 && (hint?.weight ?? 0) <= 0
+        return HStack(spacing: 12) {
+            Text("Подход \(current.setNumber)")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            Button("−\(Fmt.compact(step))") {
+                WorkoutService.adjustWeight(of: current, by: -step, fallback: hint?.weight)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .font(.subheadline.monospacedDigit())
+            .disabled(minusDisabled)
+            .accessibilityIdentifier("weight-minus-\(item.exerciseKey)")
+            Button("+\(Fmt.compact(step))") {
+                WorkoutService.adjustWeight(of: current, by: step, fallback: hint?.weight)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .font(.subheadline.monospacedDigit())
+            .accessibilityIdentifier("weight-plus-\(item.exerciseKey)")
+            if let hint {
+                // Короткая подпись: на узком экране три кнопки должны уместиться в строку.
+                Button("Прошлый раз") {
+                    WorkoutService.fill(current, from: hint)
+                }
+                .accessibilityLabel("Заполнить подход как в прошлый раз")
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .font(.subheadline.monospacedDigit())
+                .accessibilityIdentifier("fill-previous-\(item.exerciseKey)")
+            }
+        }
     }
 }
 
@@ -512,6 +555,12 @@ struct SetRowView: View {
             let shown = NumberParser.parse(weightText) ?? 0
             if shown != newValue {
                 weightText = newValue > 0 ? Fmt.compact(newValue) : ""
+            }
+        }
+        .onChange(of: set.reps) { _, newValue in
+            let shown = Int(repsText.trimmingCharacters(in: .whitespaces)) ?? 0
+            if shown != newValue {
+                repsText = newValue > 0 ? String(newValue) : ""
             }
         }
     }
