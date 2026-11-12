@@ -19,7 +19,13 @@ enum StoreValidator {
         case notAppStore
         /// В базе есть сущности, которых нет в схеме приложения.
         case unknownEntities([String])
+        /// База ссылается на файлы фото (`.externalStorage`), которых нет в папке внешних данных.
+        case missingExternalData([String])
     }
+
+    /// Атрибуты `.externalStorage` схемы V1 (таблица и столбец SQLite). Новые такие атрибуты
+    /// появятся только с новой версией схемы — тогда список дополняется (тест проверяет фото).
+    static let externalStorageColumns: [(table: String, column: String)] = [("ZPROGRESSPHOTO", "ZIMAGEDATA")]
 
     private static let sqliteHeader = Data("SQLite format 3\u{0}".utf8)
     /// Служебные сущности истории изменений Core Data: SwiftData включает её в каждой базе.
@@ -52,7 +58,7 @@ enum StoreValidator {
             try fileManager.copyItem(at: item, to: scratch.appendingPathComponent(item.lastPathComponent))
         }
         let copy = scratch.appendingPathComponent(storeName)
-        try checkSQLite(at: copy, knownEntities: knownEntities)
+        try checkSQLite(at: copy, knownEntities: knownEntities, fileManager: fileManager)
         try open(copy)
     }
 
@@ -63,7 +69,7 @@ enum StoreValidator {
     }
 
     /// Целостность SQLite и состав сущностей (таблица `Z_PRIMARYKEY`, которую ведёт SwiftData/Core Data).
-    private static func checkSQLite(at url: URL, knownEntities: Set<String>) throws {
+    private static func checkSQLite(at url: URL, knownEntities: Set<String>, fileManager: FileManager) throws {
         var db: OpaquePointer?
         let opened = sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READWRITE, nil)
         defer { sqlite3_close(db) }
@@ -83,6 +89,57 @@ enum StoreValidator {
         guard !appEntities.isEmpty else { throw Failure.notAppStore }
         let unknown = appEntities.filter { !knownEntities.contains($0) }
         guard unknown.isEmpty else { throw Failure.unknownEntities(unknown.sorted()) }
+
+        // Фото: чтение записей через SwiftData не загружает внешние данные, поэтому их наличие
+        // проверяется отдельно. Соединение открыто на копии вместе с `-wal`, значит ссылки
+        // из ещё не перенесённых в основной файл транзакций тоже учтены.
+        let external = StoreBackup.storeItems(for: url)[3].appendingPathComponent("_EXTERNAL_DATA")
+        let missing = try externalReferences(db).filter {
+            !fileManager.fileExists(atPath: external.appendingPathComponent($0).path)
+        }
+        guard missing.isEmpty else { throw Failure.missingExternalData(missing.sorted()) }
+    }
+
+    /// Имена внешних файлов, на которые ссылается база. Только для чтения; для базы в режиме WAL
+    /// без `-shm` используйте копию (как в `validate`).
+    static func externalReferences(inStore url: URL) throws -> Set<String> {
+        var db: OpaquePointer?
+        let opened = sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READONLY, nil)
+        defer { sqlite3_close(db) }
+        guard opened == SQLITE_OK, let db else { throw Failure.corrupted("open: \(opened)") }
+        return try externalReferences(db)
+    }
+
+    /// Core Data хранит в столбце `.externalStorage` либо сами данные с меткой 1,
+    /// либо метку 2 и имя файла в `_EXTERNAL_DATA` (проверено тестом на настоящей базе).
+    private static func externalReferences(_ db: OpaquePointer) throws -> Set<String> {
+        let tables = Set(try rows(db, "SELECT name FROM sqlite_master WHERE type = 'table'"))
+        var names = Set<String>()
+        for (table, column) in externalStorageColumns where tables.contains(table) {
+            var statement: OpaquePointer?
+            guard sqlite3_prepare_v2(db, "SELECT \(column) FROM \(table)", -1, &statement, nil) == SQLITE_OK else {
+                sqlite3_finalize(statement)
+                throw Failure.corrupted(String(cString: sqlite3_errmsg(db)))
+            }
+            defer { sqlite3_finalize(statement) }
+            while true {
+                let step = sqlite3_step(statement)
+                if step == SQLITE_DONE { break }
+                guard step == SQLITE_ROW else { throw Failure.corrupted(String(cString: sqlite3_errmsg(db))) }
+                let count = Int(sqlite3_column_bytes(statement, 0))
+                guard count > 1, let bytes = sqlite3_column_blob(statement, 0) else { continue }
+                let blob = Data(bytes: bytes, count: count)
+                guard blob.first == 2 else { continue }   // 1 — данные внутри базы
+                let name = String(decoding: blob.dropFirst(), as: UTF8.self)
+                    .trimmingCharacters(in: CharacterSet(charactersIn: "\u{0}").union(.whitespacesAndNewlines))
+                // Имя файла, не путь: иначе ссылка могла бы указать за пределы папки.
+                guard !name.isEmpty, !name.contains("/"), name != "..", name != "." else {
+                    throw Failure.corrupted("external reference")
+                }
+                names.insert(name)
+            }
+        }
+        return names
     }
 
     private static func rows(_ db: OpaquePointer, _ sql: String) throws -> [String] {

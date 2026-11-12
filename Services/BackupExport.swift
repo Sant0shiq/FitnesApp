@@ -29,10 +29,6 @@ enum BackupExport {
     /// Сколько раз пробовать сделать согласованный снимок, если фото менялись во время выгрузки.
     static let snapshotAttempts = 3
 
-    /// Атрибуты `.externalStorage` схемы V1 (таблица и столбец SQLite). Новые такие атрибуты
-    /// появятся только с новой версией схемы — тогда список дополняется (тест проверяет фото).
-    static let externalStorageColumns: [(table: String, column: String)] = [("ZPROGRESSPHOTO", "ZIMAGEDATA")]
-
     /// Временная папка для выгрузки. Только файлы этого экрана, пользовательских данных здесь нет.
     static var defaultDirectory: URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("Export", isDirectory: true)
@@ -113,34 +109,9 @@ enum BackupExport {
         throw Failure.missingExternalData(missing)
     }
 
-    /// Имена внешних файлов, на которые ссылается база (Core Data хранит в столбце либо сами данные
-    /// с меткой 1, либо метку 2 и имя файла в `_EXTERNAL_DATA`).
+    /// Имена внешних файлов, на которые ссылается снимок (общий разбор — `StoreValidator`).
     static func externalReferences(inStore storeURL: URL) throws -> Set<String> {
-        var db: OpaquePointer?
-        let opened = sqlite3_open_v2(storeURL.path, &db, SQLITE_OPEN_READONLY, nil)
-        defer { sqlite3_close(db) }
-        guard opened == SQLITE_OK, let db else { throw Failure.snapshotFailed("open: \(opened)") }
-        var names = Set<String>()
-        for (table, column) in externalStorageColumns {
-            var statement: OpaquePointer?
-            guard sqlite3_prepare_v2(db, "SELECT \(column) FROM \(table)", -1, &statement, nil) == SQLITE_OK else {
-                throw Failure.snapshotFailed(String(cString: sqlite3_errmsg(db)))
-            }
-            defer { sqlite3_finalize(statement) }
-            while true {
-                let step = sqlite3_step(statement)
-                if step == SQLITE_DONE { break }
-                guard step == SQLITE_ROW else { throw Failure.snapshotFailed(String(cString: sqlite3_errmsg(db))) }
-                let count = Int(sqlite3_column_bytes(statement, 0))
-                guard count > 1, let bytes = sqlite3_column_blob(statement, 0) else { continue }
-                let blob = Data(bytes: bytes, count: count)
-                guard blob.first == 2 else { continue }   // 1 — данные внутри базы
-                let name = String(decoding: blob.dropFirst(), as: UTF8.self)
-                    .trimmingCharacters(in: CharacterSet(charactersIn: "\u{0}").union(.whitespacesAndNewlines))
-                if !name.isEmpty { names.insert(name) }
-            }
-        }
-        return names
+        try StoreValidator.externalReferences(inStore: storeURL)
     }
 
     /// Согласованный снимок базы SQLite одним файлом (вместе с содержимым `-wal`).

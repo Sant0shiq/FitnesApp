@@ -138,9 +138,17 @@ enum BackupArchive {
 
     /// Читает и проверяет только описание (без распаковки).
     static func readManifest(of archive: URL) throws -> Manifest {
+        try readHeader(of: archive).manifest
+    }
+
+    /// Описание и отпечаток содержимого: SHA-256 байтов описания. Описание перечисляет SHA-256
+    /// каждого файла, поэтому разные по содержимому копии имеют разные отпечатки, даже с одной датой.
+    static func readHeader(of archive: URL) throws -> (manifest: Manifest, contentID: String) {
         let input = try FileHandle(forReadingFrom: archive)
         defer { try? input.close() }
-        return try readManifest(from: input, archiveSize: try size(of: archive))
+        var raw = Data()
+        let manifest = try readManifest(from: input, archiveSize: try size(of: archive), raw: &raw)
+        return (manifest, hex(SHA256.hash(data: raw)))
     }
 
     /// Полностью проверяет файл и распаковывает его в новую папку `destination`.
@@ -207,6 +215,19 @@ enum BackupArchive {
         }
         if let extra = try input.read(upToCount: 1), !extra.isEmpty { throw Failure.sizeMismatch }
         return manifest
+    }
+
+    /// Совпадает ли папка копии с описанием в точности: тот же набор файлов, размеры и SHA-256.
+    /// Посторонние файлы вне состава копии (например, отметка «Проверена») не учитываются.
+    static func folderMatches(_ folder: URL, manifest: Manifest, fileManager: FileManager = .default) -> Bool {
+        guard let files = try? collectFiles(in: folder, storeName: manifest.storeName, fileManager: fileManager),
+              files.map(\.0).sorted() == manifest.files.map(\.path).sorted() else { return false }
+        let expected = Dictionary(manifest.files.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
+        for (path, url) in files {
+            guard let entry = expected[path], let actual = try? digest(of: url),
+                  actual.0 == entry.size, actual.1 == entry.sha256 else { return false }
+        }
+        return true
     }
 
     // MARK: - Проверки
@@ -281,6 +302,11 @@ enum BackupArchive {
     private static let chunkSize: Int64 = 1024 * 1024
 
     private static func readManifest(from input: FileHandle, archiveSize: Int64) throws -> Manifest {
+        var raw = Data()
+        return try readManifest(from: input, archiveSize: archiveSize, raw: &raw)
+    }
+
+    private static func readManifest(from input: FileHandle, archiveSize: Int64, raw: inout Data) throws -> Manifest {
         guard archiveSize >= Int64(magic.count + 4),
               try input.read(upToCount: magic.count) == magic,
               let lengthData = try input.read(upToCount: 4), lengthData.count == 4 else {
@@ -292,6 +318,7 @@ enum BackupArchive {
               let manifestData = try input.read(upToCount: length), manifestData.count == length else {
             throw Failure.invalidManifest("length")
         }
+        raw = manifestData
         let manifest: Manifest
         do {
             manifest = try decoder().decode(Manifest.self, from: manifestData)
