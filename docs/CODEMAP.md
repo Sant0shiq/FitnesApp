@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 13154 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 13319 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (26)
@@ -48,6 +48,7 @@
 - Formatters.swift (64) — Fmt
 - NumberParser.swift (22)
 - NutritionHelpers.swift (33) — +NutritionValues, +Food, +Fmt
+- SetQuickEntry.swift (40) — +WorkoutService
 - SettingsService.swift (29)
 - StoreBackup.swift (439)
 - StoreValidator.swift (167)
@@ -67,6 +68,7 @@
 - BackupImportTests.swift (267)
 - DataStoreTests.swift (70)
 - ExerciseHistoryTests.swift (165)
+- SetQuickEntryTests.swift (99)
 - StoreBackupTests.swift (307)
 - StoreRestoreTests.swift (431) — ForeignRecord
 - TestStores.swift (42)
@@ -83,7 +85,7 @@
 - BackupsViewModel.swift (161)
 - DashboardViewModel.swift (43)
 - FoodEditorViewModel.swift (111)
-- FoodPortionViewModel.swift (85)
+- FoodPortionViewModel.swift (104)
 - IntakeEditorViewModel.swift (72)
 - MealEntryFormViewModel.swift (184)
 - NutritionDayViewModel.swift (27)
@@ -111,7 +113,7 @@
 ## Views/Nutrition/
 - FoodEditorView.swift (105)
 - FoodPickerView.swift (163)
-- FoodPortionView.swift (118)
+- FoodPortionView.swift (123)
 - MealEntryFormView.swift (151)
 - NutritionRows.swift (49) — MealEntryRow, FoodRow
 - NutritionView.swift (243) — AddFoodRequest, DayNutritionView
@@ -143,7 +145,7 @@
 - ExerciseHistoryView.swift (161) — ChartPoint, ExerciseHistoryLink
 - ExercisePickerView.swift (160) — ExerciseGroup, NewExerciseView
 - WorkoutDetailView.swift (83)
-- WorkoutSessionView.swift (576) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
+- WorkoutSessionView.swift (578) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
 - WorkoutsView.swift (270) — WorkoutRoute, WorkoutHistoryRow
 
 ## tools/xtool-probe/
