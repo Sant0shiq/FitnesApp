@@ -10,9 +10,13 @@ import OSLog
 /// Копия сначала пишется во временную папку `tmp-…` и только потом переименовывается в `backup-…`,
 /// поэтому прерванное копирование никогда не считается готовой копией.
 ///
-/// Копия, после которой база успешно открылась, помечается проверенной. Проверенные копии удаляются
-/// только более новыми проверенными: если база перестала открываться, хорошие копии не вытесняются.
-/// Хранятся `keep` проверенных и `keep` непроверенных копий; сама база при этом не трогается.
+/// Проверенной копия помечается только после проверки самой копии (`AppDatabase.validateBackup`:
+/// SQLite-целостность, схема, открытие и чтение всех записей на её временном дубликате).
+/// Проверенные копии удаляются только более новыми проверенными: если база перестала открываться,
+/// хорошие копии не вытесняются. Хранятся `keep` проверенных и `keep` непроверенных копий.
+///
+/// Восстановление ведёт журнал `restore-journal`: если приложение прервётся посередине,
+/// при следующем запуске прежняя база возвращается на место (`recoverInterruptedRestore`).
 enum StoreBackup {
     static let logger = Logger(subsystem: "com.fitnessapp.personaltracker", category: "backup")
     static let minimumInterval: TimeInterval = 24 * 60 * 60
@@ -20,8 +24,13 @@ enum StoreBackup {
     private static let prefix = "backup-"
     private static let temporaryPrefix = "tmp-"
     private static let replacedPrefix = "replaced-"
-    private static let verifiedMarker = ".verified"
+    /// Отметка «Проверена». Прежняя отметка `.verified` ставилась после открытия рабочей базы,
+    /// а не копии, поэтому не учитывается: такие копии считаются непроверенными.
+    private static let verifiedMarker = ".checked"
     private static let restoreRequestFile = "restore-request"
+    private static let restoreJournalFile = "restore-journal"
+    /// Имя файла базы SwiftData по умолчанию (`ModelConfiguration` без явного URL).
+    static let defaultStoreName = "default.store"
 
     struct Backup {
         let url: URL
@@ -32,6 +41,33 @@ enum StoreBackup {
     enum RestoreError: Error {
         /// В папке копии нет файла базы.
         case incompleteBackup(URL)
+        /// Не завершено прошлое восстановление (есть журнал) — новое не начинается.
+        case restoreInProgress
+        /// Просьбу о восстановлении не удалось удалить: восстановление не выполняется,
+        /// иначе оно повторилось бы при следующем запуске и стёрло новые записи.
+        case requestNotRemoved
+        /// Прежнюю базу не удалось вернуть после прерванного восстановления; она лежит в этой папке.
+        case rollbackIncomplete(URL)
+    }
+
+    /// Итог проверки журнала при запуске.
+    enum RecoveryOutcome: Equatable {
+        /// Восстановление успело завершиться, убран только журнал.
+        case completed
+        /// Восстановление прервалось, прежняя база возвращена на место.
+        case rolledBack
+    }
+
+    /// Журнал восстановления: пишется до первого изменения файлов базы.
+    private struct RestoreJournal: Codable {
+        /// Папка копии, из которой восстанавливали.
+        var source: String
+        /// Папка, куда отложена прежняя база.
+        var replaced: String
+        /// Какие файлы базы были на месте до начала: только их можно возвращать из `replaced`.
+        var original: [String]
+        /// true — восстановленная база проверена, откатывать нельзя.
+        var committed: Bool
     }
 
     static var defaultDirectory: URL {
@@ -62,7 +98,7 @@ enum StoreBackup {
         removeTemporaryFolders(in: backupsDirectory, fileManager: fileManager)
         let existing: [Backup]
         do {
-            existing = try backups(in: backupsDirectory, fileManager: fileManager)
+            existing = try backups(in: backupsDirectory, storeName: storeURL.lastPathComponent, fileManager: fileManager)
         } catch {
             logger.error("Store backup skipped: \(String(describing: error), privacy: .public)")
             return nil
@@ -92,26 +128,33 @@ enum StoreBackup {
         return folder
     }
 
-    /// Вызывается после успешного открытия базы: копия этого запуска помечается проверенной,
-    /// затем удаляются лишние старые копии.
-    static func storeOpened(backup: URL?, backupsDirectory: URL = defaultDirectory, fileManager: FileManager = .default) {
-        if let backup {
-            let marker = backup.appendingPathComponent(verifiedMarker)
-            if !fileManager.createFile(atPath: marker.path, contents: Data()) {
-                logger.error("Backup not marked verified: \(backup.lastPathComponent, privacy: .public)")
-            }
+    /// Помечает копию проверенной. Вызывать только после успешной проверки самой копии.
+    @discardableResult
+    static func markVerified(_ backup: URL, fileManager: FileManager = .default) -> Bool {
+        let marker = backup.appendingPathComponent(verifiedMarker)
+        guard fileManager.createFile(atPath: marker.path, contents: Data()) else {
+            logger.error("Backup not marked verified: \(backup.lastPathComponent, privacy: .public)")
+            return false
         }
-        prune(in: backupsDirectory, fileManager: fileManager)
+        return true
     }
 
-    /// Готовые копии (с файлом базы), от старой к новой.
-    static func backups(in directory: URL, fileManager: FileManager = .default) throws -> [Backup] {
+    /// Удаляет лишние старые копии (см. `keep`).
+    static func pruneOldBackups(in directory: URL = defaultDirectory, fileManager: FileManager = .default) {
+        prune(in: directory, fileManager: fileManager)
+    }
+
+    /// Готовые копии (с непустым файлом базы `storeName`), от старой к новой.
+    /// Это только проверка состава; перед восстановлением копия проверяется полностью.
+    static func backups(
+        in directory: URL, storeName: String = defaultStoreName, fileManager: FileManager = .default
+    ) throws -> [Backup] {
         guard fileManager.fileExists(atPath: directory.path) else { return [] }
         return try fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
             .compactMap { url -> Backup? in
                 let name = url.lastPathComponent
                 guard name.hasPrefix(prefix), let date = parse(String(name.dropFirst(prefix.count))) else { return nil }
-                guard containsStore(url, fileManager: fileManager) else { return nil }
+                guard containsStore(url, storeName: storeName, fileManager: fileManager) else { return nil }
                 let verified = fileManager.fileExists(atPath: url.appendingPathComponent(verifiedMarker).path)
                 return Backup(url: url, date: date, isVerified: verified)
             }
@@ -120,14 +163,16 @@ enum StoreBackup {
 
     /// Прежние базы, отложенные при восстановлении (`replaced-…`), от старой к новой.
     /// Из них можно восстановиться так же, как из копии, — это отменяет восстановление.
-    static func replacedStores(in directory: URL, fileManager: FileManager = .default) throws -> [Backup] {
+    static func replacedStores(
+        in directory: URL, storeName: String = defaultStoreName, fileManager: FileManager = .default
+    ) throws -> [Backup] {
         guard fileManager.fileExists(atPath: directory.path) else { return [] }
         return try fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
             .compactMap { url -> Backup? in
                 let name = url.lastPathComponent
                 guard name.hasPrefix(replacedPrefix),
                       let date = parse(String(name.dropFirst(replacedPrefix.count).prefix(16))),
-                      containsStore(url, fileManager: fileManager) else { return nil }
+                      containsStore(url, storeName: storeName, fileManager: fileManager) else { return nil }
                 return Backup(url: url, date: date, isVerified: false)
             }
             .sorted { $0.date < $1.date }
@@ -155,9 +200,13 @@ enum StoreBackup {
         return backupsDirectory.appendingPathComponent(name, isDirectory: true)
     }
 
-    /// Убирает просьбу о восстановлении (в том числе испорченную).
-    static func cancelRestoreRequest(backupsDirectory: URL = defaultDirectory, fileManager: FileManager = .default) {
-        try? fileManager.removeItem(at: backupsDirectory.appendingPathComponent(restoreRequestFile))
+    /// Убирает просьбу о восстановлении (в том числе испорченную). Ошибка не скрывается:
+    /// если файл остался, вызывающий не должен выполнять восстановление.
+    static func removeRestoreRequest(backupsDirectory: URL = defaultDirectory, fileManager: FileManager = .default) throws {
+        let file = backupsDirectory.appendingPathComponent(restoreRequestFile)
+        guard fileManager.fileExists(atPath: file.path) else { return }
+        try fileManager.removeItem(at: file)
+        guard !fileManager.fileExists(atPath: file.path) else { throw RestoreError.requestNotRemoved }
     }
 
     static func hasRestoreRequest(in backupsDirectory: URL = defaultDirectory, fileManager: FileManager = .default) -> Bool {
@@ -177,8 +226,10 @@ enum StoreBackup {
     /// Восстанавливает базу из копии. Вызывать только ДО открытия базы.
     ///
     /// Текущая база не удаляется: её файлы переносятся в `replaced-…` рядом с копиями.
-    /// После восстановления `validate` открывает базу; если это не удалось, текущая база
-    /// возвращается на место и ошибка пробрасывается (если вернуть не вышло, она остаётся в `replaced-…`).
+    /// До первого изменения пишется журнал; если приложение прервётся, при следующем запуске
+    /// `recoverInterruptedRestore` вернёт прежнюю базу. После копирования `validate` открывает
+    /// восстановленную базу; при ошибке прежняя база возвращается на место и ошибка пробрасывается
+    /// (если вернуть не вышло, она остаётся в `replaced-…`, а журнал — для повтора при запуске).
     /// Возвращает папку с прежней базой.
     @discardableResult
     static func restore(
@@ -188,52 +239,80 @@ enum StoreBackup {
         fileManager: FileManager = .default,
         validate: (URL) throws -> Void
     ) throws -> URL {
-        guard containsStore(backup, fileManager: fileManager) else {
+        guard containsStore(backup, storeName: storeURL.lastPathComponent, fileManager: fileManager) else {
             throw RestoreError.incompleteBackup(backup)
         }
-        let replaced = backup.deletingLastPathComponent().appendingPathComponent(
+        let directory = backup.deletingLastPathComponent()
+        let journalURL = directory.appendingPathComponent(restoreJournalFile)
+        guard !fileManager.fileExists(atPath: journalURL.path) else { throw RestoreError.restoreInProgress }
+
+        let replaced = directory.appendingPathComponent(
             replacedPrefix + stamp(now) + "-" + UUID().uuidString, isDirectory: true)
         try fileManager.createDirectory(at: replaced, withIntermediateDirectories: true)
         let items = storeItems(for: storeURL)
-        var moved: [URL] = []
-        var copied: [URL] = []
+        var journal = RestoreJournal(
+            source: backup.lastPathComponent,
+            replaced: replaced.lastPathComponent,
+            original: items.filter { fileManager.fileExists(atPath: $0.path) }.map(\.lastPathComponent),
+            committed: false)
         do {
-            for item in items where fileManager.fileExists(atPath: item.path) {
+            try write(journal, to: journalURL)
+        } catch {
+            try? fileManager.removeItem(at: replaced)   // пустая папка: база ещё не тронута
+            throw error
+        }
+
+        do {
+            for item in items where journal.original.contains(item.lastPathComponent) {
                 try fileManager.moveItem(at: item, to: replaced.appendingPathComponent(item.lastPathComponent))
-                moved.append(item)
             }
             for item in items {
                 let source = backup.appendingPathComponent(item.lastPathComponent)
                 guard fileManager.fileExists(atPath: source.path) else { continue }
-                // Запоминаем до копирования: прерванная копия тоже должна быть убрана.
-                copied.append(item)
                 try fileManager.copyItem(at: source, to: item)
             }
             try validate(storeURL)
+            journal.committed = true
+            try write(journal, to: journalURL)
         } catch {
-            // Убираем только то, что пришло из копии: ещё не перенесённые файлы прежней базы не трогаем.
-            for item in copied {
-                try? fileManager.removeItem(at: item)
-            }
-            var returnedAll = true
-            for item in moved {
-                do {
-                    try fileManager.moveItem(at: replaced.appendingPathComponent(item.lastPathComponent), to: item)
-                } catch {
-                    returnedAll = false
-                }
-            }
-            if returnedAll {
-                try? fileManager.removeItem(at: replaced)
+            if rollBack(journal, storeURL: storeURL, directory: directory, fileManager: fileManager) {
+                try? fileManager.removeItem(at: journalURL)
+                removeIfEmpty(replaced, fileManager: fileManager)
             } else {
-                // Прежняя база осталась в replaced-…: папку не удаляем, иначе данные пропадут.
+                // Прежняя база осталась в replaced-…, журнал оставлен: откат повторится при запуске.
                 logger.fault("Store not returned after failed restore, kept in \(replaced.lastPathComponent, privacy: .public)")
             }
             logger.error("Store restore failed: \(String(describing: error), privacy: .public)")
             throw error
         }
+        // Восстановление завершено. Если журнал не удалится, при запуске он будет убран (committed).
+        try? fileManager.removeItem(at: journalURL)
         logger.info("Store restored from \(backup.lastPathComponent, privacy: .public)")
         return replaced
+    }
+
+    /// Вызывать при запуске до открытия базы. Если прошлое восстановление прервалось,
+    /// возвращает прежнюю базу на место. nil — журнала нет.
+    /// Бросает ошибку, если вернуть базу не удалось: открывать базу в этом случае нельзя,
+    /// иначе SwiftData создаст на её месте пустую.
+    static func recoverInterruptedRestore(
+        storeURL: URL, backupsDirectory: URL = defaultDirectory, fileManager: FileManager = .default
+    ) throws -> RecoveryOutcome? {
+        let journalURL = backupsDirectory.appendingPathComponent(restoreJournalFile)
+        guard fileManager.fileExists(atPath: journalURL.path) else { return nil }
+        let journal = try JSONDecoder().decode(RestoreJournal.self, from: Data(contentsOf: journalURL))
+        if journal.committed {
+            try fileManager.removeItem(at: journalURL)
+            return .completed
+        }
+        let replaced = backupsDirectory.appendingPathComponent(journal.replaced, isDirectory: true)
+        guard rollBack(journal, storeURL: storeURL, directory: backupsDirectory, fileManager: fileManager) else {
+            throw RestoreError.rollbackIncomplete(replaced)
+        }
+        try fileManager.removeItem(at: journalURL)
+        removeIfEmpty(replaced, fileManager: fileManager)
+        logger.info("Interrupted restore rolled back")
+        return .rolledBack
     }
 
     // MARK: - Внутреннее
@@ -249,11 +328,51 @@ enum StoreBackup {
         }
     }
 
-    private static func containsStore(_ folder: URL, fileManager: FileManager) -> Bool {
-        let names = (try? fileManager.contentsOfDirectory(atPath: folder.path)) ?? []
-        return names.contains { name in
-            !name.hasPrefix(".") && !name.hasSuffix("-wal") && !name.hasSuffix("-shm")
+    /// В папке есть непустой файл базы с точным именем `storeName` (посторонние файлы не в счёт).
+    private static func containsStore(_ folder: URL, storeName: String, fileManager: FileManager) -> Bool {
+        var isDirectory: ObjCBool = false
+        let file = folder.appendingPathComponent(storeName)
+        guard fileManager.fileExists(atPath: file.path, isDirectory: &isDirectory), !isDirectory.boolValue,
+              let size = (try? fileManager.attributesOfItem(atPath: file.path))?[.size] as? NSNumber else { return false }
+        return size.int64Value > 0
+    }
+
+    /// Возвращает на место файлы прежней базы по журналу. Идемпотентно: можно повторять после сбоя.
+    /// Возвращаются только файлы, бывшие на месте до начала; всё прочее на их путях пришло из копии.
+    private static func rollBack(
+        _ journal: RestoreJournal, storeURL: URL, directory: URL, fileManager: FileManager
+    ) -> Bool {
+        let replaced = directory.appendingPathComponent(journal.replaced, isDirectory: true)
+        var returnedAll = true
+        for item in storeItems(for: storeURL) {
+            let name = item.lastPathComponent
+            let saved = replaced.appendingPathComponent(name)
+            do {
+                if journal.original.contains(name) {
+                    // Не перенесён — прежний файл и так на месте.
+                    guard fileManager.fileExists(atPath: saved.path) else { continue }
+                    if fileManager.fileExists(atPath: item.path) {
+                        try fileManager.removeItem(at: item)   // это файл из копии
+                    }
+                    try fileManager.moveItem(at: saved, to: item)
+                } else if fileManager.fileExists(atPath: item.path) {
+                    try fileManager.removeItem(at: item)       // пришёл из копии, прежде его не было
+                }
+            } catch {
+                returnedAll = false
+            }
         }
+        return returnedAll
+    }
+
+    private static func write(_ journal: RestoreJournal, to url: URL) throws {
+        try JSONEncoder().encode(journal).write(to: url, options: .atomic)
+    }
+
+    /// Папку отложенной базы удаляем, только если в ней ничего не осталось.
+    private static func removeIfEmpty(_ folder: URL, fileManager: FileManager) {
+        guard let contents = try? fileManager.contentsOfDirectory(atPath: folder.path), contents.isEmpty else { return }
+        try? fileManager.removeItem(at: folder)
     }
 
     /// Удаляет лишние копии: проверенные — только сверх `keep` проверенных, непроверенные — сверх `keep` непроверенных.

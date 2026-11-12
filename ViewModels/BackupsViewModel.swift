@@ -55,8 +55,15 @@ final class BackupsViewModel {
     }
 
     func cancelRequest() {
-        StoreBackup.cancelRestoreRequest(backupsDirectory: directory)
-        requested = nil
+        do {
+            try StoreBackup.removeRestoreRequest(backupsDirectory: directory)
+            requested = nil
+            errorMessage = nil
+        } catch {
+            // Просьба осталась: при запуске восстановление всё равно не выполнится, пока её не удастся удалить.
+            requested = StoreBackup.requestedRestore(in: directory)
+            errorMessage = "Не удалось отменить восстановление. Попробуйте ещё раз."
+        }
     }
 
     private func item(_ backup: StoreBackup.Backup) -> Item {
