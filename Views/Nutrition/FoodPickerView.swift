@@ -22,6 +22,11 @@ struct FoodPickerView: View {
                 if search.isEmpty {
                     Section {
                         NavigationLink {
+                            MyMenuView(day: day, mealType: mealType, onSaved: close)
+                        } label: {
+                            Label("Моё меню", systemImage: "fork.knife")
+                        }
+                        NavigationLink {
                             MealEntryFormView(day: day, mealType: mealType, onSaved: close)
                         } label: {
                             Label("Ввести вручную", systemImage: "square.and.pencil")
