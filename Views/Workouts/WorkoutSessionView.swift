@@ -288,6 +288,8 @@ struct WorkoutExerciseSection: View {
                     .font(.subheadline)
             }
 
+            ExerciseHistoryLink(item: item)
+
             if ProgressionAdvisor.reachedTop(item) {
                 Label(ProgressionAdvisor.hintText, systemImage: "arrow.up.circle.fill")
                     .font(.footnote.weight(.semibold))
