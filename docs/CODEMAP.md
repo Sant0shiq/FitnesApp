@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 13560 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 14196 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (26)
@@ -47,6 +47,7 @@
 - FoodPortions.swift (96) — PortionPreset
 - FoodSeeder.swift (98)
 - Formatters.swift (64) — Fmt
+- MealMenuService.swift (140) — MealMenuError, MealDraftIngredient
 - NumberParser.swift (22)
 - NutritionHelpers.swift (33) — +NutritionValues, +Food, +Fmt
 - SetQuickEntry.swift (40) — +WorkoutService
@@ -70,6 +71,7 @@
 - DataStoreTests.swift (70)
 - ExerciseHistoryTests.swift (165)
 - FoodPortionsTests.swift (140)
+- MealMenuServiceTests.swift (168)
 - SetQuickEntryTests.swift (99)
 - StoreBackupTests.swift (307)
 - StoreRestoreTests.swift (431) — ForeignRecord
@@ -117,6 +119,7 @@
 - FoodPickerView.swift (168)
 - FoodPortionView.swift (123)
 - MealEntryFormView.swift (151)
+- MyMenuView.swift (328) — MealPortionView, MealEditorView, MealIngredientPicker
 - NutritionRows.swift (49) — MealEntryRow, FoodRow
 - NutritionView.swift (243) — AddFoodRequest, DayNutritionView
 

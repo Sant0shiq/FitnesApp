@@ -1,0 +1,111 @@
+import SwiftUI
+import SwiftData
+
+/// «Настройки». Пока здесь только цели; остальные настройки появятся позже.
+struct SettingsView: View {
+    @Query private var settings: [UserSettings]
+
+    var body: some View {
+        let goals = NutritionGoalsService.current(from: settings.first)
+
+        List {
+            Section("Цели") {
+                NavigationLink {
+                    NutritionGoalsView(current: goals)
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Цели питания")
+                        Text("\(Fmt.int(goals.calories)) ккал · Б \(goals.protein) · Ж \(goals.fat) · У \(goals.carbs)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityIdentifier("nutrition-goals")
+            }
+        }
+        .navigationTitle("Настройки")
+    }
+}
+
+/// Дневные цели по калориям и БЖУ.
+struct NutritionGoalsView: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var goals: NutritionGoals
+    private let initial: NutritionGoals
+
+    init(current: NutritionGoals) {
+        initial = current
+        _goals = State(initialValue: current)
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                stepper("Калории", value: $goals.calories, unit: "ккал",
+                        range: NutritionGoalsService.calorieRange, step: NutritionGoalsService.calorieStep)
+            } footer: {
+                if let note = NutritionGoalsService.gapNote(for: goals) {
+                    Text(note)
+                } else {
+                    Text("БЖУ дают \(goals.caloriesFromMacros) ккал.")
+                }
+            }
+
+            Section("Белки, жиры, углеводы") {
+                stepper("Белки", value: $goals.protein, unit: "г",
+                        range: NutritionGoalsService.proteinRange, step: NutritionGoalsService.macroStep)
+                stepper("Жиры", value: $goals.fat, unit: "г",
+                        range: NutritionGoalsService.fatRange, step: NutritionGoalsService.macroStep)
+                stepper("Углеводы", value: $goals.carbs, unit: "г",
+                        range: NutritionGoalsService.carbsRange, step: NutritionGoalsService.macroStep)
+            }
+
+            Section {
+                Button("Посчитать калории по БЖУ") {
+                    goals.calories = NutritionGoalsService.matchingCalories(for: goals)
+                }
+                .disabled(goals.calories == NutritionGoalsService.matchingCalories(for: goals))
+
+                Button("Вернуть стартовые цели") {
+                    goals = NutritionGoalsService.defaults
+                }
+                .disabled(goals == NutritionGoalsService.defaults)
+            } footer: {
+                Text("Цели — ваш личный ориентир, а не медицинская рекомендация. Они действуют для всех дней, в том числе для истории; записи дневника не меняются.")
+            }
+        }
+        .navigationTitle("Цели питания")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Сохранить") {
+                    if NutritionGoalsService.save(goals, in: context) {
+                        dismiss()
+                    }
+                }
+                .fontWeight(.semibold)
+                .disabled(goals == initial)
+                .accessibilityIdentifier("save-nutrition-goals")
+            }
+        }
+    }
+
+    private func stepper(
+        _ title: String,
+        value: Binding<Int>,
+        unit: String,
+        range: ClosedRange<Int>,
+        step: Int
+    ) -> some View {
+        Stepper(value: value, in: range, step: step) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text("\(Fmt.int(value.wrappedValue)) \(unit)")
+                    .font(.body.monospacedDigit().weight(.semibold))
+            }
+        }
+    }
+}

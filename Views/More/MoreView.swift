@@ -48,7 +48,7 @@ struct MoreView: View {
                         row("Резервные копии", "externaldrive.fill", .teal)
                     }
                     NavigationLink {
-                        ComingSoonView(title: "Настройки", systemImage: "gearshape.fill", stage: "после основных разделов")
+                        SettingsView()
                     } label: {
                         row("Настройки", "gearshape.fill", .gray)
                     }
