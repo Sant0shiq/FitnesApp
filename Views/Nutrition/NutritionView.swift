@@ -129,7 +129,12 @@ struct DayNutritionView: View {
     @Query private var entries: [MealEntry]
     @State private var editingEntry: MealEntry?
     @State private var pendingDeletion: [MealEntry]?
+    /// Что можно повторить из прошлых дней: по приёмам пищи и весь день.
+    @State private var mealSuggestions: [MealType: MealRepeatSuggestion] = [:]
+    @State private var daySuggestion: MealRepeatSuggestion?
+    @State private var pendingRepeat: RepeatRequest?
 
+    let day: Date
     let goals: Goals
     let onAdd: (MealType) -> Void
 
@@ -140,6 +145,7 @@ struct DayNutritionView: View {
             filter: #Predicate<MealEntry> { $0.date >= start && $0.date < end },
             sort: \MealEntry.date
         )
+        self.day = start
         self.goals = goals
         self.onAdd = onAdd
     }
@@ -164,6 +170,14 @@ struct DayNutritionView: View {
                 .foregroundStyle(.black)
                 .controlSize(.large)
                 .listRowSeparator(.hidden)
+
+                if model.isEmpty, let suggestion = daySuggestion {
+                    repeatButton(
+                        "Повторить весь день (\(MealCopyService.title(for: suggestion.sourceDay, relativeTo: day)))",
+                        suggestion: suggestion,
+                        mealType: nil
+                    )
+                }
             }
 
             ForEach(MealType.allCases) { type in
@@ -179,6 +193,14 @@ struct DayNutritionView: View {
                     .onDelete { offsets in
                         let items = model.entries(for: type)
                         pendingDeletion = offsets.map { items[$0] }
+                    }
+
+                    if model.entries(for: type).isEmpty, let suggestion = mealSuggestions[type] {
+                        repeatButton(
+                            "Повторить как \(MealCopyService.title(for: suggestion.sourceDay, relativeTo: day))",
+                            suggestion: suggestion,
+                            mealType: type
+                        )
                     }
 
                     Button {
@@ -204,6 +226,22 @@ struct DayNutritionView: View {
         .confirmDeletion($pendingDeletion, title: "Удалить запись о еде?") { items in
             delete(items)
         }
+        .confirmationDialog(
+            "Повторить записи?",
+            isPresented: Binding(get: { pendingRepeat != nil }, set: { if !$0 { pendingRepeat = nil } }),
+            titleVisibility: .visible,
+            presenting: pendingRepeat
+        ) { request in
+            Button("Добавить \(request.suggestion.itemsCount) шт.") {
+                repeatMeal(request)
+            }
+            Button("Отмена", role: .cancel) {}
+        } message: { request in
+            Text("Записи из дня «\(Fmt.shortDate(request.suggestion.sourceDay))» добавятся в этот день: \(request.suggestion.itemsCount) шт., \(Fmt.int(request.suggestion.kcal)) ккал. Их можно будет изменить или удалить.")
+        }
+        .task(id: "\(day.timeIntervalSince1970)-\(entries.count)") {
+            loadSuggestions()
+        }
         .sheet(item: $editingEntry) { entry in
             NavigationStack {
                 MealEntryFormView(entry: entry)
@@ -226,6 +264,41 @@ struct DayNutritionView: View {
         .textCase(nil)
     }
 
+    private func repeatButton(_ title: String, suggestion: MealRepeatSuggestion, mealType: MealType?) -> some View {
+        Button {
+            pendingRepeat = RepeatRequest(mealType: mealType, suggestion: suggestion)
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Label(title, systemImage: "arrow.uturn.backward.circle")
+                    .font(.subheadline)
+                Text("\(suggestion.itemsCount) шт. · \(Fmt.int(suggestion.kcal)) ккал")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// Ищет, что можно повторить. Ошибка чтения просто скрывает подсказки.
+    private func loadSuggestions() {
+        var result: [MealType: MealRepeatSuggestion] = [:]
+        for type in MealType.allCases {
+            if let found = try? MealCopyService.suggestion(for: type, before: day, in: context) {
+                result[type] = found
+            }
+        }
+        mealSuggestions = result
+        daySuggestion = try? MealCopyService.suggestion(for: nil, before: day, in: context)
+    }
+
+    private func repeatMeal(_ request: RepeatRequest) {
+        // Сохранение и откат при ошибке — внутри `MealCopyService.copy`.
+        do {
+            try MealCopyService.copy(request.mealType, from: request.suggestion.sourceDay, to: day, in: context)
+        } catch {
+            SaveErrorPresenter.report("Записи не добавлены.")
+        }
+    }
+
     private func delete(_ items: [MealEntry]) {
         DataStore.perform(context, action: "delete entries", failure: "Запись о еде не удалена.") {
             for entry in items where !entry.isDeleted {
@@ -233,6 +306,12 @@ struct DayNutritionView: View {
             }
         }
     }
+}
+
+/// Запрос на повтор: приём пищи (nil — весь день) и откуда копировать.
+private struct RepeatRequest {
+    let mealType: MealType?
+    let suggestion: MealRepeatSuggestion
 }
 
 #Preview {
