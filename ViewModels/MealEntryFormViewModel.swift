@@ -50,6 +50,20 @@ final class MealEntryFormViewModel {
         basis = .per100g
     }
 
+    /// Новая запись с заполненными значениями на 100 г (например, оценка AI).
+    init(day: Date, mealType: MealType, name: String, grams: Double, per100g: NutritionValues) {
+        editingEntry = nil
+        self.day = day
+        self.mealType = mealType
+        self.name = name
+        gramsText = Fmt.compact(grams)
+        kcalText = Fmt.compact(per100g.kcal)
+        proteinText = Fmt.compact(per100g.protein)
+        fatText = Fmt.compact(per100g.fat)
+        carbsText = Fmt.compact(per100g.carbs)
+        basis = .per100g
+    }
+
     /// Редактирование существующей записи. Значения показываются «на 100 г»,
     /// чтобы при изменении граммов КБЖУ пересчитывались автоматически.
     init(entry: MealEntry) {

@@ -4,6 +4,7 @@ import SwiftData
 /// «Настройки». Пока здесь только цели; остальные настройки появятся позже.
 struct SettingsView: View {
     @Query private var settings: [UserSettings]
+    @AppStorage(HomeAIConfig.urlKey) private var homeAIURL = ""
 
     var body: some View {
         let goals = NutritionGoalsService.current(from: settings.first)
@@ -21,6 +22,22 @@ struct SettingsView: View {
                     }
                 }
                 .accessibilityIdentifier("nutrition-goals")
+            }
+
+            Section("AI") {
+                NavigationLink {
+                    HomeAISettingsView()
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("AI на домашнем ПК")
+                        Text(HomeAIConfig.validatedURL(homeAIURL) != nil
+                             ? "Настроено"
+                             : "Распознавание еды по фото через Ollama")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityIdentifier("home-ai-settings")
             }
         }
         .navigationTitle("Настройки")

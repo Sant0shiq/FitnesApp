@@ -17,6 +17,13 @@ struct MealEntryFormView: View {
         self.onSaved = onSaved
     }
 
+    /// Новая запись с заполненными значениями на 100 г (оценка AI).
+    init(day: Date, mealType: MealType, name: String, grams: Double, per100g: NutritionValues, onSaved: @escaping () -> Void) {
+        _viewModel = State(initialValue: MealEntryFormViewModel(
+            day: day, mealType: mealType, name: name, grams: grams, per100g: per100g))
+        self.onSaved = onSaved
+    }
+
     /// Редактирование записи.
     init(entry: MealEntry) {
         _viewModel = State(initialValue: MealEntryFormViewModel(entry: entry))

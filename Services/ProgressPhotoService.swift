@@ -25,7 +25,7 @@ enum ProgressPhotoService {
 
     /// Уменьшает фото до `maxPixelSide` по длинной стороне и сохраняет в JPEG.
     /// Ориентация с камеры учитывается: результат всегда «стоит» правильно.
-    static func prepareImageData(_ data: Data) throws -> Data {
+    static func prepareImageData(_ data: Data, maxPixelSide: CGFloat = ProgressPhotoService.maxPixelSide) throws -> Data {
         guard let image = UIImage(data: data), image.size.width > 0, image.size.height > 0 else {
             throw ProgressPhotoError.notAnImage
         }
