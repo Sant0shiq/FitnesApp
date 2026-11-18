@@ -35,7 +35,7 @@ struct MoreView: View {
                         row("Вода", "drop.fill", Theme.water)
                     }
                     NavigationLink {
-                        ComingSoonView(title: "Фото", systemImage: "camera.fill", stage: "после основных разделов")
+                        PhotosView()
                     } label: {
                         row("Фото", "camera.fill", .blue)
                     }
