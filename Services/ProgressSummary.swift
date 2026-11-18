@@ -42,12 +42,12 @@ enum ProgressSummary {
     static func workoutStats(_ workouts: [Workout], since start: Date, days: Int) -> WorkoutPeriodStats {
         let inPeriod = finished(workouts, since: start)
         let sets = inPeriod.reduce(0) { $0 + $1.completedSetsCount }
-        let volume = inPeriod.reduce(0.0) { $0 + volume(of: $1) }
+        let totalVolume = inPeriod.reduce(0.0) { $0 + ProgressSummary.volume(of: $1) }
         let weeks = max(Double(days) / 7, 1)
         return WorkoutPeriodStats(
             workouts: inPeriod.count,
             sets: sets,
-            volume: volume,
+            volume: totalVolume,
             perWeek: Double(inPeriod.count) / weeks
         )
     }
@@ -62,7 +62,7 @@ enum ProgressSummary {
         for workout in finished(workouts, since: start) {
             guard let week = calendar.dateInterval(of: .weekOfYear, for: workout.date)?.start else { continue }
             let current = totals[week] ?? (0, 0)
-            totals[week] = (current.workouts + 1, current.volume + volume(of: workout))
+            totals[week] = (current.workouts + 1, current.volume + ProgressSummary.volume(of: workout))
         }
 
         var result: [WeekVolume] = []
