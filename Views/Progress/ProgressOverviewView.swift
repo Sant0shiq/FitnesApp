@@ -1,0 +1,168 @@
+import SwiftUI
+import SwiftData
+import Charts
+
+/// Вкладка «Прогресс»: вес, талия, тренировки и питание за выбранный период.
+/// Только просмотр: всё считается по уже сохранённым записям.
+struct ProgressOverviewView: View {
+    @Query(sort: \WeightEntry.date) private var weights: [WeightEntry]
+    @Query(sort: \WaistEntry.date) private var waists: [WaistEntry]
+    @Query(filter: #Predicate<Workout> { $0.isFinished == true }, sort: \Workout.date)
+    private var workouts: [Workout]
+    @Query(sort: \MealEntry.date) private var meals: [MealEntry]
+    @Query private var settings: [UserSettings]
+
+    @State private var period: ChartPeriod = .month
+
+    var body: some View {
+        let start = ProgressSummary.start(of: period)
+        let days = period.days ?? 30
+        let goals = Goals(settings: settings.first)
+
+        List {
+            Section {
+                Picker("Период", selection: $period) {
+                    ForEach(ProgressSummary.periods) { item in
+                        Text(item.title).tag(item)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+            }
+
+            weightSection(days: days)
+            waistSection(days: days)
+            workoutSection(start: start, days: days)
+            nutritionSection(start: start, goals: goals)
+        }
+        .navigationTitle("Прогресс")
+    }
+
+    // MARK: - Вес
+
+    private func weightSection(days: Int) -> some View {
+        let daily = WeightAnalytics.dailyWeights(from: weights)
+        let average = daily.last.flatMap { WeightAnalytics.rollingAverage(endingOn: $0.day, daily: daily) }
+        let change = WeightAnalytics.change(overDays: days, daily: daily)
+
+        return Section("Вес") {
+            NavigationLink {
+                WeightView()
+            } label: {
+                if daily.isEmpty {
+                    Text("Взвешиваний пока нет")
+                        .foregroundStyle(.secondary)
+                } else {
+                    metricRow(
+                        value: Fmt.kg(average),
+                        caption: "среднее за 7 дней",
+                        change: change.map { Fmt.signedKg($0) } ?? "мало данных"
+                    )
+                }
+            }
+        }
+    }
+
+    // MARK: - Талия
+
+    private func waistSection(days: Int) -> some View {
+        let points = WaistAnalytics.dailyPoints(from: waists)
+        let change = WaistAnalytics.change(overDays: days, points: points)
+
+        return Section("Талия") {
+            NavigationLink {
+                WaistView()
+            } label: {
+                if let last = points.last {
+                    metricRow(
+                        value: Fmt.cm(last.centimeters),
+                        caption: "последний замер · \(Fmt.shortDate(last.day))",
+                        change: change.map { Fmt.signedCm($0) } ?? "мало данных"
+                    )
+                } else {
+                    Text("Замеров пока нет")
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    // MARK: - Тренировки
+
+    private func workoutSection(start: Date, days: Int) -> some View {
+        let stats = ProgressSummary.workoutStats(workouts, since: start, days: days)
+        let weekly = ProgressSummary.weeklyVolume(workouts, since: start)
+
+        return Section {
+            if stats.workouts == 0 {
+                Text("За этот период тренировок нет")
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent("Тренировок", value: "\(stats.workouts)")
+                LabeledContent("В неделю", value: Fmt.number(stats.perWeek))
+                LabeledContent("Подходов", value: "\(stats.sets)")
+                LabeledContent("Объём", value: "\(Fmt.int(stats.volume)) кг")
+                if weekly.count >= 2 {
+                    Chart(weekly) { week in
+                        BarMark(
+                            x: .value("Неделя", week.weekStart, unit: .weekOfYear),
+                            y: .value("Объём", week.volume)
+                        )
+                        .foregroundStyle(Theme.accent)
+                    }
+                    .frame(height: 140)
+                    .padding(.vertical, 4)
+                    .accessibilityLabel("Объём тренировок по неделям")
+                }
+            }
+        } header: {
+            Text("Тренировки")
+        } footer: {
+            Text("Объём — сумма «вес × повторения» по выполненным подходам. История отдельного упражнения — в тренировке, строка «История упражнения».")
+        }
+    }
+
+    // MARK: - Питание
+
+    private func nutritionSection(start: Date, goals: Goals) -> some View {
+        let stats = ProgressSummary.nutritionStats(meals, since: start)
+
+        return Section {
+            if stats.daysLogged == 0 {
+                Text("За этот период записей о еде нет")
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent("Дней с записями", value: "\(stats.daysLogged)")
+                LabeledContent("Калории в среднем", value: "\(Fmt.int(stats.averageKcal)) из \(Fmt.int(goals.calories)) ккал")
+                LabeledContent("Белок в среднем", value: "\(Fmt.int(stats.averageProtein)) из \(goals.protein) г")
+            }
+        } header: {
+            Text("Питание")
+        } footer: {
+            Text("Средние считаются только по дням, когда были записи. Значения приблизительные.")
+        }
+    }
+
+    // MARK: - Общее
+
+    private func metricRow(value: String, caption: String, change: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(value)
+                    .font(.title3.weight(.semibold).monospacedDigit())
+                Text(caption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(change)
+                    .font(.subheadline.monospacedDigit())
+                Text("за период")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
