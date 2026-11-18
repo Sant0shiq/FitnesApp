@@ -34,7 +34,7 @@ struct RootTabView: View {
                 .tag(AppTab.workouts)
 
             NavigationStack {
-                ComingSoonView(title: "Прогресс", systemImage: "chart.line.uptrend.xyaxis", stage: "после разделов «Талия» и «Тренировки»")
+                ProgressOverviewView()
             }
             .tabItem { Label("Прогресс", systemImage: "chart.line.uptrend.xyaxis") }
             .tag(AppTab.progress)
