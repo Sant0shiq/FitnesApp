@@ -16,7 +16,10 @@ enum FoodSeeder {
         var gramsPerPiece: Double? = nil
     }
 
-    static var items: [Item] {
+    /// Вся встроенная база: исходный список и дополнения из `FoodCatalogExtra.swift`.
+    static var items: [Item] { baseItems + extraItems }
+
+    static var baseItems: [Item] {
         [
             Item(name: "Куриная грудка (сырая)", category: "Мясо и рыба", kcal: 110, protein: 23.1, fat: 1.2, carbs: 0),
             Item(name: "Говядина постная (сырая)", category: "Мясо и рыба", kcal: 187, protein: 18.9, fat: 12.4, carbs: 0),

@@ -73,7 +73,23 @@ enum FoodPortions {
         "Омлет с молоком (примерно)": PortionPreset(unit: .portion, grams: 150),
         "Картофельное пюре (примерно)": PortionPreset(unit: .portion, grams: 200),
         "Салат ачичук (примерно)": PortionPreset(unit: .portion, grams: 150),
-        "Салат оливье (примерно)": PortionPreset(unit: .portion, grams: 200)
+        "Салат оливье (примерно)": PortionPreset(unit: .portion, grams: 200),
+        "Шаурма с курицей (примерно)": PortionPreset(unit: .piece, grams: 350),
+        "Бургер (примерно)": PortionPreset(unit: .piece, grams: 220),
+        "Пицца (примерно)": PortionPreset(unit: .piece, grams: 110, defaultCount: 2),
+        "Хот-дог (примерно)": PortionPreset(unit: .piece, grams: 130),
+        "Куриные наггетсы (примерно)": PortionPreset(unit: .piece, grams: 18, defaultCount: 6),
+        "Пельмени варёные (примерно)": PortionPreset(unit: .portion, grams: 250),
+        "Чучвара (примерно)": PortionPreset(unit: .portion, grams: 300),
+        "Хоним (примерно)": PortionPreset(unit: .portion, grams: 300),
+        "Нарын (примерно)": PortionPreset(unit: .portion, grams: 300),
+        "Казан-кабоб (примерно)": PortionPreset(unit: .portion, grams: 300),
+        "Шашлык из баранины (примерно)": PortionPreset(unit: .piece, grams: 120, defaultCount: 2),
+        "Шашлык куриный (примерно)": PortionPreset(unit: .piece, grams: 120, defaultCount: 2),
+        "Сырники (примерно)": PortionPreset(unit: .piece, grams: 60, defaultCount: 3),
+        "Блины (примерно)": PortionPreset(unit: .piece, grams: 50, defaultCount: 3),
+        "Яичница из двух яиц (примерно)": PortionPreset(unit: .portion, grams: 110),
+        "Салат Цезарь (примерно)": PortionPreset(unit: .portion, grams: 200)
     ]
 
     /// Порция для продукта. nil — обычный весовой продукт или продукт со своим весом штуки
