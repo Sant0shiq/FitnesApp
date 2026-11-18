@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 15781 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 15813 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (26)
@@ -125,7 +125,7 @@
 
 ## Views/Nutrition/
 - FoodEditorView.swift (105)
-- FoodPickerView.swift (168)
+- FoodPickerView.swift (200) — PickedFoodPhoto
 - FoodPortionView.swift (123)
 - MealEntryFormView.swift (151)
 - MyMenuView.swift (328) — MealPortionView, MealEditorView, MealIngredientPicker
