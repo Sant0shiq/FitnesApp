@@ -94,7 +94,7 @@ struct FoodPickerView: View {
                 }
             }
             .navigationDestination(item: $pickedPhoto) { photo in
-                FoodPhotoView(imageData: photo.data)
+                FoodPhotoView(imageData: photo.data, day: day, mealType: mealType, onSaved: close)
             }
             .onChange(of: photoItem) { _, item in
                 guard let item else { return }

@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 15813 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 16292 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (26)
@@ -45,6 +45,7 @@
 - ExerciseHistory.swift (111) — ExerciseSession, ExerciseHistorySummary
 - ExerciseSeeder.swift (34)
 - FoodCatalogExtra.swift (168) — +FoodSeeder
+- FoodPhotoRecognizer.swift (152) — PhotoLabel, +CGImagePropertyOrientation
 - FoodPortions.swift (112) — PortionPreset
 - FoodSeeder.swift (101)
 - Formatters.swift (64) — Fmt
@@ -75,6 +76,7 @@
 - DataStoreTests.swift (70)
 - ExerciseHistoryTests.swift (165)
 - FoodCatalogTests.swift (72)
+- FoodPhotoRecognizerTests.swift (82)
 - FoodPortionsTests.swift (140)
 - MealMenuServiceTests.swift (168)
 - NutritionGoalsServiceTests.swift (93)
@@ -99,7 +101,7 @@
 - FoodEditorViewModel.swift (111)
 - FoodPortionViewModel.swift (104)
 - IntakeEditorViewModel.swift (72)
-- MealEntryFormViewModel.swift (184)
+- MealEntryFormViewModel.swift (198)
 - NutritionDayViewModel.swift (27)
 - RestTimerModel.swift (99)
 - SupplementEditorViewModel.swift (57)
@@ -121,13 +123,14 @@
 ## Views/More/
 - BackupsView.swift (263) — ExportToFilesPicker
 - MoreView.swift (78)
-- SettingsView.swift (112) — NutritionGoalsView
+- SettingsView.swift (129) — NutritionGoalsView
 
 ## Views/Nutrition/
 - FoodEditorView.swift (105)
+- FoodPhotoView.swift (207) — FoodPhotoRow
 - FoodPickerView.swift (200) — PickedFoodPhoto
 - FoodPortionView.swift (123)
-- MealEntryFormView.swift (151)
+- MealEntryFormView.swift (158)
 - MyMenuView.swift (328) — MealPortionView, MealEditorView, MealIngredientPicker
 - NutritionRows.swift (49) — MealEntryRow, FoodRow
 - NutritionView.swift (243) — AddFoodRequest, DayNutritionView

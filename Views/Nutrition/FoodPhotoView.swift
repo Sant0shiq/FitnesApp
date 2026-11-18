@@ -9,7 +9,18 @@ struct FoodPhotoView: View {
     @Query(sort: \Food.name) private var foods: [Food]
 
     let imageData: Data
+    let day: Date
+    let mealType: MealType
+    let onSaved: () -> Void
 
+    private enum AIState {
+        case idle
+        case loading
+        case done([AIFoodGuess])
+        case failed(String)
+    }
+
+    @State private var aiState: AIState = .idle
     @State private var preview: UIImage?
     @State private var candidates: [Food] = []
     @State private var isRecognizing = true
@@ -52,7 +63,17 @@ struct FoodPhotoView: View {
             } header: {
                 Text("Похоже на")
             } footer: {
-                Text("Распознавание приблизительное и работает прямо на iPhone: фото никуда не отправляется и не сохраняется. Выберите вариант — дальше укажете порцию.")
+                Text("Распознавание на iPhone приблизительное и работает без интернета. Фото не сохраняется.")
+            }
+
+            Section {
+                aiContent
+            } header: {
+                Text("AI на домашнем ПК")
+            } footer: {
+                if HomeAIConfig.isConfigured() {
+                    Text("Оценка AI приблизительная: проверьте вес и цифры перед сохранением.")
+                }
             }
 
             Section("Нет нужного? Найти в базе") {
@@ -73,6 +94,81 @@ struct FoodPhotoView: View {
         }
     }
 
+    @ViewBuilder
+    private var aiContent: some View {
+        if !HomeAIConfig.isConfigured() {
+            Text("Не узнал или узнал не то? Подключите свой ПК с Ollama: «Ещё → Настройки → AI на домашнем ПК».")
+                .foregroundStyle(.secondary)
+        } else {
+            switch aiState {
+            case .idle:
+                Button("Спросить AI на ПК") {
+                    Task { await askAI() }
+                }
+                .accessibilityIdentifier("ask-home-ai")
+            case .loading:
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text("ПК думает… это может занять до минуты")
+                        .foregroundStyle(.secondary)
+                }
+            case .failed(let message):
+                Text(message)
+                    .foregroundStyle(.red)
+                Button("Повторить") {
+                    Task { await askAI() }
+                }
+            case .done(let guesses):
+                if guesses.isEmpty {
+                    Text("AI не нашёл еду на фото.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(guesses) { guess in
+                        if let food = HomeAIClient.matchingFood(for: guess, in: foods) {
+                            NavigationLink(value: food) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    FoodPhotoRow(food: food)
+                                    Text("найдено в базе")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        } else {
+                            NavigationLink {
+                                MealEntryFormView(
+                                    day: day,
+                                    mealType: mealType,
+                                    name: guess.name,
+                                    grams: guess.grams,
+                                    per100g: guess.per100g,
+                                    onSaved: onSaved
+                                )
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(guess.name)
+                                        .foregroundStyle(.primary)
+                                    Text("≈ \(Fmt.int(guess.per100g.kcal)) ккал на 100 г · оценка AI · ≈ \(Fmt.compact(guess.grams)) г")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func askAI() async {
+        aiState = .loading
+        do {
+            let client = try HomeAIClient.fromSettings()
+            aiState = .done(try await client.guesses(forImage: imageData))
+        } catch {
+            aiState = .failed((error as? HomeAIError)?.errorDescription ?? "Не удалось получить ответ от ПК.")
+        }
+    }
+
     private var searchResults: [Food] {
         let query = search.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return [] }
@@ -89,6 +185,9 @@ struct FoodPhotoView: View {
             failed = true
         }
         isRecognizing = false
+        if candidates.isEmpty, HomeAIConfig.isConfigured(), case .idle = aiState {
+            await askAI()
+        }
     }
 }
 
