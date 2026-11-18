@@ -12,6 +12,7 @@ struct MyMenuView: View {
     let onSaved: () -> Void
 
     @State private var showEditor = false
+    @State private var editingMeal: Meal?
     @State private var pendingDeletion: [Meal]?
     @State private var errorText: String?
 
@@ -34,6 +35,14 @@ struct MyMenuView: View {
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
+                        }
+                        .swipeActions(edge: .leading) {
+                            Button {
+                                editingMeal = meal
+                            } label: {
+                                Label("Изменить", systemImage: "pencil")
+                            }
+                            .tint(.blue)
                         }
                         .swipeActions(edge: .trailing) {
                             Button {
@@ -73,6 +82,11 @@ struct MyMenuView: View {
                 MealEditorView()
             }
         }
+        .sheet(item: $editingMeal) { meal in
+            NavigationStack {
+                MealEditorView(meal: meal)
+            }
+        }
         .alert("Не удалось сохранить", isPresented: Binding(
             get: { errorText != nil },
             set: { if !$0 { errorText = nil } }
@@ -104,6 +118,7 @@ struct MealPortionView: View {
 
     @State private var portions = 1.0
     @State private var mealType: MealType
+    @State private var showEditor = false
     @State private var errorText: String?
 
     init(meal: Meal, day: Date, mealType: MealType, onSaved: @escaping () -> Void) {
@@ -159,6 +174,18 @@ struct MealPortionView: View {
         }
         .navigationTitle(meal.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Изменить") {
+                    showEditor = true
+                }
+            }
+        }
+        .sheet(isPresented: $showEditor) {
+            NavigationStack {
+                MealEditorView(meal: meal)
+            }
+        }
         .alert("Не удалось сохранить", isPresented: Binding(
             get: { errorText != nil },
             set: { if !$0 { errorText = nil } }
@@ -181,20 +208,57 @@ struct MealPortionView: View {
     }
 }
 
-/// Создание нового блюда из продуктов.
+/// Создание нового блюда из продуктов или правка сохранённого.
 struct MealEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
 
     private struct DraftRow: Identifiable {
+        enum Source {
+            case food(Food)
+            case existing(MealIngredient)
+        }
+
         let id = UUID()
-        let food: Food
+        let source: Source
         var gramsText: String
+
+        var title: String {
+            switch source {
+            case .food(let food): return food.name
+            case .existing(let ingredient): return ingredient.foodName
+            }
+        }
+
+        func nutrition(forGrams grams: Double) -> NutritionValues {
+            switch source {
+            case .food(let food):
+                return food.nutrition(forGrams: grams)
+            case .existing(let ingredient):
+                guard ingredient.grams > 0 else { return NutritionValues.zero }
+                return ingredient.nutrition.scaled(by: grams / ingredient.grams)
+            }
+        }
     }
 
-    @State private var name = ""
-    @State private var rows: [DraftRow] = []
+    let meal: Meal?
+
+    @State private var name: String
+    @State private var rows: [DraftRow]
     @State private var errorText: String?
+
+    init(meal: Meal? = nil) {
+        self.meal = meal
+        _name = State(initialValue: meal?.name ?? "")
+        var initialRows: [DraftRow] = []
+        if let meal {
+            let sorted = meal.ingredients.sorted { $0.foodName < $1.foodName }
+            for ingredient in sorted {
+                initialRows.append(DraftRow(source: .existing(ingredient), gramsText: Fmt.compact(ingredient.grams)))
+            }
+        }
+        _rows = State(initialValue: initialRows)
+    }
 
     private var canSave: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !rows.isEmpty
@@ -204,7 +268,7 @@ struct MealEditorView: View {
         var sum = NutritionValues.zero
         for row in rows {
             if let grams = NumberParser.parse(row.gramsText) {
-                sum = sum + row.food.nutrition(forGrams: grams)
+                sum = sum + row.nutrition(forGrams: grams)
             }
         }
         return sum
@@ -223,7 +287,7 @@ struct MealEditorView: View {
             Section("Продукты") {
                 ForEach($rows) { $row in
                     HStack {
-                        Text(row.food.name)
+                        Text(row.title)
                         Spacer()
                         TextField("0", text: $row.gramsText)
                             .keyboardType(.decimalPad)
@@ -240,7 +304,7 @@ struct MealEditorView: View {
                 NavigationLink {
                     MealIngredientPicker { food in
                         let grams = food.lastGrams ?? food.gramsPerPiece ?? 100
-                        rows.append(DraftRow(food: food, gramsText: Fmt.compact(grams)))
+                        rows.append(DraftRow(source: .food(food), gramsText: Fmt.compact(grams)))
                     }
                 } label: {
                     Label("Добавить продукт", systemImage: "plus")
@@ -254,7 +318,7 @@ struct MealEditorView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .navigationTitle("Новое блюдо")
+        .navigationTitle(meal == nil ? "Новое блюдо" : "Изменить блюдо")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -276,11 +340,29 @@ struct MealEditorView: View {
     }
 
     private func save() {
-        let ingredients = rows.map { row in
-            MealDraftIngredient(food: row.food, grams: NumberParser.parse(row.gramsText) ?? 0)
-        }
         do {
-            try MealMenuService.createMeal(name: name, ingredients: ingredients, in: context)
+            if let meal {
+                var kept: [(ingredient: MealIngredient, grams: Double)] = []
+                var added: [MealDraftIngredient] = []
+                for row in rows {
+                    let grams = NumberParser.parse(row.gramsText) ?? 0
+                    switch row.source {
+                    case .existing(let ingredient):
+                        kept.append((ingredient: ingredient, grams: grams))
+                    case .food(let food):
+                        added.append(MealDraftIngredient(food: food, grams: grams))
+                    }
+                }
+                try MealMenuService.updateMeal(meal, name: name, kept: kept, added: added, in: context)
+            } else {
+                var ingredients: [MealDraftIngredient] = []
+                for row in rows {
+                    if case .food(let food) = row.source {
+                        ingredients.append(MealDraftIngredient(food: food, grams: NumberParser.parse(row.gramsText) ?? 0))
+                    }
+                }
+                try MealMenuService.createMeal(name: name, ingredients: ingredients, in: context)
+            }
             dismiss()
         } catch let error as MealMenuError {
             errorText = error.errorDescription
