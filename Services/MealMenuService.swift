@@ -98,6 +98,52 @@ enum MealMenuService {
         }
     }
 
+    /// Изменяет сохранённое блюдо: название, вес оставленных продуктов, новые продукты.
+    /// Продукты, которых нет в `kept`, убираются из блюда. У оставленных сохраняются прежние КБЖУ
+    /// (как в момент добавления), даже если продукт в базе потом изменили или удалили.
+    /// Записи дневника, уже добавленные из этого блюда, не меняются.
+    static func updateMeal(
+        _ meal: Meal,
+        name: String,
+        kept: [(ingredient: MealIngredient, grams: Double)],
+        added: [MealDraftIngredient],
+        in context: ModelContext
+    ) throws {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw MealMenuError.emptyName }
+        guard !kept.isEmpty || !added.isEmpty else { throw MealMenuError.noIngredients }
+        for item in kept where !(item.grams >= 1 && item.grams <= maxIngredientGrams) {
+            throw MealMenuError.invalidGrams(item.ingredient.foodName)
+        }
+        for draft in added where !(draft.grams >= 1 && draft.grams <= maxIngredientGrams) {
+            throw MealMenuError.invalidGrams(draft.food.name)
+        }
+
+        let currentID = meal.persistentModelID
+        let existing = try context.fetch(FetchDescriptor<Meal>())
+        if let same = existing.first(where: {
+            $0.persistentModelID != currentID && $0.name.compare(trimmed, options: .caseInsensitive) == .orderedSame
+        }) {
+            throw MealMenuError.duplicateName(same.name)
+        }
+
+        let keptIDs = Set(kept.map { $0.ingredient.persistentModelID })
+        try DataStore.commit(context, action: "update meal") {
+            meal.name = trimmed
+            for ingredient in liveIngredients(of: meal) where !keptIDs.contains(ingredient.persistentModelID) {
+                context.delete(ingredient)
+            }
+            for item in kept {
+                item.ingredient.grams = item.grams
+            }
+            for draft in added {
+                let ingredient = MealIngredient(food: draft.food, grams: draft.grams)
+                context.insert(ingredient)
+                ingredient.meal = meal
+            }
+        }
+    }
+
     /// Добавляет блюдо в дневник одной записью. Само блюдо не меняется.
     @discardableResult
     static func addToDiary(
