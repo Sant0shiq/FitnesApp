@@ -30,6 +30,12 @@ struct FoodPickerView: View {
                         }
                         .accessibilityIdentifier("food-photo")
                         NavigationLink {
+                            BarcodeScanView(day: day, mealType: mealType, onSaved: close)
+                        } label: {
+                            Label("Сканировать штрихкод", systemImage: "barcode.viewfinder")
+                        }
+                        .accessibilityIdentifier("food-barcode")
+                        NavigationLink {
                             MyMenuView(day: day, mealType: mealType, onSaved: close)
                         } label: {
                             Label("Моё меню", systemImage: "fork.knife")
@@ -76,6 +82,7 @@ struct FoodPickerView: View {
                     }
                 }
             }
+            .midnightList()
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Найти продукт")
             .navigationTitle("Добавить продукт")
             .navigationBarTitleDisplayMode(.inline)

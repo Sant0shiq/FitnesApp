@@ -30,6 +30,7 @@ struct WaterGoalView: View {
                     .disabled(goal == 3000)
                 }
             }
+            .midnightList()
             .navigationTitle("Цель по воде")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
