@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 18151 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 19216 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -58,6 +58,7 @@
 - NumberParser.swift (22)
 - NutritionGoalsService.swift (90) — NutritionGoals
 - NutritionHelpers.swift (33) — +NutritionValues, +Food, +Fmt
+- NutritionNormCalculator.swift (170) — BodySex, ActivityLevel, BodyGoal, BodyProfile, NutritionNorm
 - ProgressPhotoService.swift (105) — ProgressPhotoError
 - ProgressSummary.swift (103) — WorkoutPeriodStats, WeekVolume, NutritionPeriodStats
 - SetQuickEntry.swift (40) — +WorkoutService
@@ -89,6 +90,7 @@
 - MealMenuEditTests.swift (120)
 - MealMenuServiceTests.swift (168)
 - NutritionGoalsServiceTests.swift (93)
+- NutritionNormCalculatorTests.swift (75)
 - ProgressPhotoServiceTests.swift (137)
 - ProgressSummaryTests.swift (149)
 - SchemaV2MigrationTests.swift (109)
@@ -128,13 +130,16 @@
 - DatabaseErrorView.swift (42)
 
 ## Views/Dashboard/
-- DashboardView.swift (286)
+- DashboardView.swift (319)
+- DashboardView.swift (319)
+- DashboardView.swift (319)
 
 ## Views/More/
 - BackupsView.swift (264) — ExportToFilesPicker
 - HomeAISettingsView.swift (91)
 - MoreView.swift (79)
-- SettingsView.swift (131) — NutritionGoalsView
+- NormQuestionnaireView.swift (138)
+- SettingsView.swift (142) — NutritionGoalsView
 
 ## Views/Nutrition/
 - FoodEditorView.swift (106)
