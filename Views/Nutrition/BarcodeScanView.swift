@@ -64,6 +64,7 @@ struct BarcodeScanView: View {
                 }
             }
         }
+        .midnightList()
         .navigationTitle("Штрихкод")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $portionFood) { food in
