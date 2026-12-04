@@ -52,12 +52,16 @@ final class SchemaV2MigrationTests: XCTestCase {
         XCTAssertEqual(exercise.equipment, "")
         XCTAssertEqual(try context.fetch(FetchDescriptor<WorkoutSet>()).first?.rir, 2)
         XCTAssertEqual(try context.fetch(FetchDescriptor<ProgressPhoto>()).first?.imageData.count, 300_000)
-        XCTAssertEqual(try context.fetch(FetchDescriptor<UserSettings>()).first?.calorieGoal, 2300)
+        let settings = try XCTUnwrap(context.fetch(FetchDescriptor<UserSettings>()).first)
+        XCTAssertEqual(settings.calorieGoal, 2300)
+        XCTAssertEqual(settings.heightCm, 190)
+        XCTAssertEqual([settings.sexRaw, settings.activityLevelRaw, settings.goalRaw], ["", "", ""])
         XCTAssertTrue(try context.fetch(FetchDescriptor<WorkoutPlan>()).isEmpty)
 
         // Новые поля и модели записываются и читаются после повторного открытия.
         food.barcode = "4600000000001"
         exercise.equipment = "Тренажёр"
+        settings.goalRaw = "lose"
         let plan = WorkoutPlan(title: "Спина", focus: "Спина · бицепс")
         context.insert(plan)
         let planExercise = WorkoutPlanExercise(exerciseKey: "custom_1", position: 0, sets: 4, repMin: 8, repMax: 10)
@@ -69,6 +73,7 @@ final class SchemaV2MigrationTests: XCTestCase {
         let reopened = ModelContext(try AppDatabase.makeContainer(configuration: ModelConfiguration(url: url)))
         XCTAssertEqual(try reopened.fetch(FetchDescriptor<Food>()).first?.barcode, "4600000000001")
         XCTAssertEqual(try reopened.fetch(FetchDescriptor<Exercise>()).first?.equipment, "Тренажёр")
+        XCTAssertEqual(try reopened.fetch(FetchDescriptor<UserSettings>()).first?.goalRaw, "lose")
         let savedPlan = try XCTUnwrap(reopened.fetch(FetchDescriptor<WorkoutPlan>()).first)
         XCTAssertEqual(savedPlan.orderedExercises.map(\.exerciseKey), ["custom_1"])
         XCTAssertEqual(savedPlan.orderedExercises.first?.sets, 4)

@@ -9,6 +9,7 @@
 | `WorkoutPlanExercise` | нет | новая модель: упражнение программы по ключу, подходы, повторы, отдых |
 | `Food.barcode` | нет | `String?`, по умолчанию `nil` |
 | `Exercise.equipment` | нет | `String`, по умолчанию `""` |
+| `UserSettings.sexRaw`, `activityLevelRaw`, `goalRaw` | нет | `String`, по умолчанию `""` (анкета для нормы КБЖУ; добавлено с согласия владельца) |
 
 RPE отдельно не хранится: у подхода уже есть `rir` (RPE = 10 − RIR). Группа мышц уже есть (`Exercise.muscleGroup`).
 

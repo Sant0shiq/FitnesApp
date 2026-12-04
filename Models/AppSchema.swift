@@ -59,7 +59,8 @@ enum SchemaV1: VersionedSchema {
 /// Версия 2 — только добавления, ничего не удаляется и не переименовывается:
 /// - новые модели `WorkoutPlan` и `WorkoutPlanExercise` (свои программы тренировок);
 /// - `Food.barcode: String?` (штрихкод, по умолчанию nil);
-/// - `Exercise.equipment: String` (оборудование, по умолчанию "").
+/// - `Exercise.equipment: String` (оборудование, по умолчанию "");
+/// - `UserSettings.sexRaw`, `activityLevelRaw`, `goalRaw: String` (анкета для нормы КБЖУ, по умолчанию "").
 /// RPE отдельно не хранится: у подхода уже есть `rir`, RPE = 10 − RIR.
 enum SchemaV2: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
