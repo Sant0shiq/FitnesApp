@@ -53,6 +53,10 @@ struct RootTabView: View {
             ExerciseSeeder.seedIfNeeded(in: context)
             // Справочник добавок по умолчанию (только недостающие).
             SupplementSeeder.seedIfNeeded(in: context)
+            // Один раз: еженедельное напоминание взвеситься (вес убран с главного экрана).
+            if !ProcessInfo.processInfo.arguments.contains("-ui-testing") {
+                await WeightReminder.setUpOnceIfNeeded()
+            }
         }
         // Приложение вернулось на экран (например, утром) — проверяем, не сменился ли день.
         .onChange(of: scenePhase) { _, newPhase in

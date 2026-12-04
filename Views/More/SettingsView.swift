@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Query private var settings: [UserSettings]
     @AppStorage(HomeAIConfig.urlKey) private var homeAIURL = ""
     @AppStorage(HealthSync.enabledKey) private var healthEnabled = false
+    @AppStorage(WeightReminder.enabledKey) private var weightReminderEnabled = false
 
     var body: some View {
         let goals = NutritionGoalsService.current(from: settings.first)
@@ -34,6 +35,20 @@ struct SettingsView: View {
                     }
                 }
                 .accessibilityIdentifier("nutrition-goals")
+            }
+
+            Section("Напоминания") {
+                NavigationLink {
+                    WeightReminderView()
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Напоминание о весе")
+                        Text(weightReminderEnabled ? "Раз в неделю" : "Выключено")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityIdentifier("weight-reminder")
             }
 
             Section("Устройства") {

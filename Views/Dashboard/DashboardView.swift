@@ -1,80 +1,268 @@
 import SwiftUI
 import SwiftData
 
-/// Главный экран «Сегодня».
+/// Главный экран: переключатель «Вчера / Сегодня / Завтра», норма, плитки, добавки
+/// и хронология дня. Кнопка «+» — быстро добавить еду, воду или вес в выбранный день.
 struct DashboardView: View {
+    @Environment(\.modelContext) private var context
     @Query(sort: \WeightEntry.date, order: .reverse) private var weights: [WeightEntry]
-    @Query(sort: \WaistEntry.date, order: .reverse) private var waists: [WaistEntry]
-    @Query private var settings: [UserSettings]
 
-    // Данные «за сегодня». Фильтр по дате задаётся в init.
-    @Query private var mealsToday: [MealEntry]
-    @Query private var waterToday: [WaterEntry]
-    @Query private var activityToday: [DailyActivity]
-    @Query private var workoutsToday: [Workout]
-
-    @State private var showAddWeight = false
-
-    /// Начало текущего дня (для карточки «Добавки сегодня»).
+    /// Начало текущего дня. RootTabView передаёт новое значение после полуночи.
     private let today: Date
+    /// Выбранный день относительно сегодня: −1 вчера, 0 сегодня, 1 завтра.
+    @State private var dayOffset = 0
+    @State private var foodPicker: FoodPickerRequest?
+    @State private var showAddWeight = false
+    @State private var waterAdded = false
 
-    /// - today: начало текущего дня. RootTabView передаёт новое значение,
-    ///   когда наступает новый календарный день, и запросы «за сегодня» пересоздаются.
     init(today: Date = Calendar.current.startOfDay(for: .now)) {
-        let startOfToday = Calendar.current.startOfDay(for: today)
-        self.today = startOfToday
-        _mealsToday = Query(filter: #Predicate<MealEntry> { $0.date >= startOfToday })
-        _waterToday = Query(filter: #Predicate<WaterEntry> { $0.date >= startOfToday })
-        _activityToday = Query(filter: #Predicate<DailyActivity> { $0.day >= startOfToday })
-        _workoutsToday = Query(filter: #Predicate<Workout> { $0.date >= startOfToday })
+        self.today = Calendar.current.startOfDay(for: today)
     }
 
-    var body: some View {
-        let model = DashboardViewModel(
-            weights: weights,
-            waists: waists,
-            mealsToday: mealsToday,
-            waterToday: waterToday,
-            activityToday: activityToday,
-            workoutsToday: workoutsToday,
-            goals: Goals(settings: settings.first)
-        )
+    private var selectedDay: Date { DayRange.shift(today, byDays: dayOffset) }
 
+    var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header
-                    if settings.first?.goalRaw.isEmpty ?? true {
-                        normPrompt
-                    }
-                    nutritionCard(model)
-                    weightCard(model)
-                    tilesGrid(model)
-                    SupplementsTodayCard(today: today)
-                    progressCard(model)
+                    DashboardDayContent(day: selectedDay, isToday: dayOffset == 0)
+                        .id(selectedDay)
                 }
                 .padding(.horizontal, Theme.padding)
-                .padding(.bottom, 24)
+                .padding(.bottom, 96)
             }
             .background(MidnightBackground())
             .toolbar(.hidden, for: .navigationBar)
+            .overlay(alignment: .bottomTrailing) { addButton }
+            .sheet(item: $foodPicker) { request in
+                FoodPickerView(day: request.day, mealType: request.mealType)
+            }
             .sheet(isPresented: $showAddWeight) {
                 WeightEditorView(lastWeight: weights.first?.weight)
+            }
+            .sensoryFeedback(.success, trigger: waterAdded)
+        }
+    }
+
+    // MARK: - Заголовок и дни
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(DayRange.isToday(selectedDay) ? "Сегодня" : Fmt.longDay(selectedDay).capitalized)
+                .font(.system(size: 34, weight: .bold))
+                .padding(.top, 12)
+            HStack(spacing: 0) {
+                dayTab(offset: -1, title: "Вчера")
+                dayTab(offset: 0, title: "Сегодня")
+                dayTab(offset: 1, title: "Завтра")
             }
         }
     }
 
-    // MARK: - Заголовок
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(Fmt.longDay(.now).capitalized)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
-            Text("Сегодня")
-                .font(.system(size: 34, weight: .bold))
+    private func dayTab(offset: Int, title: String) -> some View {
+        let day = DayRange.shift(today, byDays: offset)
+        let selected = dayOffset == offset
+        return Button {
+            withAnimation(.snappy) { dayOffset = offset }
+        } label: {
+            VStack(spacing: 6) {
+                Text("\(title), \(day.formatted(.dateTime.day(.twoDigits).month(.twoDigits)))")
+                    .font(.subheadline.weight(selected ? .semibold : .regular))
+                    .foregroundStyle(selected ? Color.primary : Color.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Capsule()
+                    .fill(selected ? Theme.accent : Color.clear)
+                    .frame(height: 3)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
-        .padding(.top, 12)
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    // MARK: - Кнопка «+»
+
+    private var addButton: some View {
+        Menu {
+            ForEach(MealType.allCases) { type in
+                Button {
+                    foodPicker = FoodPickerRequest(day: selectedDay, mealType: type)
+                } label: {
+                    Label(type.title, systemImage: type.systemImage)
+                }
+            }
+            Divider()
+            Button {
+                if WaterService.add(250, to: selectedDay, in: context) { waterAdded.toggle() }
+            } label: {
+                Label("Вода +250 мл", systemImage: "drop.fill")
+            }
+            Button {
+                showAddWeight = true
+            } label: {
+                Label("Вес", systemImage: "scalemass.fill")
+            }
+        } label: {
+            Image(systemName: "plus")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(Theme.onAccent)
+                .frame(width: 60, height: 60)
+                .background(Theme.accent, in: Circle())
+                .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
+        }
+        .padding(.trailing, Theme.padding + 4)
+        .padding(.bottom, 16)
+        .accessibilityLabel("Добавить")
+        .accessibilityIdentifier("dashboard-add")
+    }
+}
+
+/// Какой день и приём пищи открыть в выборе продукта.
+private struct FoodPickerRequest: Identifiable {
+    let day: Date
+    let mealType: MealType
+    var id: String { "\(day.timeIntervalSince1970)-\(mealType.rawValue)" }
+}
+
+/// Содержимое выбранного дня. Запросы пересоздаются при смене дня (`.id(day)`).
+private struct DashboardDayContent: View {
+    @Query(sort: \WaistEntry.date, order: .reverse) private var waists: [WaistEntry]
+    @Query private var settings: [UserSettings]
+    @Query private var meals: [MealEntry]
+    @Query private var water: [WaterEntry]
+    @Query private var activity: [DailyActivity]
+    @Query private var workouts: [Workout]
+
+    private let day: Date
+    private let isToday: Bool
+
+    init(day: Date, isToday: Bool) {
+        let start = DayRange.start(of: day)
+        let end = DayRange.nextDayStart(after: day)
+        self.day = start
+        self.isToday = isToday
+        _meals = Query(filter: #Predicate<MealEntry> { $0.date >= start && $0.date < end }, sort: \MealEntry.date)
+        _water = Query(filter: #Predicate<WaterEntry> { $0.date >= start && $0.date < end })
+        _activity = Query(filter: #Predicate<DailyActivity> { $0.day >= start && $0.day < end })
+        _workouts = Query(filter: #Predicate<Workout> { $0.date >= start && $0.date < end }, sort: \Workout.date)
+    }
+
+    var body: some View {
+        let model = DashboardViewModel(
+            waists: waists,
+            mealsToday: meals,
+            waterToday: water,
+            activityToday: activity,
+            workoutsToday: workouts,
+            goals: Goals(settings: settings.first)
+        )
+
+        VStack(alignment: .leading, spacing: 16) {
+            if isToday && (settings.first?.goalRaw.isEmpty ?? true) {
+                normPrompt
+            }
+            nutritionCard(model)
+            tilesGrid(model)
+            SupplementsTodayCard(today: day)
+            timelineSection
+        }
+    }
+
+    // MARK: - Хронология
+
+    private var timelineSection: some View {
+        let items = DayTimeline.items(meals: meals, workouts: workouts, water: water)
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Хронология")
+                .font(.title3.weight(.bold))
+                .padding(.top, 4)
+            if items.isEmpty {
+                Text(isToday ? "Пока пусто. Нажми «+», чтобы добавить еду или воду." : "В этот день записей нет.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .card()
+            } else {
+                ForEach(items) { item in
+                    timelineRow(item)
+                }
+            }
+        }
+    }
+
+    private func timelineRow(_ item: TimelineItem) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(spacing: 4) {
+                Image(systemName: icon(item.kind))
+                    .font(.subheadline)
+                    .foregroundStyle(tint(item.kind))
+                    .frame(width: 28, height: 28)
+                Text(item.time.formatted(.dateTime.hour().minute()))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            .frame(width: 44)
+
+            Group {
+                if let workout = item.workout {
+                    NavigationLink {
+                        WorkoutDetailView(workout: workout)
+                    } label: {
+                        timelineCard(item, chevron: true)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    timelineCard(item, chevron: false)
+                }
+            }
+        }
+    }
+
+    private func timelineCard(_ item: TimelineItem, chevron: Bool) -> some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(item.title)
+                    .font(.headline)
+                Text(item.subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                if let n = item.nutrition {
+                    HStack(spacing: 14) {
+                        Label("\(Fmt.int(n.kcal)) ккал", systemImage: "flame.fill")
+                            .foregroundStyle(Theme.calories)
+                        Text("Б \(Fmt.int(n.protein)) · Ж \(Fmt.int(n.fat)) · У \(Fmt.int(n.carbs))")
+                            .foregroundStyle(.secondary)
+                    }
+                    .font(.caption.monospacedDigit())
+                }
+            }
+            Spacer(minLength: 0)
+            if chevron {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .card()
+    }
+
+    private func icon(_ kind: TimelineItem.Kind) -> String {
+        switch kind {
+        case .meal(let type): return type.systemImage
+        case .workout: return "dumbbell.fill"
+        case .water: return "drop.fill"
+        }
+    }
+
+    private func tint(_ kind: TimelineItem.Kind) -> Color {
+        switch kind {
+        case .meal: return Theme.calories
+        case .workout: return Theme.accent
+        case .water: return Theme.water
+        }
     }
 
     // MARK: - Анкета
@@ -105,64 +293,6 @@ struct DashboardView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("norm-prompt")
-    }
-
-    // MARK: - Вес
-
-    private func weightCard(_ model: DashboardViewModel) -> some View {
-        let weight = model.weight
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Label("Вес", systemImage: "scalemass.fill")
-                    .font(.headline)
-                    .foregroundStyle(Theme.accent)
-                Spacer()
-                PaceBadge(status: weight.status)
-            }
-
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(weight.latest.map { Fmt.number($0.weight) } ?? "—")
-                    .font(.system(size: 52, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                Text("кг")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-            }
-
-            if let latest = weight.latest, !weight.latestIsToday {
-                Text("Последнее взвешивание: \(Fmt.dateTime(latest.date))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            HStack {
-                metric("Среднее 7 дн", Fmt.kg(weight.average7))
-                metric("За неделю", Fmt.signedKg(weight.change7))
-            }
-
-            HStack(spacing: 10) {
-                Button {
-                    showAddWeight = true
-                } label: {
-                    Label("Записать вес", systemImage: "plus")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.formaPrimary)
-
-                NavigationLink {
-                    WeightView()
-                } label: {
-                    Image(systemName: "chart.xyaxis.line")
-                        .font(.headline)
-                        .frame(width: 24)
-                }
-                .buttonStyle(.formaGlass)
-                .accessibilityLabel("Подробнее о весе")
-            }
-        }
-        .card()
     }
 
     // MARK: - Плитки
@@ -252,42 +382,6 @@ struct DashboardView: View {
             }
         }
         .card()
-    }
-
-    // MARK: - Прогресс за 30 дней
-
-    private func progressCard(_ model: DashboardViewModel) -> some View {
-        NavigationLink {
-            WeightView()
-        } label: {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text("Прогресс за 30 дней")
-                        .font(.headline)
-                    Spacer()
-                    Text(Fmt.signedKg(model.weight.change30))
-                        .font(.subheadline.monospacedDigit().weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                }
-                WeightChartView(
-                    daily: model.weight.periodDaily,
-                    trend: model.weight.periodTrend,
-                    height: 150,
-                    compact: true
-                )
-                HStack(spacing: 16) {
-                    legendDot(color: .gray, text: "вес за день")
-                    legendDot(color: Theme.accent, text: "среднее за 7 дней")
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            }
-            .card()
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: - Мелкие элементы
