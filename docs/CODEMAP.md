@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 25260 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 25748 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -71,6 +71,8 @@
 - PantryConsumption.swift (53)
 - ProgressInsights.swift (126) — ProgressInsight, ProgressInsightInput
 - ProgressPhotoService.swift (105) — ProgressPhotoError
+- ProgressReport.swift (181) — ReportWorkoutRow, ReportDayRow, ProgressReportInput, ProgressReportContent
+- ProgressReportRenderer.swift (132)
 - ProgressStreak.swift (89)
 - ProgressSummary.swift (103) — WorkoutPeriodStats, WeekVolume, NutritionPeriodStats
 - RecipeCatalog.swift (227) — Recipe, RecipeCalorieRange
@@ -118,6 +120,7 @@
 - OpenFoodFactsTests.swift (104)
 - PantryConsumptionTests.swift (83)
 - ProgressPhotoServiceTests.swift (137)
+- ProgressReportTests.swift (99)
 - ProgressStreakTests.swift (118)
 - ProgressSummaryTests.swift (149)
 - RecipeCatalogTests.swift (62)
@@ -164,6 +167,7 @@
 ## Views/Common/
 - ComingSoonView.swift (25)
 - DatabaseErrorView.swift (42)
+- ShareSheet.swift (20) — SharedFile
 
 ## Views/Dashboard/
 - DashboardBlocks.swift (203) — KcalGauge, NutritionOverview, ActivityWeekCard
@@ -196,7 +200,7 @@
 
 ## Views/Progress/
 - BodyFatView.swift (116)
-- ProgressOverviewView.swift (244)
+- ProgressOverviewView.swift (300)
 - StreakSection.swift (89)
 - WeekSummarySection.swift (112)
 
