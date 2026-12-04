@@ -154,6 +154,12 @@ struct ProgressOverviewView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            NavigationLink {
+                BodyFatView()
+            } label: {
+                Label("Процент жира по замерам", systemImage: "percent")
+            }
+            .accessibilityIdentifier("body-fat-link")
         }
     }
 
