@@ -89,6 +89,7 @@ struct SupplementsView: View {
                 Text("Это журнал приёма. Дозы — твои собственные настройки, приложение ничего не назначает.")
             }
         }
+        .midnightList()
         .navigationTitle("Добавки")
         .sheet(item: $intakeSheet) { request in
             NavigationStack {

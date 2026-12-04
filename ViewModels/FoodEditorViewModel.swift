@@ -13,16 +13,32 @@ final class FoodEditorViewModel {
     /// Вес одной штуки, г (необязательно).
     var pieceText: String
 
+    /// Штрихкод упаковки (если продукт добавляется сканером).
+    let barcode: String?
+
     let editingFood: Food?
 
     init(food: Food?) {
         editingFood = food
+        barcode = food?.barcode
         name = food?.name ?? ""
         kcalText = food.map { Fmt.compact($0.kcalPer100g) } ?? ""
         proteinText = food.map { Fmt.compact($0.proteinPer100g) } ?? ""
         fatText = food.map { Fmt.compact($0.fatPer100g) } ?? ""
         carbsText = food.map { Fmt.compact($0.carbsPer100g) } ?? ""
         pieceText = food?.gramsPerPiece.map { Fmt.compact($0) } ?? ""
+    }
+
+    /// Новый продукт по штрихкоду: значения из Open Food Facts (если нашлись) для проверки перед сохранением.
+    init(barcode: String, product: BarcodeProduct?) {
+        editingFood = nil
+        self.barcode = barcode
+        name = product?.displayName ?? ""
+        kcalText = product.map { Fmt.compact($0.nutrition.kcal.rounded()) } ?? ""
+        proteinText = product.map { Fmt.compact($0.nutrition.protein) } ?? ""
+        fatText = product.map { Fmt.compact($0.nutrition.fat) } ?? ""
+        carbsText = product.map { Fmt.compact($0.nutrition.carbs) } ?? ""
+        pieceText = ""
     }
 
     var isEditing: Bool { editingFood != nil }
@@ -74,6 +90,9 @@ final class FoodEditorViewModel {
         return "По БЖУ получается ≈ \(Fmt.int(calculated)) ккал. Проверь, нет ли опечатки."
     }
 
+    /// Сохранённый новый продукт (для перехода к вводу граммов после сканирования).
+    private(set) var savedFood: Food?
+
     @discardableResult
     func save(in context: ModelContext) -> Bool {
         guard canSave, let values, let piece else { return false }
@@ -86,7 +105,7 @@ final class FoodEditorViewModel {
                 food.carbsPer100g = values.carbs
                 food.gramsPerPiece = piece
             } else {
-                context.insert(Food(
+                let food = Food(
                     name: trimmedName,
                     category: "Мои продукты",
                     kcalPer100g: values.kcal,
@@ -95,7 +114,10 @@ final class FoodEditorViewModel {
                     carbsPer100g: values.carbs,
                     gramsPerPiece: piece,
                     isCustom: true
-                ))
+                )
+                food.barcode = barcode
+                context.insert(food)
+                savedFood = food
             }
         }
     }

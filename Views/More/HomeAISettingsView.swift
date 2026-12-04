@@ -66,6 +66,7 @@ struct HomeAISettingsView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .midnightList()
         .navigationTitle("AI на домашнем ПК")
         .navigationBarTitleDisplayMode(.inline)
     }

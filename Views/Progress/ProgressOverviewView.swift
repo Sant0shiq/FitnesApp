@@ -36,6 +36,7 @@ struct ProgressOverviewView: View {
             workoutSection(start: start, days: days)
             nutritionSection(start: start, goals: goals)
         }
+        .midnightList()
         .navigationTitle("Прогресс")
     }
 

@@ -81,6 +81,7 @@ struct BackupsView: View {
                 }
             }
         }
+        .midnightList()
         .navigationTitle("Резервные копии")
         .onAppear { model.load() }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.data]) { result in

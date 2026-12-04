@@ -39,6 +39,7 @@ struct ExerciseHistoryView: View {
                 }
             }
         }
+        .midnightList()
         .navigationTitle(exerciseName)
         .navigationBarTitleDisplayMode(.inline)
         .task { load() }
