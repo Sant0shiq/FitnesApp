@@ -12,6 +12,17 @@ struct SettingsView: View {
         List {
             Section("Цели") {
                 NavigationLink {
+                    NormQuestionnaireView()
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Анкета и норма")
+                        Text(BodyGoal(rawValue: settings.first?.goalRaw ?? "")?.title ?? "Цель, рост, вес, активность → норма КБЖУ")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityIdentifier("norm-questionnaire")
+                NavigationLink {
                     NutritionGoalsView(current: goals)
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {

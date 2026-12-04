@@ -44,6 +44,9 @@ struct DashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header
+                    if settings.first?.goalRaw.isEmpty ?? true {
+                        normPrompt
+                    }
                     weightCard(model)
                     tilesGrid(model)
                     nutritionCard(model)
@@ -73,6 +76,36 @@ struct DashboardView: View {
                 .tracking(0.5)
         }
         .padding(.top, 12)
+    }
+
+    // MARK: - Анкета
+
+    /// Пока анкета не заполнена — приглашение рассчитать норму.
+    private var normPrompt: some View {
+        NavigationLink {
+            NormQuestionnaireView()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "target")
+                    .font(.title2)
+                    .foregroundStyle(Theme.accent)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Рассчитай свою норму")
+                        .font(.headline)
+                    Text("Цель, рост, вес и активность — и приложение посчитает калории и БЖУ")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .card()
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("norm-prompt")
     }
 
     // MARK: - Вес

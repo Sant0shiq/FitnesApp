@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 17476 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 17902 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (26)
@@ -17,7 +17,7 @@
 - Theme.swift (37) — CardModifier, +View
 
 ## Models/
-- AppSchema.swift (79) — SchemaV1, SchemaV2, AppMigrationPlan
+- AppSchema.swift (80) — SchemaV1, SchemaV2, AppMigrationPlan
 - DailyActivity.swift (20)
 - Exercise.swift (32)
 - Food.swift (61)
@@ -26,13 +26,15 @@
 - MealEntry.swift (78) — MealType
 - NutritionValues.swift (21)
 - ProgressPhoto.swift (42) — PhotoAngle
+- SchemaV1Models.swift (205) — +SchemaV1
 - Supplement.swift (85) — SupplementIntake
-- UserSettings.swift (26)
+- UserSettings.swift (34)
 - WaistEntry.swift (25)
 - WaterEntry.swift (30)
 - WeightEntry.swift (21)
 - Workout.swift (43)
 - WorkoutExercise.swift (59)
+- WorkoutPlan.swift (59) — WorkoutPlanExercise
 - WorkoutSet.swift (22)
 
 ## Services/
@@ -87,6 +89,7 @@
 - NutritionGoalsServiceTests.swift (93)
 - ProgressPhotoServiceTests.swift (137)
 - ProgressSummaryTests.swift (149)
+- SchemaV2MigrationTests.swift (109)
 - SetQuickEntryTests.swift (99)
 - StoreBackupTests.swift (317)
 - StoreRestoreTests.swift (431) — ForeignRecord
@@ -123,13 +126,13 @@
 - DatabaseErrorView.swift (42)
 
 ## Views/Dashboard/
-- DashboardView.swift (285)
+- DashboardView.swift (318)
 
 ## Views/More/
 - BackupsView.swift (263) — ExportToFilesPicker
 - HomeAISettingsView.swift (90)
 - MoreView.swift (78)
-- SettingsView.swift (129) — NutritionGoalsView
+- SettingsView.swift (140) — NutritionGoalsView
 
 ## Views/Nutrition/
 - FoodEditorView.swift (105)
