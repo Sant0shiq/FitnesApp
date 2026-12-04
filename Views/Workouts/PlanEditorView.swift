@@ -82,6 +82,7 @@ struct PlanEditorView: View {
                 Text("Прошлые тренировки по этой программе останутся в истории.")
             }
         }
+        .midnightList()
         .navigationTitle(plan.title.isEmpty ? "Программа" : plan.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
