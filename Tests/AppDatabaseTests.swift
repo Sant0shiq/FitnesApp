@@ -73,14 +73,18 @@ final class AppDatabaseTests: XCTestCase {
         XCTAssertTrue(AppDatabase.defaultConfiguration(inMemory: true).isStoredInMemoryOnly)
     }
 
-    func testMigrationPlanGoesFromV1ToV2() {
-        XCTAssertEqual(AppMigrationPlan.schemas.map { $0.versionIdentifier }, [Schema.Version(1, 0, 0), Schema.Version(2, 0, 0)])
-        XCTAssertEqual(AppMigrationPlan.stages.count, 1)
-        XCTAssertEqual(SchemaV2.models.map { ObjectIdentifier($0) }, AppSchema.models.map { ObjectIdentifier($0) })
-        // V2 только добавляет: все сущности V1 остаются с теми же именами.
+    func testMigrationPlanGoesFromV1ToV3() {
+        XCTAssertEqual(AppMigrationPlan.schemas.map { $0.versionIdentifier },
+                       [Schema.Version(1, 0, 0), Schema.Version(2, 0, 0), Schema.Version(3, 0, 0)])
+        XCTAssertEqual(AppMigrationPlan.stages.count, 2)
+        XCTAssertEqual(SchemaV3.models.map { ObjectIdentifier($0) }, AppSchema.models.map { ObjectIdentifier($0) })
+        // Каждая версия только добавляет: все прежние сущности остаются с теми же именами.
         let v1 = Set(Schema(versionedSchema: SchemaV1.self).entities.map(\.name))
         let v2 = Set(Schema(versionedSchema: SchemaV2.self).entities.map(\.name))
+        let v3 = Set(Schema(versionedSchema: SchemaV3.self).entities.map(\.name))
         XCTAssertTrue(v1.isSubset(of: v2))
         XCTAssertEqual(v2.subtracting(v1), ["WorkoutPlan", "WorkoutPlanExercise"])
+        XCTAssertTrue(v2.isSubset(of: v3))
+        XCTAssertEqual(v3.subtracting(v2), ["PantryItem", "ShoppingItem"])
     }
 }

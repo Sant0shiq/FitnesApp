@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 22563 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 23303 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -18,7 +18,7 @@
 - Theme.swift (171) — MidnightBackground, GlassBackground, CardModifier, FormaPrimaryButtonStyle, FormaGlassButtonStyle, +ButtonStyle, +View
 
 ## Models/
-- AppSchema.swift (80) — SchemaV1, SchemaV2, AppMigrationPlan
+- AppSchema.swift (112) — SchemaV1, SchemaV2, SchemaV3, AppMigrationPlan
 - DailyActivity.swift (20)
 - Exercise.swift (32)
 - Food.swift (61)
@@ -26,6 +26,7 @@
 - Meal.swift (61) — MealIngredient
 - MealEntry.swift (78) — MealType
 - NutritionValues.swift (21)
+- Pantry.swift (36) — PantryItem, ShoppingItem
 - ProgressPhoto.swift (42) — PhotoAngle
 - SchemaV1Models.swift (205) — +SchemaV1
 - Supplement.swift (85) — SupplementIntake
@@ -70,6 +71,7 @@
 - RecipeCatalog.swift (227) — Recipe, RecipeCalorieRange
 - SetQuickEntry.swift (40) — +WorkoutService
 - SettingsService.swift (29)
+- ShoppingPlanner.swift (142) — MenuSelection, ShoppingNeed, ShoppingError
 - StoreBackup.swift (441)
 - StoreValidator.swift (167)
 - SupplementSeeder.swift (138) — +Supplement
@@ -86,7 +88,7 @@
 - WorkoutService.swift (166)
 
 ## Tests/
-- AppDatabaseTests.swift (87)
+- AppDatabaseTests.swift (91)
 - BackupArchiveTests.swift (349)
 - BackupImportTests.swift (267)
 - DataStoreTests.swift (70)
@@ -109,7 +111,9 @@
 - ProgressSummaryTests.swift (149)
 - RecipeCatalogTests.swift (62)
 - SchemaV2MigrationTests.swift (109)
+- SchemaV3MigrationTests.swift (69)
 - SetQuickEntryTests.swift (99)
+- ShoppingPlannerTests.swift (102)
 - StoreBackupTests.swift (317)
 - StoreRestoreTests.swift (431) — ForeignRecord
 - TestStores.swift (42)
@@ -177,6 +181,9 @@
 - ProgressOverviewView.swift (238)
 - StreakSection.swift (89)
 - WeekSummarySection.swift (112)
+
+## Views/Shopping/
+- ShoppingView.swift (355) — AmountEditorRequest, AmountEditorView, WeekMenuPlanView
 
 ## Views/Supplements/
 - IntakeEditorView.swift (76)

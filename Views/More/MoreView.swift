@@ -20,7 +20,7 @@ struct MoreView: View {
 
                 Section {
                     NavigationLink {
-                        ComingSoonView(title: "Покупки", systemImage: "cart.fill", stage: "после раздела «Питание»")
+                        ShoppingView()
                     } label: {
                         row("Покупки", "cart.fill", .orange)
                     }
