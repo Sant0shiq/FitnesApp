@@ -109,6 +109,7 @@ struct WeightView: View {
                 Text("Нажми на запись, чтобы изменить. Смахни влево, чтобы удалить.")
             }
         }
+        .midnightList()
     }
 
     private func summary(_ model: WeightViewModel) -> some View {

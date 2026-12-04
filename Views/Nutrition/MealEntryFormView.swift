@@ -99,6 +99,7 @@ struct MealEntryFormView: View {
                 }
             }
         }
+        .midnightList()
         .navigationTitle(viewModel.isEditing ? "Изменить запись" : "Ввести вручную")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

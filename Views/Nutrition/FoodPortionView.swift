@@ -100,6 +100,7 @@ struct FoodPortionView: View {
                 .listRowInsets(EdgeInsets())
             }
         }
+        .midnightList()
         .navigationTitle("Сколько грамм?")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

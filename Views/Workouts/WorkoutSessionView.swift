@@ -115,6 +115,7 @@ struct WorkoutSessionView: View {
                 }
             }
         }
+        .midnightList()
         .listStyle(.insetGrouped)
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle(workout.title)

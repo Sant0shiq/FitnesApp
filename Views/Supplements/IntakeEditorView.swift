@@ -47,6 +47,7 @@ struct IntakeEditorView: View {
                 }
             }
         }
+        .midnightList()
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

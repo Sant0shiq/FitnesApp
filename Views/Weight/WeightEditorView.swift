@@ -66,6 +66,7 @@ struct WeightEditorView: View {
                     }
                 }
             }
+            .midnightList()
             .navigationTitle(viewModel.isEditing ? "Изменить вес" : "Новый вес")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

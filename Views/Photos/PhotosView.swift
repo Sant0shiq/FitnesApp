@@ -57,6 +57,7 @@ struct PhotosView: View {
             }
             .padding(16)
         }
+        .background(MidnightBackground())
         .navigationTitle("Фото")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -109,7 +110,7 @@ struct PhotosView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+        .glassCard(cornerRadius: 16)
     }
 
     private func comparisonSide(_ photo: ProgressPhoto) -> some View {
@@ -231,6 +232,7 @@ struct NewPhotoView: View {
                     DatePicker("Дата", selection: $date, in: ...Date.now, displayedComponents: .date)
                 }
             }
+            .midnightList()
             .navigationTitle("Новое фото")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
