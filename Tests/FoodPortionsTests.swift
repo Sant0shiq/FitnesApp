@@ -38,7 +38,9 @@ final class FoodPortionsTests: XCTestCase {
         let meals = FoodSeeder.items.filter { $0.category == FoodPortions.readyMealCategory }
         XCTAssertFalse(meals.isEmpty)
         for meal in meals {
-            XCTAssertNotNil(FoodPortions.presets[meal.name], "Нет порции для «\(meal.name)»")
+            // Своя порция: из справочника, из базы продуктов или вес штуки (беляш, самса).
+            let own = FoodPortions.presets[meal.name] ?? FoodPortions.catalogPresets[meal.name]
+            XCTAssertTrue(own != nil || (meal.gramsPerPiece ?? 0) > 0, "Нет порции для «\(meal.name)»")
         }
         for name in FoodPortions.presets.keys {
             XCTAssertTrue(meals.contains { $0.name == name }, "Порция для неизвестного блюда «\(name)»")
@@ -82,7 +84,7 @@ final class FoodPortionsTests: XCTestCase {
         let viewModel = model(plov)
 
         XCTAssertEqual(viewModel.grams, 300)
-        XCTAssertEqual(viewModel.quickAmounts.map(\.grams), [150, 300, 450, 600])
+        XCTAssertEqual(viewModel.quickAmounts.map(\.grams), [150, 300, 450, 600, 100])
         XCTAssertEqual(viewModel.quickAmounts.first?.title, "½ порции")
         XCTAssertEqual(viewModel.nutrition.kcal, 540, accuracy: 0.001)
         XCTAssertNotNil(viewModel.approximationNote)
@@ -94,7 +96,7 @@ final class FoodPortionsTests: XCTestCase {
         let viewModel = model(try seeded("Манты с мясом (примерно)", in: context))
 
         XCTAssertEqual(viewModel.grams, 225)
-        XCTAssertEqual(viewModel.quickAmounts.map(\.grams), [45, 90, 135, 180, 225, 270])
+        XCTAssertEqual(viewModel.quickAmounts.map(\.grams), [45, 90, 135, 180, 225, 270, 100])
         XCTAssertEqual(viewModel.quickAmounts.map(\.title).first, "1 шт")
     }
 
@@ -121,7 +123,7 @@ final class FoodPortionsTests: XCTestCase {
         let viewModel = model(try seeded("Яйцо куриное", in: context))
 
         XCTAssertEqual(viewModel.grams, 55)
-        XCTAssertEqual(viewModel.quickAmounts.map(\.grams), [55, 110, 165, 220])
+        XCTAssertEqual(viewModel.quickAmounts.map(\.grams), [55, 110, 165, 220, 100])
     }
 
     func testSavingPortionCreatesOneEntryAndRemembersGrams() throws {
@@ -135,5 +137,50 @@ final class FoodPortionsTests: XCTestCase {
         XCTAssertEqual(entries.count, 1)
         XCTAssertEqual(entries.first?.grams, 300)
         XCTAssertEqual(plov.lastGrams, 300)
+    }
+
+    // MARK: - База декабря 2026
+
+    func testCatalogNamesAreUnique() {
+        let names = FoodSeeder.items.map(\.name)
+        XCTAssertEqual(names.count, Set(names).count, "Повторяющиеся названия в базе")
+        XCTAssertGreaterThan(names.count, 350)
+    }
+
+    func testCatalogValuesAreSane() {
+        for item in FoodSeeder.items {
+            XCTAssertTrue((0...950).contains(item.kcal), "\(item.name): ккал")
+            for value in [item.protein, item.fat, item.carbs] {
+                XCTAssertTrue((0...100).contains(value), "\(item.name): БЖУ")
+            }
+            if let portion = item.portion {
+                XCTAssertGreaterThan(portion.grams, 0, item.name)
+                XCTAssertNil(item.gramsPerPiece, "\(item.name): и штука, и порция")
+            }
+        }
+    }
+
+    func testInstantCoffeeIsServedByTheCup() throws {
+        let context = try makeContext()
+        let coffee = try seeded("Кофе растворимый с сахаром (1 ч. л.)", in: context)
+        let viewModel = model(coffee)
+        XCTAssertEqual(viewModel.gramsText, "200")
+        XCTAssertEqual(viewModel.quickAmounts.map(\.title), ["1 чашка", "2 чашки", "3 чашки", "100 г"])
+        XCTAssertNil(viewModel.approximationNote)
+    }
+
+    func testSoupIsServedByTheBowl() {
+        let preset = FoodPortions.preset(name: "Кукси (примерно)", category: FoodPortions.readyMealCategory, gramsPerPiece: nil)
+        XCTAssertEqual(preset, PortionPreset(unit: .bowl, grams: 400))
+        XCTAssertEqual(preset?.title(count: 0.5), "½ косы")
+        XCTAssertEqual(preset?.title(count: 1), "1 коса")
+        XCTAssertEqual(preset?.unitDescription, "1 коса ≈ 400 г")
+    }
+
+    func testEarlierDrinksGetPortions() {
+        XCTAssertEqual(
+            FoodPortions.preset(name: "Чай с сахаром (примерно)", category: "Напитки", gramsPerPiece: nil),
+            PortionPreset(unit: .piala, grams: 150)
+        )
     }
 }

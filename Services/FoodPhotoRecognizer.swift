@@ -16,7 +16,7 @@ enum FoodPhotoRecognizer {
     /// Метки с уверенностью ниже этой не учитываются.
     static let minimumConfidence = 0.05
     /// Сколько вариантов показывать.
-    static let maxCandidates = 8
+    static let maxCandidates = 10
 
     /// Английская метка Vision → слова для поиска в названиях продуктов базы.
     /// Ключ сравнивается с меткой целиком или с её отдельными словами («french_fries» → «fries»).

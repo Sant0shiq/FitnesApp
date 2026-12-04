@@ -36,6 +36,12 @@ struct FoodPickerView: View {
                         }
                         .accessibilityIdentifier("food-barcode")
                         NavigationLink {
+                            RecipesView(day: day, mealType: mealType, onSaved: close)
+                        } label: {
+                            Label("Рецепты", systemImage: "book.closed")
+                        }
+                        .accessibilityIdentifier("food-recipes")
+                        NavigationLink {
                             MyMenuView(day: day, mealType: mealType, onSaved: close)
                         } label: {
                             Label("Моё меню", systemImage: "fork.knife")

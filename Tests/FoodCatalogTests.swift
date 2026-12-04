@@ -36,7 +36,8 @@ final class FoodCatalogTests: XCTestCase {
                 XCTAssertTrue((1...1000).contains(piece), item.name)
             }
             let fromMacros = item.protein * 4 + item.fat * 9 + item.carbs * 4
-            if item.kcal >= 50 {
+            // Калории вина почти целиком из алкоголя (7 ккал/г), БЖУ их не объясняют.
+            if item.kcal >= 50, !item.name.hasPrefix("Вино") {
                 XCTAssertEqual(fromMacros / item.kcal, 1, accuracy: 0.3, "\(item.name): \(fromMacros) против \(item.kcal)")
             }
         }

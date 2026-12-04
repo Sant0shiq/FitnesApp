@@ -14,10 +14,12 @@ enum FoodSeeder {
         let fat: Double
         let carbs: Double
         var gramsPerPiece: Double? = nil
+        /// Обычная порция (коса, чашка, стакан…), если продукт едят не на вес.
+        var portion: PortionPreset? = nil
     }
 
     /// Вся встроенная база: исходный список и дополнения из `FoodCatalogExtra.swift`.
-    static var items: [Item] { baseItems + extraItems }
+    static var items: [Item] { baseItems + extraItems + items2026 }
 
     static var baseItems: [Item] {
         [

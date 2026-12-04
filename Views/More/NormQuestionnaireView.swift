@@ -111,6 +111,7 @@ struct NormQuestionnaireView: View {
                 }
             }
         }
+        .midnightList()
         .navigationTitle("Анкета и норма")
         .onAppear(perform: loadOnce)
     }
