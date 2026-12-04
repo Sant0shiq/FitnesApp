@@ -381,8 +381,6 @@ extension FoodSeeder {
             Item(name: "Мороженое эскимо", category: category, kcal: 300, protein: 3.5, fat: 20, carbs: 26, gramsPerPiece: 70),
             Item(name: "Сгущёнка", category: category, kcal: 320, protein: 7.2, fat: 8.5, carbs: 56, portion: PortionPreset(unit: .spoon, grams: 20)),
             Item(name: "Нутелла", category: category, kcal: 540, protein: 6.3, fat: 31, carbs: 57, portion: PortionPreset(unit: .spoon, grams: 20)),
-            Item(name: "Сахар (1 ч. л.)", category: category, kcal: 399, protein: 0, fat: 0, carbs: 99.8, gramsPerPiece: 5),
-            Item(name: "Мёд (1 ч. л.)", category: category, kcal: 329, protein: 0.8, fat: 0, carbs: 80.3, gramsPerPiece: 8)
         ]
     }
 

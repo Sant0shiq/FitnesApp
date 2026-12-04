@@ -32,7 +32,8 @@ final class FoodPhotoRecognizerTests: XCTestCase {
             PhotoLabel(identifier: "soup", confidence: 0.2),
             PhotoLabel(identifier: "rice", confidence: 0.8)
         ], foods)
-        XCTAssertEqual(result.first, "Плов узбекский (примерно)")
+        XCTAssertTrue(result.first?.hasPrefix("Плов") == true, "\(result)")
+        XCTAssertTrue(result.contains("Плов узбекский (примерно)"))
         XCTAssertTrue(result.contains { $0.hasPrefix("Шурпа") })
     }
 

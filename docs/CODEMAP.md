@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 20379 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 20788 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -47,6 +47,7 @@
 - DayRange.swift (47)
 - ExerciseHistory.swift (111) — ExerciseSession, ExerciseHistorySummary
 - ExerciseSeeder.swift (34)
+- FoodCatalog2026.swift (405) — +FoodSeeder
 - FoodCatalogExtra.swift (168) — +FoodSeeder
 - FoodPhotoRecognizer.swift (152) — PhotoLabel, +CGImagePropertyOrientation
 - FoodPortions.swift (173) — PortionPreset
@@ -85,9 +86,9 @@
 - DataStoreTests.swift (70)
 - DayRingMathTests.swift (32)
 - ExerciseHistoryTests.swift (165)
-- FoodCatalogTests.swift (72)
-- FoodPhotoRecognizerTests.swift (82)
-- FoodPortionsTests.swift (185)
+- FoodCatalogTests.swift (73)
+- FoodPhotoRecognizerTests.swift (83)
+- FoodPortionsTests.swift (187)
 - HealthSyncTests.swift (135)
 - HomeAIServiceTests.swift (228) — StubURLProtocol
 - MealCopyServiceTests.swift (116)

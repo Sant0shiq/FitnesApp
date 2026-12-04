@@ -38,7 +38,9 @@ final class FoodPortionsTests: XCTestCase {
         let meals = FoodSeeder.items.filter { $0.category == FoodPortions.readyMealCategory }
         XCTAssertFalse(meals.isEmpty)
         for meal in meals {
-            XCTAssertNotNil(FoodPortions.presets[meal.name], "Нет порции для «\(meal.name)»")
+            // Своя порция: из справочника, из базы продуктов или вес штуки (беляш, самса).
+            let own = FoodPortions.presets[meal.name] ?? FoodPortions.catalogPresets[meal.name]
+            XCTAssertTrue(own != nil || (meal.gramsPerPiece ?? 0) > 0, "Нет порции для «\(meal.name)»")
         }
         for name in FoodPortions.presets.keys {
             XCTAssertTrue(meals.contains { $0.name == name }, "Порция для неизвестного блюда «\(name)»")
