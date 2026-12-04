@@ -30,6 +30,8 @@ targets:
         INFOPLIST_KEY_NSHealthShareUsageDescription: "Forma читает шаги, активные калории, сон и пульс покоя, чтобы показывать их в дневнике. В Здоровье ничего не записывается."
         CODE_SIGN_ENTITLEMENTS: App/FitnessApp.entitlements
         INFOPLIST_KEY_NSCameraUsageDescription: "Камера нужна, чтобы сканировать штрихкоды продуктов."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Микрофон нужен, чтобы записывать еду голосом."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Распознавание речи превращает сказанное в список продуктов. На поддерживаемых iPhone оно работает без интернета."
         SWIFT_EMIT_LOC_STRINGS: YES
   FitnessAppTests:
     type: bundle.unit-test

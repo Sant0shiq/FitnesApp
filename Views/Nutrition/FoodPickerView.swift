@@ -30,6 +30,12 @@ struct FoodPickerView: View {
                         }
                         .accessibilityIdentifier("food-photo")
                         NavigationLink {
+                            VoiceFoodView(day: day, mealType: mealType, onSaved: close)
+                        } label: {
+                            Label("Голосом", systemImage: "mic.fill")
+                        }
+                        .accessibilityIdentifier("food-voice")
+                        NavigationLink {
                             BarcodeScanView(day: day, mealType: mealType, onSaved: close)
                         } label: {
                             Label("Сканировать штрихкод", systemImage: "barcode.viewfinder")
