@@ -101,6 +101,7 @@ final class FoodPortionViewModel {
             context.insert(entry)
             food.lastUsedAt = .now
             food.lastGrams = grams
+            try PantryConsumption.consume([ShoppingNeed(name: food.name, grams: grams)], in: context)
         }
     }
 }

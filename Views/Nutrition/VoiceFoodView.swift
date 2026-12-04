@@ -142,6 +142,7 @@ struct VoiceFoodView: View {
     private func save() {
         let chosen = rows.filter { $0.include && grams(of: $0) > 0 && grams(of: $0) <= 5000 }
         let saved = DataStore.perform(context, action: "add voice meals", failure: "Еда не добавлена.") {
+            var eaten: [ShoppingNeed] = []
             for row in chosen {
                 guard let name = row.item.foodName, let food = foods.first(where: { $0.name == name }) else { continue }
                 let amount = grams(of: row)
@@ -153,7 +154,9 @@ struct VoiceFoodView: View {
                     nutrition: food.nutrition(forGrams: amount)
                 ))
                 food.lastUsedAt = .now
+                eaten.append(ShoppingNeed(name: food.name, grams: amount))
             }
+            try PantryConsumption.consume(eaten, in: context)
         }
         if saved { onSaved() }
     }

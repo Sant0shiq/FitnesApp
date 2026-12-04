@@ -169,6 +169,7 @@ final class MealEntryFormViewModel {
                     grams: grams,
                     nutrition: totals
                 ))
+                try PantryConsumption.consume([ShoppingNeed(name: trimmedName, grams: grams)], in: context)
                 if saveToBase, let per100 {
                     let food = Food(
                         name: trimmedName,
