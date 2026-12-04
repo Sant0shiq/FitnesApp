@@ -15,6 +15,8 @@ struct ProgressOverviewView: View {
     @Query private var activity: [DailyActivity]
 
     @State private var period: ChartPeriod = .month
+    @State private var report: SharedFile?
+    @State private var reportError: String?
 
     var body: some View {
         let start = ProgressSummary.start(of: period)
@@ -45,6 +47,57 @@ struct ProgressOverviewView: View {
         }
         .midnightList()
         .navigationTitle("Прогресс")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    makeReport(start: start, days: days, goals: goals)
+                } label: {
+                    Label("PDF-отчёт", systemImage: "doc.richtext")
+                }
+                .accessibilityIdentifier("progress-pdf-report")
+            }
+        }
+        .sheet(item: $report) { file in
+            ShareSheet(items: [file.url])
+                .presentationDetents([.medium, .large])
+        }
+        .alert("Не удалось создать отчёт", isPresented: Binding(get: { reportError != nil }, set: { if !$0 { reportError = nil } })) {
+            Button("OK", role: .cancel) { reportError = nil }
+        } message: {
+            Text(reportError ?? "")
+        }
+    }
+
+    // MARK: - PDF-отчёт
+
+    /// Собирает PDF за выбранный период во временную папку и открывает «Поделиться».
+    private func makeReport(start: Date, days: Int, goals: Goals) {
+        let daily = WeightAnalytics.dailyWeights(from: weights)
+        let waistPoints = WaistAnalytics.dailyPoints(from: waists)
+        let steps = activity.filter { $0.day >= start && $0.steps > 0 }.map(\.steps)
+        let input = ProgressReportInput(
+            periodDays: days,
+            start: start,
+            goals: goals,
+            insights: ProgressInsights.make(insightInput(start: start, days: days, goals: goals)),
+            weightAverage: daily.last.flatMap { WeightAnalytics.rollingAverage(endingOn: $0.day, daily: daily) },
+            weightChange: WeightAnalytics.change(overDays: days, daily: daily),
+            waistLast: waistPoints.last?.centimeters,
+            waistChange: WaistAnalytics.change(overDays: days, points: waistPoints),
+            workouts: workouts.filter { $0.date >= start }.map {
+                ReportWorkoutRow(date: $0.date, title: $0.title, sets: $0.completedSetsCount, volume: ProgressSummary.volume(of: $0))
+            },
+            days: ProgressReport.dayRows(meals, since: start),
+            averageSteps: steps.isEmpty ? nil : steps.reduce(0, +) / steps.count
+        )
+        let data = ProgressReportRenderer.pdf(ProgressReport.content(input))
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(ProgressReport.fileName(periodDays: days))
+        do {
+            try data.write(to: url, options: .atomic)
+            report = SharedFile(url: url)
+        } catch {
+            reportError = error.localizedDescription
+        }
     }
 
     // MARK: - Серия и выводы
@@ -55,10 +108,10 @@ struct ProgressOverviewView: View {
         return ProgressStreak.activeDays(dates)
     }
 
-    private func insightsSection(start: Date, days: Int, goals: Goals) -> some View {
+    private func insightInput(start: Date, days: Int, goals: Goals) -> ProgressInsightInput {
         let previousStart = Calendar.current.date(byAdding: .day, value: -days, to: start) ?? start
         let steps = activity.filter { $0.day >= start && $0.steps > 0 }.map(\.steps)
-        let input = ProgressInsightInput(
+        return ProgressInsightInput(
             periodDays: days,
             goal: BodyGoal(rawValue: settings.first?.goalRaw ?? ""),
             weightChange: WeightAnalytics.change(overDays: days, daily: WeightAnalytics.dailyWeights(from: weights)),
@@ -68,7 +121,10 @@ struct ProgressOverviewView: View {
             previousWorkouts: workouts.filter { $0.date >= previousStart && $0.date < start }.count,
             averageSteps: steps.isEmpty ? nil : steps.reduce(0, +) / steps.count
         )
-        let insights = ProgressInsights.make(input)
+    }
+
+    private func insightsSection(start: Date, days: Int, goals: Goals) -> some View {
+        let insights = ProgressInsights.make(insightInput(start: start, days: days, goals: goals))
 
         return Section {
             if insights.isEmpty {
