@@ -8,6 +8,10 @@ import SwiftData
 struct FitnessAppApp: App {
     private let database = AppDatabase.open(inMemory: ProcessInfo.processInfo.arguments.contains("-ui-testing"))
 
+    init() {
+        Theme.applyBarAppearance()
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
