@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 17598 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 18151 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -15,30 +15,32 @@
 - PaceBadge.swift (42) — +PaceStatus
 - RestTimerBar.swift (64)
 - StatTile.swift (86) — ProgressBar, MacroRow
-- Theme.swift (153) — MidnightBackground, GlassBackground, CardModifier, FormaPrimaryButtonStyle, FormaGlassButtonStyle, +ButtonStyle, +View
+- Theme.swift (171) — MidnightBackground, GlassBackground, CardModifier, FormaPrimaryButtonStyle, FormaGlassButtonStyle, +ButtonStyle, +View
 
 ## Models/
-- AppSchema.swift (41) — SchemaV1, AppMigrationPlan
+- AppSchema.swift (80) — SchemaV1, SchemaV2, AppMigrationPlan
 - DailyActivity.swift (20)
-- Exercise.swift (30)
-- Food.swift (59)
+- Exercise.swift (32)
+- Food.swift (61)
 - Goals.swift (31)
 - Meal.swift (61) — MealIngredient
 - MealEntry.swift (78) — MealType
 - NutritionValues.swift (21)
 - ProgressPhoto.swift (42) — PhotoAngle
+- SchemaV1Models.swift (205) — +SchemaV1
 - Supplement.swift (85) — SupplementIntake
-- UserSettings.swift (26)
+- UserSettings.swift (34)
 - WaistEntry.swift (25)
 - WaterEntry.swift (30)
 - WeightEntry.swift (21)
 - Workout.swift (43)
 - WorkoutExercise.swift (59)
+- WorkoutPlan.swift (59) — WorkoutPlanExercise
 - WorkoutSet.swift (22)
 
 ## Services/
-- AppDatabase.swift (173)
-- BackupArchive.swift (400)
+- AppDatabase.swift (207)
+- BackupArchive.swift (408)
 - BackupExport.swift (137)
 - BackupImport.swift (117)
 - DataStore.swift (89) — SaveErrorPresenter
@@ -60,7 +62,7 @@
 - ProgressSummary.swift (103) — WorkoutPeriodStats, WeekVolume, NutritionPeriodStats
 - SetQuickEntry.swift (40) — +WorkoutService
 - SettingsService.swift (29)
-- StoreBackup.swift (439)
+- StoreBackup.swift (441)
 - StoreValidator.swift (167)
 - SupplementSeeder.swift (52)
 - SupplementService.swift (55)
@@ -73,8 +75,8 @@
 - WorkoutService.swift (166)
 
 ## Tests/
-- AppDatabaseTests.swift (75)
-- BackupArchiveTests.swift (341)
+- AppDatabaseTests.swift (87)
+- BackupArchiveTests.swift (349)
 - BackupImportTests.swift (267)
 - DataStoreTests.swift (70)
 - DayRingMathTests.swift (32)
@@ -89,8 +91,9 @@
 - NutritionGoalsServiceTests.swift (93)
 - ProgressPhotoServiceTests.swift (137)
 - ProgressSummaryTests.swift (149)
+- SchemaV2MigrationTests.swift (109)
 - SetQuickEntryTests.swift (99)
-- StoreBackupTests.swift (307)
+- StoreBackupTests.swift (317)
 - StoreRestoreTests.swift (431) — ForeignRecord
 - TestStores.swift (42)
 - TrackingPersistenceTests.swift (79)
@@ -128,56 +131,56 @@
 - DashboardView.swift (286)
 
 ## Views/More/
-- BackupsView.swift (263) — ExportToFilesPicker
-- HomeAISettingsView.swift (90)
-- MoreView.swift (78)
-- SettingsView.swift (129) — NutritionGoalsView
+- BackupsView.swift (264) — ExportToFilesPicker
+- HomeAISettingsView.swift (91)
+- MoreView.swift (79)
+- SettingsView.swift (131) — NutritionGoalsView
 
 ## Views/Nutrition/
-- FoodEditorView.swift (105)
-- FoodPhotoView.swift (207) — FoodPhotoRow
-- FoodPickerView.swift (200) — PickedFoodPhoto
-- FoodPortionView.swift (123)
-- MealEntryFormView.swift (158)
-- MyMenuView.swift (410) — MealPortionView, MealEditorView, MealIngredientPicker
+- FoodEditorView.swift (106)
+- FoodPhotoView.swift (208) — FoodPhotoRow
+- FoodPickerView.swift (201) — PickedFoodPhoto
+- FoodPortionView.swift (124)
+- MealEntryFormView.swift (159)
+- MyMenuView.swift (414) — MealPortionView, MealEditorView, MealIngredientPicker
 - NutritionRows.swift (49) — MealEntryRow, FoodRow
-- NutritionView.swift (322) — AddFoodRequest, DayNutritionView, RepeatRequest
+- NutritionView.swift (323) — AddFoodRequest, DayNutritionView, RepeatRequest
 
 ## Views/Photos/
-- PhotosView.swift (368) — PendingImage, PhotoThumbnail, NewPhotoView, PhotoDetailView
+- PhotosView.swift (370) — PendingImage, PhotoThumbnail, NewPhotoView, PhotoDetailView
 
 ## Views/Progress/
-- ProgressOverviewView.swift (169)
+- ProgressOverviewView.swift (170)
 
 ## Views/Supplements/
-- IntakeEditorView.swift (75)
-- SupplementHistoryView.swift (90) — IntakeDayGroup, IntakeRow
-- SupplementSettingsView.swift (104) — SupplementEditorView
+- IntakeEditorView.swift (76)
+- SupplementHistoryView.swift (91) — IntakeDayGroup, IntakeRow
+- SupplementSettingsView.swift (106) — SupplementEditorView
 - SupplementsTodayCard.swift (45)
-- SupplementsView.swift (183) — IntakeSheetRequest, SupplementTodayRow
+- SupplementsView.swift (184) — IntakeSheetRequest, SupplementTodayRow
 
 ## Views/Waist/
 - WaistChartView.swift (63)
-- WaistEditorView.swift (141)
-- WaistView.swift (197)
+- WaistEditorView.swift (142)
+- WaistView.swift (198)
 
 ## Views/Water/
-- WaterAmountView.swift (72)
-- WaterGoalView.swift (57)
-- WaterHistoryView.swift (61)
-- WaterView.swift (193) — DayWaterView
+- WaterAmountView.swift (73)
+- WaterGoalView.swift (58)
+- WaterHistoryView.swift (62)
+- WaterView.swift (194) — DayWaterView
 
 ## Views/Weight/
 - WeightChartView.swift (56)
-- WeightEditorView.swift (148)
-- WeightView.swift (208)
+- WeightEditorView.swift (149)
+- WeightView.swift (209)
 
 ## Views/Workouts/
-- ExerciseHistoryView.swift (161) — ChartPoint, ExerciseHistoryLink
-- ExercisePickerView.swift (160) — ExerciseGroup, NewExerciseView
-- WorkoutDetailView.swift (83)
-- WorkoutSessionView.swift (578) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
-- WorkoutsView.swift (270) — WorkoutRoute, WorkoutHistoryRow
+- ExerciseHistoryView.swift (162) — ChartPoint, ExerciseHistoryLink
+- ExercisePickerView.swift (162) — ExerciseGroup, NewExerciseView
+- WorkoutDetailView.swift (84)
+- WorkoutSessionView.swift (579) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
+- WorkoutsView.swift (271) — WorkoutRoute, WorkoutHistoryRow
 
 ## tools/xtool-probe/
 - Package.swift (32)

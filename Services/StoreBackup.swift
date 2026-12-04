@@ -96,6 +96,7 @@ enum StoreBackup {
         storeURL: URL,
         backupsDirectory: URL = defaultDirectory,
         now: Date = .now,
+        force: Bool = false,
         fileManager: FileManager = .default
     ) -> URL? {
         guard fileManager.fileExists(atPath: storeURL.path) else { return nil }   // первый запуск
@@ -108,7 +109,8 @@ enum StoreBackup {
             return nil
         }
         // Если часы перевели назад (возраст < 0), копию всё равно делаем.
-        if let latest = existing.last {
+        // force — копия перед миграцией схемы: делается, даже если сегодня копия уже была.
+        if !force, let latest = existing.last {
             let age = now.timeIntervalSince(latest.date)
             if age >= 0 && age < minimumInterval { return nil }
         }
