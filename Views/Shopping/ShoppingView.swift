@@ -18,6 +18,7 @@ struct ShoppingView: View {
     @State private var showPlan = false
     @State private var editor: AmountEditorRequest?
     @State private var confirmClear = false
+    @AppStorage(PantryConsumption.enabledKey) private var autoConsume = true
 
     private var toBuy: [ShoppingItem] { items.filter { !$0.isBought } }
     private var bought: [ShoppingItem] { items.filter(\.isBought) }
@@ -151,8 +152,13 @@ struct ShoppingView: View {
                     HStack {
                         Text(item.name)
                         Spacer()
-                        Text(ShoppingPlanner.amountText(grams: item.grams, gramsPerPiece: piecesByName[ShoppingPlanner.key(item.name)]))
-                            .foregroundStyle(.secondary)
+                        if item.grams > 0 {
+                            Text(ShoppingPlanner.amountText(grams: item.grams, gramsPerPiece: piecesByName[ShoppingPlanner.key(item.name)]))
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text("закончилось")
+                                .foregroundStyle(Theme.calories)
+                        }
                     }
                 }
                 .buttonStyle(.plain)
@@ -167,6 +173,13 @@ struct ShoppingView: View {
             if !pantry.isEmpty {
                 Text("Нажмите на продукт, чтобы изменить количество. Смахните влево, чтобы убрать.")
             }
+        }
+
+        Section {
+            Toggle("Списывать съеденное", isOn: $autoConsume)
+                .accessibilityIdentifier("pantry-auto-consume")
+        } footer: {
+            Text("Когда вы записываете еду в дневник, её количество вычитается из «Дома есть» по названию продукта. Удаление записи из дневника запас не возвращает.")
         }
     }
 

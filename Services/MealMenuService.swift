@@ -159,6 +159,7 @@ enum MealMenuService {
         let grams = totalGrams(of: meal) * portions
         let values = nutrition(of: meal, portions: portions)
         let name = meal.name
+        let eaten = PantryConsumption.ingredients(of: meal, portions: portions)
         return try DataStore.commit(context, action: "add meal from menu") {
             let entry = MealEntry(
                 date: DayRange.entryDate(for: day),
@@ -168,6 +169,7 @@ enum MealMenuService {
                 nutrition: values
             )
             context.insert(entry)
+            try PantryConsumption.consume(eaten, in: context)
             return entry
         }
     }

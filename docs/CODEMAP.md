@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 25103 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 25260 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -61,13 +61,14 @@
 - HealthSync.swift (256) — HealthDayTotals, HealthVitals, HealthDataSource, HealthSyncError, HealthKitSource, HealthMath
 - HomeAIService.swift (223) — HomeAIConfig, AIFoodGuess, HomeAIError, HomeAIClient
 - KeychainStore.swift (48)
-- MealCopyService.swift (84) — MealRepeatSuggestion
-- MealMenuService.swift (186) — MealMenuError, MealDraftIngredient
+- MealCopyService.swift (85) — MealRepeatSuggestion
+- MealMenuService.swift (188) — MealMenuError, MealDraftIngredient
 - NumberParser.swift (22)
 - NutritionGoalsService.swift (90) — NutritionGoals
 - NutritionHelpers.swift (33) — +NutritionValues, +Food, +Fmt
 - NutritionNormCalculator.swift (170) — BodySex, ActivityLevel, BodyGoal, BodyProfile, NutritionNorm
 - OpenFoodFacts.swift (154) — Barcode, BarcodeProduct, OpenFoodFactsParser, OpenFoodFactsClient
+- PantryConsumption.swift (53)
 - ProgressInsights.swift (126) — ProgressInsight, ProgressInsightInput
 - ProgressPhotoService.swift (105) — ProgressPhotoError
 - ProgressStreak.swift (89)
@@ -115,6 +116,7 @@
 - NutritionGoalsServiceTests.swift (93)
 - NutritionNormCalculatorTests.swift (75)
 - OpenFoodFactsTests.swift (104)
+- PantryConsumptionTests.swift (83)
 - ProgressPhotoServiceTests.swift (137)
 - ProgressStreakTests.swift (118)
 - ProgressSummaryTests.swift (149)
@@ -142,9 +144,9 @@
 - BackupsViewModel.swift (161)
 - DashboardViewModel.swift (40)
 - FoodEditorViewModel.swift (133)
-- FoodPortionViewModel.swift (107)
+- FoodPortionViewModel.swift (108)
 - IntakeEditorViewModel.swift (72)
-- MealEntryFormViewModel.swift (198)
+- MealEntryFormViewModel.swift (199)
 - NutritionDayViewModel.swift (27)
 - RestTimerModel.swift (99)
 - SupplementEditorViewModel.swift (57)
@@ -187,7 +189,7 @@
 - NutritionRows.swift (49) — MealEntryRow, FoodRow
 - NutritionView.swift (323) — AddFoodRequest, DayNutritionView, RepeatRequest
 - RecipesView.swift (214) — RecipeRow, RecipeDetailView
-- VoiceFoodView.swift (166)
+- VoiceFoodView.swift (169)
 
 ## Views/Photos/
 - PhotosView.swift (370) — PendingImage, PhotoThumbnail, NewPhotoView, PhotoDetailView
@@ -199,7 +201,7 @@
 - WeekSummarySection.swift (112)
 
 ## Views/Shopping/
-- ShoppingView.swift (355) — AmountEditorRequest, AmountEditorView, WeekMenuPlanView
+- ShoppingView.swift (368) — AmountEditorRequest, AmountEditorView, WeekMenuPlanView
 
 ## Views/Supplements/
 - IntakeEditorView.swift (76)

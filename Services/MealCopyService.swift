@@ -68,6 +68,7 @@ enum MealCopyService {
                     nutrition: item.nutrition
                 ))
             }
+            try PantryConsumption.consume(source.map { ShoppingNeed(name: $0.name, grams: $0.grams) }, in: context)
             return source.count
         }
     }
