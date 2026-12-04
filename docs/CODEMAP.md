@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 19216 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 19058 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -59,6 +59,7 @@
 - NutritionGoalsService.swift (90) — NutritionGoals
 - NutritionHelpers.swift (33) — +NutritionValues, +Food, +Fmt
 - NutritionNormCalculator.swift (170) — BodySex, ActivityLevel, BodyGoal, BodyProfile, NutritionNorm
+- OpenFoodFacts.swift (154) — Barcode, BarcodeProduct, OpenFoodFactsParser, OpenFoodFactsClient
 - ProgressPhotoService.swift (105) — ProgressPhotoError
 - ProgressSummary.swift (103) — WorkoutPeriodStats, WeekVolume, NutritionPeriodStats
 - SetQuickEntry.swift (40) — +WorkoutService
@@ -91,6 +92,7 @@
 - MealMenuServiceTests.swift (168)
 - NutritionGoalsServiceTests.swift (93)
 - NutritionNormCalculatorTests.swift (75)
+- OpenFoodFactsTests.swift (104)
 - ProgressPhotoServiceTests.swift (137)
 - ProgressSummaryTests.swift (149)
 - SchemaV2MigrationTests.swift (109)
@@ -110,7 +112,7 @@
 ## ViewModels/
 - BackupsViewModel.swift (161)
 - DashboardViewModel.swift (43)
-- FoodEditorViewModel.swift (111)
+- FoodEditorViewModel.swift (133)
 - FoodPortionViewModel.swift (104)
 - IntakeEditorViewModel.swift (72)
 - MealEntryFormViewModel.swift (198)
@@ -131,8 +133,6 @@
 
 ## Views/Dashboard/
 - DashboardView.swift (319)
-- DashboardView.swift (319)
-- DashboardView.swift (319)
 
 ## Views/More/
 - BackupsView.swift (264) — ExportToFilesPicker
@@ -142,9 +142,10 @@
 - SettingsView.swift (142) — NutritionGoalsView
 
 ## Views/Nutrition/
-- FoodEditorView.swift (106)
+- BarcodeScanView.swift (170) — BarcodeDraft, BarcodeScannerView
+- FoodEditorView.swift (130)
 - FoodPhotoView.swift (208) — FoodPhotoRow
-- FoodPickerView.swift (201) — PickedFoodPhoto
+- FoodPickerView.swift (207) — PickedFoodPhoto
 - FoodPortionView.swift (124)
 - MealEntryFormView.swift (159)
 - MyMenuView.swift (414) — MealPortionView, MealEditorView, MealIngredientPicker
