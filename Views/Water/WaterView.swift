@@ -132,6 +132,7 @@ struct DayWaterView: View {
                 .buttonStyle(.plain)
             }
         }
+        .midnightList()
         .listStyle(.insetGrouped)
         .confirmDeletion($pendingDeletion, title: "Удалить запись воды?") { items in
             for entry in items where !entry.isDeleted {
@@ -165,7 +166,7 @@ struct DayWaterView: View {
 
             Text(model.isGoalReached ? "Цель на день выполнена" : "Осталось \(Fmt.int(model.remainingMl)) мл")
                 .font(.subheadline)
-                .foregroundStyle(model.isGoalReached ? Theme.accent : .secondary)
+                .foregroundStyle(model.isGoalReached ? Theme.positive : .secondary)
         }
     }
 

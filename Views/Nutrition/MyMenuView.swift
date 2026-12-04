@@ -56,6 +56,7 @@ struct MyMenuView: View {
                 }
             }
         }
+        .midnightList()
         .navigationTitle("Моё меню")
         .navigationBarTitleDisplayMode(.inline)
         .confirmDeletion(
@@ -172,6 +173,7 @@ struct MealPortionView: View {
                 .accessibilityIdentifier("add-meal-to-diary")
             }
         }
+        .midnightList()
         .navigationTitle(meal.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -318,6 +320,7 @@ struct MealEditorView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .midnightList()
         .navigationTitle(meal == nil ? "Новое блюдо" : "Изменить блюдо")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -402,6 +405,7 @@ struct MealIngredientPicker: View {
                 }
             }
         }
+        .midnightList()
         .searchable(text: $search, prompt: "Найти продукт")
         .navigationTitle("Продукт для блюда")
         .navigationBarTitleDisplayMode(.inline)

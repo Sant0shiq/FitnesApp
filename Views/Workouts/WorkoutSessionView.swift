@@ -115,6 +115,7 @@ struct WorkoutSessionView: View {
                 }
             }
         }
+        .midnightList()
         .listStyle(.insetGrouped)
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle(workout.title)
@@ -527,7 +528,7 @@ struct SetRowView: View {
             Button(action: onToggle) {
                 Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
                     .font(.title2)
-                    .foregroundStyle(set.isCompleted ? Theme.accent : Color.secondary)
+                    .foregroundStyle(set.isCompleted ? Theme.positive : Color.secondary)
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(set.isCompleted ? "Подход выполнен" : "Отметить подход выполненным")
