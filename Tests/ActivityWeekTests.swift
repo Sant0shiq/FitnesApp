@@ -5,11 +5,8 @@ import SwiftData
 /// График активности на главной: 7 дней, минуты тренировок и кардио, шаги, ккал по приёмам пищи.
 @MainActor
 final class ActivityWeekTests: XCTestCase {
-    private var calendar: Calendar {
-        var c = Calendar(identifier: .gregorian)
-        c.timeZone = TimeZone(identifier: "Asia/Tashkent")!
-        return c
-    }
+    // DailyActivity сам приводит день к началу суток по Calendar.current — тест считает в том же календаре.
+    private var calendar: Calendar { .current }
 
     private func makeContext() throws -> ModelContext {
         ModelContext(try ModelContainer(
