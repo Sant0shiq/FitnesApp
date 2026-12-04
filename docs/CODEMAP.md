@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 23309 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 24343 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -40,10 +40,12 @@
 - WorkoutSet.swift (22)
 
 ## Services/
+- ActivityWeek.swift (51) — ActivityDayStat
 - AppDatabase.swift (207)
 - BackupArchive.swift (408)
 - BackupExport.swift (137)
 - BackupImport.swift (117)
+- BodyFatEstimator.swift (53)
 - DataStore.swift (89) — SaveErrorPresenter
 - DayRange.swift (47)
 - DayTimeline.swift (91) — TimelineItem
@@ -72,10 +74,12 @@
 - SetQuickEntry.swift (40) — +WorkoutService
 - SettingsService.swift (29)
 - ShoppingPlanner.swift (142) — MenuSelection, ShoppingNeed, ShoppingError
+- SpeechRecognizer.swift (87)
 - StoreBackup.swift (441)
 - StoreValidator.swift (167)
 - SupplementSeeder.swift (138) — +Supplement
 - SupplementService.swift (55)
+- VoiceFoodParser.swift (223) — VoiceFoodRef, VoiceFoodItem
 - WaistAnalytics.swift (76) — WaistPoint
 - WaterService.swift (47)
 - WeekSummary.swift (130) — WeekDayStat
@@ -88,9 +92,11 @@
 - WorkoutService.swift (166)
 
 ## Tests/
+- ActivityWeekTests.swift (63)
 - AppDatabaseTests.swift (91)
 - BackupArchiveTests.swift (349)
 - BackupImportTests.swift (267)
+- BodyFatEstimatorTests.swift (42)
 - DataStoreTests.swift (70)
 - DayRingMathTests.swift (32)
 - DayTimelineTests.swift (68)
@@ -118,6 +124,7 @@
 - StoreRestoreTests.swift (431) — ForeignRecord
 - TestStores.swift (42)
 - TrackingPersistenceTests.swift (79)
+- VoiceFoodParserTests.swift (54)
 - WeekSummaryTests.swift (72)
 - WeightSameDayTests.swift (125)
 - WorkoutExerciseEditingTests.swift (196)
@@ -151,7 +158,8 @@
 - DatabaseErrorView.swift (42)
 
 ## Views/Dashboard/
-- DashboardView.swift (413) — FoodPickerRequest, DashboardDayContent
+- DashboardBlocks.swift (203) — KcalGauge, NutritionOverview, ActivityWeekCard
+- DashboardView.swift (383) — FoodPickerRequest, DashboardDayContent
 
 ## Views/More/
 - BackupsView.swift (264) — ExportToFilesPicker
@@ -173,12 +181,14 @@
 - NutritionRows.swift (49) — MealEntryRow, FoodRow
 - NutritionView.swift (323) — AddFoodRequest, DayNutritionView, RepeatRequest
 - RecipesView.swift (214) — RecipeRow, RecipeDetailView
+- VoiceFoodView.swift (166)
 
 ## Views/Photos/
 - PhotosView.swift (370) — PendingImage, PhotoThumbnail, NewPhotoView, PhotoDetailView
 
 ## Views/Progress/
-- ProgressOverviewView.swift (238)
+- BodyFatView.swift (116)
+- ProgressOverviewView.swift (244)
 - StreakSection.swift (89)
 - WeekSummarySection.swift (112)
 
