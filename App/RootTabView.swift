@@ -57,12 +57,17 @@ struct RootTabView: View {
             if !ProcessInfo.processInfo.arguments.contains("-ui-testing") {
                 await WeightReminder.setUpOnceIfNeeded()
             }
+            WidgetBridge.update(in: context)
         }
         // Приложение вернулось на экран (например, утром) — проверяем, не сменился ли день.
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 refreshToday()
                 syncHealth()
+            }
+            // Уходим с экрана — обновляем цифры для виджета на экране «Домой».
+            if newPhase == .background {
+                WidgetBridge.update(in: context)
             }
         }
         // Полночь наступила, пока приложение открыто.

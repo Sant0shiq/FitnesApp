@@ -7,3 +7,6 @@ __pycache__/
 
 # Локальные настройки Claude Code
 .claude/settings.local.json
+
+# Генерирует XcodeGen (Info.plist виджета)
+/SupportFiles/
