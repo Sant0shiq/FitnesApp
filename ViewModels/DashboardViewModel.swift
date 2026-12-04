@@ -3,7 +3,6 @@ import Foundation
 /// Готовит все цифры для главного экрана.
 struct DashboardViewModel {
     let goals: Goals
-    let weight: WeightViewModel
 
     let latestWaist: Double?
     /// Изменение талии за 30 дней (последний замер минус замер ~месяц назад, допуск ±7 дней).
@@ -15,9 +14,8 @@ struct DashboardViewModel {
     let stepsToday: Int?
     let workoutToday: Workout?
 
-    /// Все массивы, кроме веса и талии, уже отфильтрованы «за сегодня».
+    /// Все массивы, кроме талии, уже отфильтрованы за выбранный день.
     init(
-        weights: [WeightEntry],
         waists: [WaistEntry],
         mealsToday: [MealEntry],
         waterToday: [WaterEntry],
@@ -26,7 +24,6 @@ struct DashboardViewModel {
         goals: Goals
     ) {
         self.goals = goals
-        weight = WeightViewModel(entries: weights, period: .month, goals: goals)
 
         // Тот же расчёт, что на экране «Талия» (этап 5).
         let waistPoints = WaistAnalytics.dailyPoints(from: waists)

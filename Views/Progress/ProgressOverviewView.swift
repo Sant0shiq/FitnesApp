@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 import Charts
 
-/// Вкладка «Прогресс»: вес, талия, тренировки и питание за выбранный период.
+/// Вкладка «Прогресс»: серия дней, выводы, вес, талия, тренировки и питание за выбранный период.
 /// Только просмотр: всё считается по уже сохранённым записям.
 struct ProgressOverviewView: View {
     @Query(sort: \WeightEntry.date) private var weights: [WeightEntry]
@@ -11,6 +11,8 @@ struct ProgressOverviewView: View {
     private var workouts: [Workout]
     @Query(sort: \MealEntry.date) private var meals: [MealEntry]
     @Query private var settings: [UserSettings]
+    @Query private var water: [WaterEntry]
+    @Query private var activity: [DailyActivity]
 
     @State private var period: ChartPeriod = .month
 
@@ -20,6 +22,10 @@ struct ProgressOverviewView: View {
         let goals = Goals(settings: settings.first)
 
         List {
+            StreakSection(days: activeDays)
+
+            WeekSummarySection(meals: meals, workouts: workouts, water: water, weights: weights, goals: goals)
+
             Section {
                 Picker("Период", selection: $period) {
                     ForEach(ProgressSummary.periods) { item in
@@ -31,6 +37,7 @@ struct ProgressOverviewView: View {
                 .listRowInsets(EdgeInsets())
             }
 
+            insightsSection(start: start, days: days, goals: goals)
             weightSection(days: days)
             waistSection(days: days)
             workoutSection(start: start, days: days)
@@ -38,6 +45,67 @@ struct ProgressOverviewView: View {
         }
         .midnightList()
         .navigationTitle("Прогресс")
+    }
+
+    // MARK: - Серия и выводы
+
+    /// Дни, в которых есть хоть одна запись.
+    private var activeDays: Set<Date> {
+        let dates = meals.map(\.date) + workouts.map(\.date) + weights.map(\.date) + water.map(\.date)
+        return ProgressStreak.activeDays(dates)
+    }
+
+    private func insightsSection(start: Date, days: Int, goals: Goals) -> some View {
+        let previousStart = Calendar.current.date(byAdding: .day, value: -days, to: start) ?? start
+        let steps = activity.filter { $0.day >= start && $0.steps > 0 }.map(\.steps)
+        let input = ProgressInsightInput(
+            periodDays: days,
+            goal: BodyGoal(rawValue: settings.first?.goalRaw ?? ""),
+            weightChange: WeightAnalytics.change(overDays: days, daily: WeightAnalytics.dailyWeights(from: weights)),
+            nutrition: ProgressSummary.nutritionStats(meals, since: start),
+            goals: goals,
+            workouts: workouts.filter { $0.date >= start }.count,
+            previousWorkouts: workouts.filter { $0.date >= previousStart && $0.date < start }.count,
+            averageSteps: steps.isEmpty ? nil : steps.reduce(0, +) / steps.count
+        )
+        let insights = ProgressInsights.make(input)
+
+        return Section {
+            if insights.isEmpty {
+                Text("Пока мало записей для выводов. Записывай еду, вес и тренировки — выводы появятся здесь.")
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(insights) { insight in
+                    Label {
+                        Text(insight.text)
+                            .font(.subheadline)
+                    } icon: {
+                        Image(systemName: icon(for: insight.kind))
+                            .foregroundStyle(color(for: insight.kind))
+                    }
+                }
+            }
+        } header: {
+            Text("Выводы за \(period.title)")
+        } footer: {
+            Text("Подсказки по записям дневника, без AI. Это ориентиры, а не медицинские рекомендации.")
+        }
+    }
+
+    private func icon(for kind: ProgressInsight.Kind) -> String {
+        switch kind {
+        case .good: return "checkmark.circle.fill"
+        case .attention: return "exclamationmark.circle.fill"
+        case .info: return "info.circle.fill"
+        }
+    }
+
+    private func color(for kind: ProgressInsight.Kind) -> Color {
+        switch kind {
+        case .good: return Theme.positive
+        case .attention: return Theme.calories
+        case .info: return .secondary
+        }
     }
 
     // MARK: - Вес
