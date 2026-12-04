@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// AI-тренер: чат с Gemini по сводке данных дневника. Переписка не сохраняется.
+/// AI-тренер: чат с выбранным сервисом (Gemini, формат OpenAI, Claude) по сводке данных дневника. Переписка не сохраняется.
 /// Дневник без AI работает как раньше; тренер сам ничего не записывает.
 struct CoachChatView: View {
     @Query(sort: \MealEntry.date, order: .reverse) private var meals: [MealEntry]
@@ -17,7 +17,8 @@ struct CoachChatView: View {
     @State private var error: String?
     @State private var showSettings = false
     @State private var showSummary = false
-    @State private var hasKey = GeminiConfig.apiKey != nil
+    @State private var hasKey = AICoachConfig.apiKey(for: AICoachConfig.provider()) != nil
+    @State private var providerTitle = AICoachConfig.provider().title
 
     private let suggestions = [
         "Что мне поесть на ужин, чтобы добрать белок?",
@@ -31,7 +32,7 @@ struct CoachChatView: View {
                 List {
                     if !hasKey {
                         Section {
-                            Text("Чтобы тренер заработал, добавьте свой ключ Gemini API. Его можно бесплатно создать в Google AI Studio.")
+                            Text("Чтобы тренер заработал, выберите сервис (Gemini, ChatGPT и другие с форматом OpenAI, Claude) и добавьте свой ключ API.")
                             Button("Добавить ключ") { showSettings = true }
                         }
                     }
@@ -55,7 +56,7 @@ struct CoachChatView: View {
                         Text(error).foregroundStyle(.secondary).listRowBackground(Color.clear)
                     }
                     Section {
-                        Button("Что отправляется в Gemini") { showSummary = true }
+                        Button("Что отправляется в \(providerTitle)") { showSummary = true }
                             .font(.footnote)
                     } footer: {
                         Text("Отправляется только вопрос и сводка цифр: норма, съеденное, тренировки, вес. Фото и заметки не отправляются. Советы не заменяют врача.")
@@ -74,10 +75,10 @@ struct CoachChatView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { showSettings = true } label: { Image(systemName: "key.fill") }
-                    .accessibilityLabel("Ключ Gemini")
+                    .accessibilityLabel("Сервис и ключ")
             }
         }
-        .sheet(isPresented: $showSettings, onDismiss: { hasKey = GeminiConfig.apiKey != nil }) {
+        .sheet(isPresented: $showSettings, onDismiss: refreshConfig) {
             CoachSettingsView()
         }
         .sheet(isPresented: $showSummary) {
@@ -156,10 +157,19 @@ struct CoachChatView: View {
         return CoachSummary.make(input)
     }
 
+    private func refreshConfig() {
+        let provider = AICoachConfig.provider()
+        hasKey = AICoachConfig.apiKey(for: provider) != nil
+        providerTitle = provider.title
+    }
+
     private func send(_ text: String) {
         let question = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !sending else { return }
-        guard let key = GeminiConfig.apiKey else {
+        let client: AICoachClient
+        do {
+            client = try AICoachConfig.client()
+        } catch {
             showSettings = true
             return
         }
@@ -171,67 +181,100 @@ struct CoachChatView: View {
         let context = summary
         Task {
             do {
-                let answer = try await GeminiClient(apiKey: key, model: GeminiConfig.model()).reply(history: history, summary: context)
+                let answer = try await client.reply(history: history, summary: context)
                 messages.append(CoachMessage(role: .model, text: answer))
-            } catch let failure as GeminiError {
+            } catch let failure as AICoachError {
                 error = failure.errorDescription
             } catch {
-                self.error = GeminiError.badResponse.errorDescription
+                self.error = AICoachError.badResponse.errorDescription
             }
             sending = false
         }
     }
 }
 
-/// Ключ Gemini API и модель.
+/// Выбор сервиса, ключ, модель и адрес (для формата OpenAI).
 struct CoachSettingsView: View {
     @Environment(\.dismiss) private var dismiss
-    @AppStorage(GeminiConfig.modelKey) private var model = GeminiConfig.defaultModel
+    @AppStorage(AICoachConfig.providerKey) private var providerRaw = AIProvider.gemini.rawValue
+    @AppStorage(AICoachConfig.openAIBaseURLKey) private var baseURL = AICoachConfig.defaultOpenAIBaseURL
     @State private var key = ""
-    @State private var saved = GeminiConfig.apiKey != nil
+    @State private var model = ""
+    @State private var saved = false
+
+    private var provider: AIProvider { AIProvider(rawValue: providerRaw) ?? .gemini }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    SecureField(saved ? "Ключ сохранён — введите новый, чтобы заменить" : "Ключ Gemini API", text: $key)
+                    Picker("Сервис", selection: $providerRaw) {
+                        ForEach(AIProvider.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    .pickerStyle(.segmented)
+                } footer: {
+                    Text(provider.keyHint)
+                }
+                if provider == .openAI {
+                    Section {
+                        TextField("https://api.openai.com/v1", text: $baseURL)
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                    } header: {
+                        Text("Адрес API")
+                    } footer: {
+                        Text("Например: api.openai.com/v1, api.deepseek.com/v1, api.groq.com/openai/v1, openrouter.ai/api/v1. Для домашнего ПК с Ollama — http://адрес-ПК:11434/v1.")
+                    }
+                }
+                Section {
+                    SecureField(saved ? "Ключ сохранён — введите новый, чтобы заменить" : "Ключ API", text: $key)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                     if saved {
                         Button("Удалить ключ", role: .destructive) {
-                            KeychainStore.delete(account: GeminiConfig.keyAccount)
+                            KeychainStore.delete(account: provider.keyAccount)
                             saved = false
                         }
                     }
                 } header: {
-                    Text("Ключ")
+                    Text("Ключ \(provider.title)")
                 } footer: {
-                    Text("Создайте ключ на aistudio.google.com → Get API key. Ключ хранится только в Связке ключей этого iPhone. На бесплатном уровне Google может использовать запросы для улучшения своих моделей; с включённой оплатой — нет.")
+                    Text("Ключ хранится только в Связке ключей этого iPhone и не попадает в резервные копии.")
                 }
                 Section {
-                    TextField("Модель", text: $model)
+                    TextField(provider.defaultModel.isEmpty ? "например, название из кабинета сервиса" : provider.defaultModel, text: $model)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 } header: {
                     Text("Модель")
                 } footer: {
-                    Text("По умолчанию \(GeminiConfig.defaultModel).")
+                    Text(provider.defaultModel.isEmpty ? "Обязательно: точное название модели у выбранного сервиса." : "Пусто — \(provider.defaultModel).")
                 }
             }
             .midnightList()
-            .navigationTitle("Gemini")
+            .navigationTitle("AI-тренер")
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear(perform: load)
+            .onChange(of: providerRaw) { load() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Закрыть") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Сохранить") {
-                        let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
-                        if !trimmed.isEmpty { KeychainStore.save(trimmed, account: GeminiConfig.keyAccount) }
-                        dismiss()
-                    }
-                }
+                ToolbarItem(placement: .confirmationAction) { Button("Сохранить", action: save) }
             }
         }
+    }
+
+    private func load() {
+        key = ""
+        saved = AICoachConfig.apiKey(for: provider) != nil
+        model = UserDefaults.standard.string(forKey: provider.modelDefaultsKey) ?? ""
+    }
+
+    private func save() {
+        let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { KeychainStore.save(trimmed, account: provider.keyAccount) }
+        UserDefaults.standard.set(model.trimmingCharacters(in: .whitespaces), forKey: provider.modelDefaultsKey)
+        dismiss()
     }
 }
 
