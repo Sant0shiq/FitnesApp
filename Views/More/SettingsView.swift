@@ -5,6 +5,7 @@ import SwiftData
 struct SettingsView: View {
     @Query private var settings: [UserSettings]
     @AppStorage(HomeAIConfig.urlKey) private var homeAIURL = ""
+    @AppStorage(HealthSync.enabledKey) private var healthEnabled = false
 
     var body: some View {
         let goals = NutritionGoalsService.current(from: settings.first)
@@ -33,6 +34,20 @@ struct SettingsView: View {
                     }
                 }
                 .accessibilityIdentifier("nutrition-goals")
+            }
+
+            Section("Устройства") {
+                NavigationLink {
+                    HealthSettingsView()
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Apple Health")
+                        Text(healthEnabled ? "Включено: шаги, калории, сон, пульс" : "Шаги и калории с iPhone и Apple Watch")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityIdentifier("health-settings")
             }
 
             Section("AI") {

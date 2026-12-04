@@ -1,11 +1,11 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 19670 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 20220 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
-- RootTabView.swift (87) — AppTab
+- RootTabView.swift (97) — AppTab
 
 ## Components/
 - DayRing.swift (85) — DayRingMath
@@ -52,6 +52,7 @@
 - FoodPortions.swift (112) — PortionPreset
 - FoodSeeder.swift (101)
 - Formatters.swift (64) — Fmt
+- HealthSync.swift (256) — HealthDayTotals, HealthVitals, HealthDataSource, HealthSyncError, HealthKitSource, HealthMath
 - HomeAIService.swift (223) — HomeAIConfig, AIFoodGuess, HomeAIError, HomeAIClient
 - MealCopyService.swift (84) — MealRepeatSuggestion
 - MealMenuService.swift (186) — MealMenuError, MealDraftIngredient
@@ -87,6 +88,7 @@
 - FoodCatalogTests.swift (72)
 - FoodPhotoRecognizerTests.swift (82)
 - FoodPortionsTests.swift (140)
+- HealthSyncTests.swift (135)
 - HomeAIServiceTests.swift (228) — StubURLProtocol
 - MealCopyServiceTests.swift (116)
 - MealMenuEditTests.swift (120)
@@ -138,10 +140,11 @@
 
 ## Views/More/
 - BackupsView.swift (264) — ExportToFilesPicker
+- HealthSettingsView.swift (134)
 - HomeAISettingsView.swift (91)
 - MoreView.swift (79)
 - NormQuestionnaireView.swift (138)
-- SettingsView.swift (142) — NutritionGoalsView
+- SettingsView.swift (157) — NutritionGoalsView
 
 ## Views/Nutrition/
 - BarcodeScanView.swift (170) — BarcodeDraft, BarcodeScannerView
