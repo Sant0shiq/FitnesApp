@@ -375,7 +375,7 @@ extension FoodSeeder {
             Item(name: "Мармелад", category: category, kcal: 320, protein: 0.1, fat: 0, carbs: 79),
             Item(name: "Конфета шоколадная", category: category, kcal: 540, protein: 5, fat: 31, carbs: 60, gramsPerPiece: 12),
             Item(name: "Карамель (конфета)", category: category, kcal: 380, protein: 0, fat: 0.5, carbs: 95, gramsPerPiece: 6),
-            Item(name: "Наватт (кристаллический сахар)", category: category, kcal: 390, protein: 0, fat: 0, carbs: 98),
+            Item(name: "Наватт (узбекский сахар)", category: category, kcal: 390, protein: 0, fat: 0, carbs: 98),
             Item(name: "Парварда (примерно)", category: category, kcal: 380, protein: 0.5, fat: 0.5, carbs: 94, gramsPerPiece: 8),
             Item(name: "Нишалда (примерно)", category: category, kcal: 300, protein: 2, fat: 0, carbs: 74, portion: PortionPreset(unit: .spoon, grams: 25)),
             Item(name: "Мороженое эскимо", category: category, kcal: 300, protein: 3.5, fat: 20, carbs: 26, gramsPerPiece: 70),
