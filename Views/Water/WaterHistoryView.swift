@@ -44,7 +44,7 @@ struct WaterHistoryView: View {
                 Spacer()
                 Text("\(Fmt.int(summary.totalMl)) / \(Fmt.int(goal)) мл")
                     .font(.subheadline.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(summary.totalMl >= goal ? Theme.accent : .primary)
+                    .foregroundStyle(summary.totalMl >= goal ? Theme.positive : .primary)
             }
             ProgressBar(value: goal > 0 ? Double(summary.totalMl) / Double(goal) : 0, tint: Theme.water)
         }

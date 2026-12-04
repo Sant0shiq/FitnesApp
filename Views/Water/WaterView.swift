@@ -165,7 +165,7 @@ struct DayWaterView: View {
 
             Text(model.isGoalReached ? "Цель на день выполнена" : "Осталось \(Fmt.int(model.remainingMl)) мл")
                 .font(.subheadline)
-                .foregroundStyle(model.isGoalReached ? Theme.accent : .secondary)
+                .foregroundStyle(model.isGoalReached ? Theme.positive : .secondary)
         }
     }
 
