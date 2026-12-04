@@ -41,6 +41,19 @@ jobs:
           cd "$RUNNER_TEMP/unsigned"
           zip -qry "$RUNNER_TEMP/FitnessApp-UNSIGNED-NOT-INSTALLABLE.ipa" Payload
           echo 'UNSIGNED BUILD: This IPA cannot be installed on a normal iPhone until signed with an Apple certificate and a provisioning profile.' > "$RUNNER_TEMP/README-SIGNING-REQUIRED.txt"
+      - name: Package second IPA with Apple Health entitlement (ad-hoc)
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Вторая копия IPA: ad-hoc подпись с entitlements Здоровья, чтобы Sideloadly мог их перенести.
+          # Первая IPA не меняется. Если эта не установится с бесплатным Apple ID — ставить первую.
+          mkdir -p "$RUNNER_TEMP/health/Payload"
+          cp -R "$RUNNER_TEMP/FitnessApp.xcarchive/Products/Applications/FitnessApp.app" "$RUNNER_TEMP/health/Payload/"
+          codesign --force --sign - --entitlements "$GITHUB_WORKSPACE/App/FitnessApp.entitlements" "$RUNNER_TEMP/health/Payload/FitnessApp.app"
+          codesign -d --entitlements - "$RUNNER_TEMP/health/Payload/FitnessApp.app" 2>&1 | grep -q healthkit
+          cd "$RUNNER_TEMP/health"
+          zip -qry "$RUNNER_TEMP/FitnessApp-HEALTH-ADHOC.ipa" Payload
       - name: Upload unsigned device artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -48,6 +61,7 @@ jobs:
           name: fitness-device-unsigned
           path: |
             ${{ runner.temp }}/FitnessApp-UNSIGNED-NOT-INSTALLABLE.ipa
+            ${{ runner.temp }}/FitnessApp-HEALTH-ADHOC.ipa
             ${{ runner.temp }}/README-SIGNING-REQUIRED.txt
             ${{ runner.temp }}/fitness-device-archive.log
           retention-days: 7

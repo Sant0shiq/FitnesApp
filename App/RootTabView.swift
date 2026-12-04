@@ -58,6 +58,7 @@ struct RootTabView: View {
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 refreshToday()
+                syncHealth()
             }
         }
         // Полночь наступила, пока приложение открыто.
@@ -67,6 +68,15 @@ struct RootTabView: View {
                 .receive(on: DispatchQueue.main)
         ) { _ in
             refreshToday()
+        }
+    }
+
+    /// Подтянуть шаги и активные калории из Apple Health, если синхронизация включена.
+    /// Ошибка не мешает работе: дневник работает и без Здоровья.
+    private func syncHealth() {
+        guard HealthSync.isEnabled else { return }
+        Task { @MainActor in
+            try? await HealthSync.sync(source: HealthKitSource(), in: context)
         }
     }
 

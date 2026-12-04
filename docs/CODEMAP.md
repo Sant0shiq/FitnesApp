@@ -1,11 +1,11 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 17902 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 18310 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (26)
-- RootTabView.swift (87) — AppTab
+- RootTabView.swift (97) — AppTab
 
 ## Components/
 - DaySwitcher.swift (111)
@@ -57,6 +57,7 @@
 - NumberParser.swift (22)
 - NutritionGoalsService.swift (90) — NutritionGoals
 - NutritionHelpers.swift (33) — +NutritionValues, +Food, +Fmt
+- NutritionNormCalculator.swift (170) — BodySex, ActivityLevel, BodyGoal, BodyProfile, NutritionNorm
 - ProgressPhotoService.swift (105) — ProgressPhotoError
 - ProgressSummary.swift (103) — WorkoutPeriodStats, WeekVolume, NutritionPeriodStats
 - SetQuickEntry.swift (40) — +WorkoutService
@@ -87,6 +88,7 @@
 - MealMenuEditTests.swift (120)
 - MealMenuServiceTests.swift (168)
 - NutritionGoalsServiceTests.swift (93)
+- NutritionNormCalculatorTests.swift (75)
 - ProgressPhotoServiceTests.swift (137)
 - ProgressSummaryTests.swift (149)
 - SchemaV2MigrationTests.swift (109)
@@ -132,7 +134,8 @@
 - BackupsView.swift (263) — ExportToFilesPicker
 - HomeAISettingsView.swift (90)
 - MoreView.swift (78)
-- SettingsView.swift (140) — NutritionGoalsView
+- NormQuestionnaireView.swift (138)
+- SettingsView.swift (155) — NutritionGoalsView
 
 ## Views/Nutrition/
 - FoodEditorView.swift (105)
