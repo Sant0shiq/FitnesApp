@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 17476 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 17952 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (26)
@@ -17,7 +17,7 @@
 - Theme.swift (37) — CardModifier, +View
 
 ## Models/
-- AppSchema.swift (79) — SchemaV1, SchemaV2, AppMigrationPlan
+- AppSchema.swift (80) — SchemaV1, SchemaV2, AppMigrationPlan
 - DailyActivity.swift (20)
 - Exercise.swift (32)
 - Food.swift (61)
@@ -26,13 +26,15 @@
 - MealEntry.swift (78) — MealType
 - NutritionValues.swift (21)
 - ProgressPhoto.swift (42) — PhotoAngle
+- SchemaV1Models.swift (205) — +SchemaV1
 - Supplement.swift (85) — SupplementIntake
-- UserSettings.swift (26)
+- UserSettings.swift (34)
 - WaistEntry.swift (25)
 - WaterEntry.swift (30)
 - WeightEntry.swift (21)
 - Workout.swift (43)
 - WorkoutExercise.swift (59)
+- WorkoutPlan.swift (59) — WorkoutPlanExercise
 - WorkoutSet.swift (22)
 
 ## Services/
@@ -87,6 +89,7 @@
 - NutritionGoalsServiceTests.swift (93)
 - ProgressPhotoServiceTests.swift (137)
 - ProgressSummaryTests.swift (149)
+- SchemaV2MigrationTests.swift (109)
 - SetQuickEntryTests.swift (99)
 - StoreBackupTests.swift (317)
 - StoreRestoreTests.swift (431) — ForeignRecord
@@ -116,7 +119,7 @@
 - WaterDayViewModel.swift (38) — WaterDaySummary
 - WeightEditorViewModel.swift (113)
 - WeightViewModel.swift (67)
-- WorkoutsOverviewViewModel.swift (30)
+- WorkoutsOverviewViewModel.swift (32)
 
 ## Views/Common/
 - ComingSoonView.swift (25)
@@ -175,7 +178,7 @@
 - ExercisePickerView.swift (160) — ExerciseGroup, NewExerciseView
 - WorkoutDetailView.swift (83)
 - WorkoutSessionView.swift (578) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
-- WorkoutsView.swift (270) — WorkoutRoute, WorkoutHistoryRow
+- WorkoutsView.swift (362) — WorkoutRoute, WorkoutHistoryRow
 
 ## tools/xtool-probe/
 - Package.swift (32)

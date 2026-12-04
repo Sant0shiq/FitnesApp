@@ -4,9 +4,10 @@ import SwiftData
 /// Переход к прошлой тренировке из истории.
 enum WorkoutRoute: Hashable {
     case detail(Workout)
+    case plan(WorkoutPlan)
 }
 
-/// Вкладка «Тренировки»: сегодняшняя тренировка, выбор A/B/C, последняя тренировка, история.
+/// Вкладка «Тренировки»: сегодняшняя тренировка, выбор A/B/C, свои программы, последняя тренировка, история.
 struct WorkoutsView: View {
     @Environment(\.modelContext) private var context
 
@@ -14,6 +15,8 @@ struct WorkoutsView: View {
     private var finished: [Workout]
     @Query(filter: #Predicate<Workout> { $0.isFinished == false }, sort: \Workout.date, order: .reverse)
     private var active: [Workout]
+    @Query(filter: #Predicate<WorkoutPlan> { $0.isArchived == false }, sort: \WorkoutPlan.position)
+    private var plans: [WorkoutPlan]
 
     /// Выбранная программа. nil — предложенная по кругу.
     @State private var selectedCode: String?
@@ -23,6 +26,11 @@ struct WorkoutsView: View {
     @State private var saveError: String?
     /// Тренировки, которые смахнули в истории: удаляются только после подтверждения.
     @State private var pendingDeletion: [Workout]?
+    /// Окно «Новая программа» и введённое в нём название.
+    @State private var showNewPlan = false
+    @State private var newPlanTitle = ""
+    /// Только что созданная программа — сразу открывается конструктор.
+    @State private var createdPlan: WorkoutPlan?
 
     var body: some View {
         let model = WorkoutsOverviewViewModel(finished: finished, active: active)
@@ -38,6 +46,8 @@ struct WorkoutsView: View {
                 } header: {
                     Text("Сегодня")
                 }
+
+                plansSection(canStart: model.active == nil)
 
                 if let last = model.lastFinished {
                     Section("Последняя тренировка") {
@@ -89,10 +99,22 @@ struct WorkoutsView: View {
                 switch route {
                 case .detail(let workout):
                     WorkoutDetailView(workout: workout)
+                case .plan(let plan):
+                    PlanEditorView(plan: plan)
                 }
             }
             .navigationDestination(item: $openedWorkout) { workout in
                 WorkoutSessionView(workout: workout)
+            }
+            .navigationDestination(item: $createdPlan) { plan in
+                PlanEditorView(plan: plan)
+            }
+            .alert("Новая программа", isPresented: $showNewPlan) {
+                TextField("Например, Верх тела", text: $newPlanTitle)
+                Button("Создать") { createPlan() }
+                Button("Отмена", role: .cancel) {}
+            } message: {
+                Text("Дальше добавишь упражнения, подходы и повторы.")
             }
             .alert("Не удалось сохранить", isPresented: Binding(
                 get: { saveError != nil },
@@ -102,6 +124,82 @@ struct WorkoutsView: View {
             } message: {
                 Text(saveError ?? "")
             }
+        }
+    }
+
+    // MARK: - Свои программы
+
+    private func plansSection(canStart: Bool) -> some View {
+        Section {
+            ForEach(plans) { plan in
+                HStack(spacing: 12) {
+                    NavigationLink(value: WorkoutRoute.plan(plan)) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(plan.title)
+                                .font(.body.weight(.semibold))
+                            Text(planSubtitle(plan))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    if canStart {
+                        Button {
+                            start(WorkoutPlanService.program(for: plan))
+                        } label: {
+                            Image(systemName: "play.circle.fill")
+                                .font(.title2)
+                                .foregroundStyle(Theme.accent)
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(plan.orderedExercises.isEmpty)
+                        .accessibilityLabel("Начать «\(plan.title)»")
+                    }
+                }
+            }
+            Button {
+                newPlanTitle = ""
+                showNewPlan = true
+            } label: {
+                Label("Создать программу", systemImage: "plus.circle.fill")
+            }
+            .accessibilityIdentifier("new-plan")
+        } header: {
+            Text("Мои программы")
+        } footer: {
+            if plans.isEmpty {
+                Text("Собери свою тренировку из упражнений справочника — она встанет рядом с A, B и C.")
+            } else if !canStart {
+                Text("Новую тренировку можно начать после завершения текущей.")
+            }
+        }
+    }
+
+    private func planSubtitle(_ plan: WorkoutPlan) -> String {
+        var parts: [String] = []
+        if !plan.focus.isEmpty { parts.append(plan.focus) }
+        parts.append("упражнений: \(plan.orderedExercises.count)")
+        let finishedCount = finished.filter { $0.templateCode == plan.code }.count
+        if finishedCount > 0 { parts.append("выполнено: \(finishedCount)") }
+        return parts.joined(separator: " · ")
+    }
+
+    private func createPlan() {
+        do {
+            createdPlan = try WorkoutPlanService.create(title: newPlanTitle, in: context)
+        } catch let error as WorkoutPlanError {
+            saveError = error.errorDescription
+        } catch {
+            saveError = "Программа не создана: не удалось сохранить. Попробуйте ещё раз."
+        }
+    }
+
+    private func start(_ program: WorkoutProgram) {
+        do {
+            let workout = try WorkoutService.startWorkout(program: program, in: context)
+            selectedCode = nil
+            openedWorkout = workout
+        } catch {
+            saveError = "Тренировка не начата: не удалось сохранить. Попробуйте ещё раз."
         }
     }
 
@@ -195,13 +293,7 @@ struct WorkoutsView: View {
                 }
 
                 Button {
-                    do {
-                        let workout = try WorkoutService.startWorkout(program: program, in: context)
-                        selectedCode = nil
-                        openedWorkout = workout
-                    } catch {
-                        saveError = "Тренировка не начата: не удалось сохранить. Попробуйте ещё раз."
-                    }
+                    start(program)
                 } label: {
                     Label("Начать тренировку", systemImage: "play.fill")
                         .font(.headline)
@@ -238,7 +330,7 @@ struct WorkoutHistoryRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(workout.templateCode)
+            Text(WorkoutPrograms.badge(code: workout.templateCode, title: workout.title))
                 .font(.system(.title3, design: .rounded, weight: .heavy))
                 .frame(width: 40, height: 40)
                 .background(Theme.accent.opacity(0.15), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
