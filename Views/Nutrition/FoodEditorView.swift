@@ -7,14 +7,34 @@ struct FoodEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: FoodEditorViewModel
     @State private var confirmDelete = false
+    /// Вызывается после сохранения нового продукта (сканер переходит к вводу граммов).
+    private var onSaved: ((Food) -> Void)?
+    /// Откуда значения: true — нашлись в Open Food Facts.
+    private var fromOpenFoodFacts = false
 
     /// food = nil — новый продукт.
     init(food: Food?) {
         _viewModel = State(initialValue: FoodEditorViewModel(food: food))
     }
 
+    /// Новый продукт по штрихкоду; product = nil — в базе не нашёлся, значения вводятся с упаковки.
+    init(barcode: String, product: BarcodeProduct?, onSaved: @escaping (Food) -> Void) {
+        _viewModel = State(initialValue: FoodEditorViewModel(barcode: barcode, product: product))
+        self.onSaved = onSaved
+        self.fromOpenFoodFacts = product != nil
+    }
+
     var body: some View {
         Form {
+            if let barcode = viewModel.barcode, !viewModel.isEditing {
+                Section {
+                    LabeledContent("Штрихкод", value: barcode)
+                } footer: {
+                    Text(fromOpenFoodFacts
+                         ? "Значения из открытой базы Open Food Facts. Сверь с упаковкой перед сохранением."
+                         : "В открытой базе продукта нет. Перепиши значения на 100 г с упаковки — в следующий раз он найдётся сразу.")
+                }
+            }
             Section {
                 TextField("Название", text: $viewModel.name)
                     .textInputAutocapitalization(.sentences)
@@ -65,7 +85,11 @@ struct FoodEditorView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Сохранить") {
                     if viewModel.save(in: context) {
-                        dismiss()
+                        if let onSaved, let food = viewModel.savedFood {
+                            onSaved(food)
+                        } else {
+                            dismiss()
+                        }
                     }
                 }
                 .fontWeight(.semibold)

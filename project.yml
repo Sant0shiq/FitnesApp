@@ -27,6 +27,7 @@ targets:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIRequiresFullScreen: NO
+        INFOPLIST_KEY_NSCameraUsageDescription: "Камера нужна, чтобы сканировать штрихкоды продуктов."
         SWIFT_EMIT_LOC_STRINGS: YES
   FitnessAppTests:
     type: bundle.unit-test
