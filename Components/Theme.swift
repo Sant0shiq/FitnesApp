@@ -99,7 +99,7 @@ struct CardModifier: ViewModifier {
 }
 
 /// Главная кнопка: белая, тёмный текст.
-struct PrimaryButtonStyle: ButtonStyle {
+struct FormaPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -116,7 +116,7 @@ struct PrimaryButtonStyle: ButtonStyle {
 }
 
 /// Второстепенная кнопка: стекло, белый текст.
-struct GlassButtonStyle: ButtonStyle {
+struct FormaGlassButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
@@ -129,14 +129,14 @@ struct GlassButtonStyle: ButtonStyle {
     }
 }
 
-extension ButtonStyle where Self == PrimaryButtonStyle {
+extension ButtonStyle where Self == FormaPrimaryButtonStyle {
     /// Белая главная кнопка темы 2.0.
-    static var primary: PrimaryButtonStyle { PrimaryButtonStyle() }
+    static var formaPrimary: FormaPrimaryButtonStyle { FormaPrimaryButtonStyle() }
 }
 
-extension ButtonStyle where Self == GlassButtonStyle {
+extension ButtonStyle where Self == FormaGlassButtonStyle {
     /// Стеклянная второстепенная кнопка темы 2.0.
-    static var glass: GlassButtonStyle { GlassButtonStyle() }
+    static var formaGlass: FormaGlassButtonStyle { FormaGlassButtonStyle() }
 }
 
 extension View {
@@ -146,7 +146,7 @@ extension View {
     }
 
     /// Стеклянная подложка без отступов.
-    func glass(cornerRadius: CGFloat = Theme.cornerRadius) -> some View {
+    func glassCard(cornerRadius: CGFloat = Theme.cornerRadius) -> some View {
         modifier(GlassBackground(cornerRadius: cornerRadius))
     }
 }

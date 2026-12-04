@@ -116,7 +116,7 @@ struct DashboardView: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.primary)
+                .buttonStyle(.formaPrimary)
 
                 NavigationLink {
                     WeightView()
@@ -125,7 +125,7 @@ struct DashboardView: View {
                         .font(.headline)
                         .frame(width: 24)
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.formaGlass)
                 .accessibilityLabel("Подробнее о весе")
             }
         }

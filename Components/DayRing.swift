@@ -32,11 +32,11 @@ struct DayRing: View {
         let f = DayRingMath.fractions(protein: protein, fat: fat, carbs: carbs, goalKcal: goalKcal)
         let colors = [Theme.protein, Theme.fat, Theme.carbs]
         var start = 0.0
-        var result: [(Double, Double, Color)] = []
+        var result: [(start: Double, end: Double, color: Color)] = []
         for (i, part) in f.enumerated() where part > 0 {
             // Небольшой зазор между сегментами, если сегмент достаточно длинный.
             let gap = part > 0.02 ? 0.006 : 0
-            result.append((start, start + part - gap, colors[i]))
+            result.append((start: start, end: start + part - gap, color: colors[i]))
             start += part
         }
         return result
@@ -67,9 +67,13 @@ struct DayRing: View {
         }
         .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(remaining >= 0
-            ? "Осталось \(remaining) килокалорий"
-            : "Сверх цели \(-remaining) килокалорий")
+        .accessibilityLabel(Text(accessibilityText(remaining)))
+    }
+}
+
+extension DayRing {
+    fileprivate func accessibilityText(_ remaining: Int) -> String {
+        remaining >= 0 ? "Осталось \(remaining) килокалорий" : "Сверх цели \(-remaining) килокалорий"
     }
 }
 

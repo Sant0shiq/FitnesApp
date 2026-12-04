@@ -51,7 +51,7 @@ struct WaistView: View {
             Text("Достаточно одного замера в неделю, утром до еды. Талия показывает, уходит ли жир, даже когда вес стоит.")
         } actions: {
             Button("Добавить замер") { showAdd = true }
-                .buttonStyle(.primary)
+                .buttonStyle(.formaPrimary)
         }
     }
 

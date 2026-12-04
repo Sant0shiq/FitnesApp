@@ -52,7 +52,7 @@ struct WeightView: View {
             Text("Взвешивайся утром натощак, после туалета. Так цифры будут сравнимы между собой.")
         } actions: {
             Button("Добавить вес") { showAdd = true }
-                .buttonStyle(.primary)
+                .buttonStyle(.formaPrimary)
         }
     }
 
