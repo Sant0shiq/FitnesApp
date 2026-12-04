@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 19058 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 19670 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -73,6 +73,7 @@
 - WeightAnalytics.swift (156) — DailyWeight, TrendPoint, PaceStatus, ChartPeriod
 - WorkoutExerciseEditing.swift (142) — WorkoutEditError, +WorkoutService
 - WorkoutHistory.swift (92) — SetSnapshot, PreviousResult, ProgressionAdvisor, +Fmt
+- WorkoutPlanService.swift (155) — WorkoutPlanError, +WorkoutPrograms
 - WorkoutPrograms.swift (104) — ExerciseDefinition, ProgramExercise, WorkoutProgram
 - WorkoutService.swift (166)
 
@@ -103,6 +104,7 @@
 - TrackingPersistenceTests.swift (79)
 - WeightSameDayTests.swift (125)
 - WorkoutExerciseEditingTests.swift (196)
+- WorkoutPlanServiceTests.swift (179)
 - WorkoutReliabilityTests.swift (326)
 - WorkoutServiceTests.swift (561)
 
@@ -125,7 +127,7 @@
 - WaterDayViewModel.swift (38) — WaterDaySummary
 - WeightEditorViewModel.swift (113)
 - WeightViewModel.swift (67)
-- WorkoutsOverviewViewModel.swift (30)
+- WorkoutsOverviewViewModel.swift (32)
 
 ## Views/Common/
 - ComingSoonView.swift (25)
@@ -184,9 +186,10 @@
 ## Views/Workouts/
 - ExerciseHistoryView.swift (162) — ChartPoint, ExerciseHistoryLink
 - ExercisePickerView.swift (162) — ExerciseGroup, NewExerciseView
+- PlanEditorView.swift (184) — PlanExerciseRow
 - WorkoutDetailView.swift (84)
 - WorkoutSessionView.swift (579) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
-- WorkoutsView.swift (271) — WorkoutRoute, WorkoutHistoryRow
+- WorkoutsView.swift (363) — WorkoutRoute, WorkoutHistoryRow
 
 ## tools/xtool-probe/
 - Package.swift (32)
