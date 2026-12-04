@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 24343 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 25103 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -40,6 +40,7 @@
 - WorkoutSet.swift (22)
 
 ## Services/
+- AICoach.swift (286) — AIProvider, AICoachConfig, CoachMessage, AICoachError, AICoachClient, CoachSummaryInput, CoachSummary
 - ActivityWeek.swift (51) — ActivityDayStat
 - AppDatabase.swift (207)
 - BackupArchive.swift (408)
@@ -59,6 +60,7 @@
 - Formatters.swift (71) — Fmt
 - HealthSync.swift (256) — HealthDayTotals, HealthVitals, HealthDataSource, HealthSyncError, HealthKitSource, HealthMath
 - HomeAIService.swift (223) — HomeAIConfig, AIFoodGuess, HomeAIError, HomeAIClient
+- KeychainStore.swift (48)
 - MealCopyService.swift (84) — MealRepeatSuggestion
 - MealMenuService.swift (186) — MealMenuError, MealDraftIngredient
 - NumberParser.swift (22)
@@ -92,6 +94,7 @@
 - WorkoutService.swift (166)
 
 ## Tests/
+- AICoachTests.swift (133)
 - ActivityWeekTests.swift (63)
 - AppDatabaseTests.swift (91)
 - BackupArchiveTests.swift (349)
@@ -153,6 +156,9 @@
 - WeightViewModel.swift (67)
 - WorkoutsOverviewViewModel.swift (32)
 
+## Views/Coach/
+- CoachChatView.swift (285) — CoachSettingsView
+
 ## Views/Common/
 - ComingSoonView.swift (25)
 - DatabaseErrorView.swift (42)
@@ -165,7 +171,7 @@
 - BackupsView.swift (264) — ExportToFilesPicker
 - HealthSettingsView.swift (135)
 - HomeAISettingsView.swift (91)
-- MoreView.swift (79)
+- MoreView.swift (87)
 - NormQuestionnaireView.swift (139)
 - SettingsView.swift (172) — NutritionGoalsView
 - WeightReminderView.swift (68)
