@@ -17,6 +17,7 @@ final class VoiceFoodParserTests: XCTestCase {
     func testSegmentsKeepCoffeeWithMilkAndSugarTogether() {
         XCTAssertEqual(VoiceFoodParser.segments("Два яйца, банан и кофе с молоком и сахаром"),
                        ["два яйца", "банан", "кофе с молоком и сахаром"])
+        XCTAssertEqual(VoiceFoodParser.segments("0,2 кг курицы, 1.5 банана"), ["0.2 кг курицы", "1.5 банана"])
     }
 
     func testGramsPiecesAndWordNumbers() {

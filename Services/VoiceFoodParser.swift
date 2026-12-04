@@ -79,7 +79,8 @@ enum VoiceFoodParser {
     /// «Кофе с молоком и сахаром» остаётся одной позицией: часть после «и» из одного слова
     /// присоединяется к предыдущей, если в ней есть «с».
     static func segments(_ text: String) -> [String] {
-        var t = " " + normalize(text) + " "
+        // «0,2 кг» и «1.5 банана» — десятичные числа, не разделители.
+        var t = " " + normalize(text).replacingOccurrences(of: #"(\d)[.,](\d)"#, with: "$1#$2", options: .regularExpression) + " "
         for separator in [",", ".", ";", " плюс ", " а также ", " потом "] {
             t = t.replacingOccurrences(of: separator, with: "|")
         }
@@ -98,7 +99,7 @@ enum VoiceFoodParser {
             }
             result += merged
         }
-        return result
+        return result.map { $0.replacingOccurrences(of: "#", with: ".") }
     }
 
     static func unit(for word: String) -> (Unit, multiplier: Double)? {
