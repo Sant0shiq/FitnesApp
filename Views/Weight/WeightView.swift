@@ -52,7 +52,7 @@ struct WeightView: View {
             Text("Взвешивайся утром натощак, после туалета. Так цифры будут сравнимы между собой.")
         } actions: {
             Button("Добавить вес") { showAdd = true }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.formaPrimary)
         }
     }
 
@@ -109,6 +109,7 @@ struct WeightView: View {
                 Text("Нажми на запись, чтобы изменить. Смахни влево, чтобы удалить.")
             }
         }
+        .midnightList()
     }
 
     private func summary(_ model: WeightViewModel) -> some View {

@@ -222,6 +222,7 @@ struct DayNutritionView: View {
                 }
             }
         }
+        .midnightList()
         .listStyle(.insetGrouped)
         .confirmDeletion($pendingDeletion, title: "Удалить запись о еде?") { items in
             delete(items)

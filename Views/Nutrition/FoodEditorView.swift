@@ -56,6 +56,7 @@ struct FoodEditorView: View {
                 }
             }
         }
+        .midnightList()
         .navigationTitle(viewModel.isEditing ? "Изменить продукт" : "Новый продукт")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

@@ -55,6 +55,7 @@ struct ExercisePickerView: View {
                     }
                 }
             }
+            .midnightList()
             .searchable(text: $search, prompt: "Поиск упражнения")
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -132,6 +133,7 @@ struct NewExerciseView: View {
                     }
                 }
             }
+            .midnightList()
             .navigationTitle("Новое упражнение")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

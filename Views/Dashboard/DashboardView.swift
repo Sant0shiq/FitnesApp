@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Главный экран «ТВОЙ ПРОГРЕСС».
+/// Главный экран «Сегодня».
 struct DashboardView: View {
     @Query(sort: \WeightEntry.date, order: .reverse) private var weights: [WeightEntry]
     @Query(sort: \WaistEntry.date, order: .reverse) private var waists: [WaistEntry]
@@ -44,16 +44,16 @@ struct DashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header
+                    nutritionCard(model)
                     weightCard(model)
                     tilesGrid(model)
-                    nutritionCard(model)
                     SupplementsTodayCard(today: today)
                     progressCard(model)
                 }
                 .padding(.horizontal, Theme.padding)
                 .padding(.bottom, 24)
             }
-            .background(Theme.background)
+            .background(MidnightBackground())
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showAddWeight) {
                 WeightEditorView(lastWeight: weights.first?.weight)
@@ -68,9 +68,8 @@ struct DashboardView: View {
             Text(Fmt.longDay(.now).capitalized)
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.secondary)
-            Text("ТВОЙ ПРОГРЕСС")
-                .font(.system(size: 34, weight: .heavy, design: .rounded))
-                .tracking(0.5)
+            Text("Сегодня")
+                .font(.system(size: 34, weight: .bold))
         }
         .padding(.top, 12)
     }
@@ -117,10 +116,7 @@ struct DashboardView: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.accent)
-                .foregroundStyle(.black)
-                .controlSize(.large)
+                .buttonStyle(.formaPrimary)
 
                 NavigationLink {
                     WeightView()
@@ -129,8 +125,7 @@ struct DashboardView: View {
                         .font(.headline)
                         .frame(width: 24)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
+                .buttonStyle(.formaGlass)
                 .accessibilityLabel("Подробнее о весе")
             }
         }
@@ -196,25 +191,31 @@ struct DashboardView: View {
     private func nutritionCard(_ model: DashboardViewModel) -> some View {
         let n = model.nutritionToday
         let goals = model.goals
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Label("Калории", systemImage: "flame.fill")
-                    .font(.headline)
-                    .foregroundStyle(Theme.calories)
-                Spacer()
-                Text("\(Fmt.int(n.kcal)) / \(Fmt.int(goals.calories)) ккал")
-                    .font(.headline.monospacedDigit())
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 16) {
+                DayRing(
+                    protein: n.protein,
+                    fat: n.fat,
+                    carbs: n.carbs,
+                    eatenKcal: n.kcal,
+                    goalKcal: goals.calories
+                )
+                VStack(alignment: .leading, spacing: 10) {
+                    MacroRow(title: "Белок", current: n.protein, goal: goals.protein, tint: Theme.protein)
+                    MacroRow(title: "Жиры", current: n.fat, goal: goals.fat, tint: Theme.fat)
+                    MacroRow(title: "Углеводы", current: n.carbs, goal: goals.carbs, tint: Theme.carbs)
+                }
             }
-            ProgressBar(value: n.kcal / Double(max(goals.calories, 1)), tint: Theme.calories)
-
-            MacroRow(title: "Белок", current: n.protein, goal: goals.protein, tint: Theme.protein)
-            MacroRow(title: "Жиры", current: n.fat, goal: goals.fat, tint: Theme.fat)
-            MacroRow(title: "Углеводы", current: n.carbs, goal: goals.carbs, tint: Theme.carbs)
-
-            if !model.hasNutritionToday {
-                Text("Сегодня еда ещё не записана")
-                    .font(.caption)
+            HStack {
+                Text("\(Fmt.int(n.kcal)) из \(Fmt.int(goals.calories)) ккал")
+                    .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
+                Spacer()
+                if !model.hasNutritionToday {
+                    Text("еда ещё не записана")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .card()

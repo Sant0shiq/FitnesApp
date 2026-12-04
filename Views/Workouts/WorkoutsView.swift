@@ -77,6 +77,7 @@ struct WorkoutsView: View {
                     }
                 }
             }
+            .midnightList()
             .navigationTitle("Тренировки")
             .confirmDeletion(
                 $pendingDeletion,

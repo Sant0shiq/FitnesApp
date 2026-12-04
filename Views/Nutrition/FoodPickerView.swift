@@ -76,6 +76,7 @@ struct FoodPickerView: View {
                     }
                 }
             }
+            .midnightList()
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Найти продукт")
             .navigationTitle("Добавить продукт")
             .navigationBarTitleDisplayMode(.inline)
