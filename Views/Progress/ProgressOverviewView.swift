@@ -24,6 +24,8 @@ struct ProgressOverviewView: View {
         List {
             StreakSection(days: activeDays)
 
+            WeekSummarySection(meals: meals, workouts: workouts, water: water, weights: weights, goals: goals)
+
             Section {
                 Picker("Период", selection: $period) {
                     ForEach(ProgressSummary.periods) { item in

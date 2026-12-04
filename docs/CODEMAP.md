@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 20293 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 20717 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -61,7 +61,9 @@
 - NutritionHelpers.swift (33) — +NutritionValues, +Food, +Fmt
 - NutritionNormCalculator.swift (170) — BodySex, ActivityLevel, BodyGoal, BodyProfile, NutritionNorm
 - OpenFoodFacts.swift (154) — Barcode, BarcodeProduct, OpenFoodFactsParser, OpenFoodFactsClient
+- ProgressInsights.swift (126) — ProgressInsight, ProgressInsightInput
 - ProgressPhotoService.swift (105) — ProgressPhotoError
+- ProgressStreak.swift (89)
 - ProgressSummary.swift (103) — WorkoutPeriodStats, WeekVolume, NutritionPeriodStats
 - SetQuickEntry.swift (40) — +WorkoutService
 - SettingsService.swift (29)
@@ -97,6 +99,7 @@
 - NutritionNormCalculatorTests.swift (75)
 - OpenFoodFactsTests.swift (104)
 - ProgressPhotoServiceTests.swift (137)
+- ProgressStreakTests.swift (118)
 - ProgressSummaryTests.swift (149)
 - SchemaV2MigrationTests.swift (109)
 - SetQuickEntryTests.swift (99)
@@ -161,7 +164,8 @@
 - PhotosView.swift (370) — PendingImage, PhotoThumbnail, NewPhotoView, PhotoDetailView
 
 ## Views/Progress/
-- ProgressOverviewView.swift (236)
+- ProgressOverviewView.swift (238)
+- StreakSection.swift (89)
 
 ## Views/Supplements/
 - IntakeEditorView.swift (76)
