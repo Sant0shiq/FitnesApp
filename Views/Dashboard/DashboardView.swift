@@ -26,8 +26,10 @@ struct DashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header
-                    DashboardDayContent(day: selectedDay, isToday: dayOffset == 0)
-                        .id(selectedDay)
+                    DashboardDayContent(day: selectedDay, isToday: dayOffset == 0) { type in
+                        foodPicker = FoodPickerRequest(day: selectedDay, mealType: type)
+                    }
+                    .id(selectedDay)
                 }
                 .padding(.horizontal, Theme.padding)
                 .padding(.bottom, 96)
@@ -138,8 +140,10 @@ private struct DashboardDayContent: View {
 
     private let day: Date
     private let isToday: Bool
+    private let onAddMeal: (MealType) -> Void
 
-    init(day: Date, isToday: Bool) {
+    init(day: Date, isToday: Bool, onAddMeal: @escaping (MealType) -> Void) {
+        self.onAddMeal = onAddMeal
         let start = DayRange.start(of: day)
         let end = DayRange.nextDayStart(after: day)
         self.day = start
@@ -164,7 +168,8 @@ private struct DashboardDayContent: View {
             if isToday && (settings.first?.goalRaw.isEmpty ?? true) {
                 normPrompt
             }
-            nutritionCard(model)
+            NutritionOverview(meals: meals, goals: model.goals, onAdd: onAddMeal)
+            ActivityWeekCard(day: day)
             tilesGrid(model)
             SupplementsTodayCard(today: day)
             timelineSection
@@ -347,41 +352,6 @@ private struct DashboardDayContent: View {
     private func workoutSubtitle(_ workout: Workout?) -> String {
         guard let workout else { return "сегодня не записана" }
         return workout.isFinished ? "завершена" : "в процессе"
-    }
-
-    // MARK: - Питание
-
-    private func nutritionCard(_ model: DashboardViewModel) -> some View {
-        let n = model.nutritionToday
-        let goals = model.goals
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 16) {
-                DayRing(
-                    protein: n.protein,
-                    fat: n.fat,
-                    carbs: n.carbs,
-                    eatenKcal: n.kcal,
-                    goalKcal: goals.calories
-                )
-                VStack(alignment: .leading, spacing: 10) {
-                    MacroRow(title: "Белок", current: n.protein, goal: goals.protein, tint: Theme.protein)
-                    MacroRow(title: "Жиры", current: n.fat, goal: goals.fat, tint: Theme.fat)
-                    MacroRow(title: "Углеводы", current: n.carbs, goal: goals.carbs, tint: Theme.carbs)
-                }
-            }
-            HStack {
-                Text("\(Fmt.int(n.kcal)) из \(Fmt.int(goals.calories)) ккал")
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                Spacer()
-                if !model.hasNutritionToday {
-                    Text("еда ещё не записана")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-        .card()
     }
 
     // MARK: - Мелкие элементы

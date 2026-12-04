@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 23309 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 23807 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -40,10 +40,12 @@
 - WorkoutSet.swift (22)
 
 ## Services/
+- ActivityWeek.swift (51) — ActivityDayStat
 - AppDatabase.swift (207)
 - BackupArchive.swift (408)
 - BackupExport.swift (137)
 - BackupImport.swift (117)
+- BodyFatEstimator.swift (53)
 - DataStore.swift (89) — SaveErrorPresenter
 - DayRange.swift (47)
 - DayTimeline.swift (91) — TimelineItem
@@ -88,9 +90,11 @@
 - WorkoutService.swift (166)
 
 ## Tests/
+- ActivityWeekTests.swift (63)
 - AppDatabaseTests.swift (91)
 - BackupArchiveTests.swift (349)
 - BackupImportTests.swift (267)
+- BodyFatEstimatorTests.swift (42)
 - DataStoreTests.swift (70)
 - DayRingMathTests.swift (32)
 - DayTimelineTests.swift (68)
@@ -151,7 +155,8 @@
 - DatabaseErrorView.swift (42)
 
 ## Views/Dashboard/
-- DashboardView.swift (413) — FoodPickerRequest, DashboardDayContent
+- DashboardBlocks.swift (203) — KcalGauge, NutritionOverview, ActivityWeekCard
+- DashboardView.swift (383) — FoodPickerRequest, DashboardDayContent
 
 ## Views/More/
 - BackupsView.swift (264) — ExportToFilesPicker
@@ -178,6 +183,7 @@
 - PhotosView.swift (370) — PendingImage, PhotoThumbnail, NewPhotoView, PhotoDetailView
 
 ## Views/Progress/
+- BodyFatView.swift (116)
 - ProgressOverviewView.swift (244)
 - StreakSection.swift (89)
 - WeekSummarySection.swift (112)
