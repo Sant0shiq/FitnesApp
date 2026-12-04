@@ -77,6 +77,7 @@ struct HealthSettingsView: View {
                 }
             }
         }
+        .midnightList()
         .navigationTitle("Apple Health")
         .task {
             if enabled { await loadVitals() }
