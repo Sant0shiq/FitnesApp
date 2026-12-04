@@ -40,6 +40,7 @@ struct SettingsView: View {
                 .accessibilityIdentifier("home-ai-settings")
             }
         }
+        .midnightList()
         .navigationTitle("Настройки")
     }
 }
@@ -93,6 +94,7 @@ struct NutritionGoalsView: View {
                 Text("Цели — ваш личный ориентир, а не медицинская рекомендация. Они действуют для всех дней, в том числе для истории; записи дневника не меняются.")
             }
         }
+        .midnightList()
         .navigationTitle("Цели питания")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

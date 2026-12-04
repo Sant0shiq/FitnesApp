@@ -69,6 +69,7 @@ struct WaistEditorView: View {
                     }
                 }
             }
+            .midnightList()
             .navigationTitle(viewModel.isEditing ? "Изменить замер" : "Новый замер")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

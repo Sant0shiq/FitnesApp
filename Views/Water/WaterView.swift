@@ -132,6 +132,7 @@ struct DayWaterView: View {
                 .buttonStyle(.plain)
             }
         }
+        .midnightList()
         .listStyle(.insetGrouped)
         .confirmDeletion($pendingDeletion, title: "Удалить запись воды?") { items in
             for entry in items where !entry.isDeleted {

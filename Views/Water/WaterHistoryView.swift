@@ -32,6 +32,7 @@ struct WaterHistoryView: View {
                         Text("Цель — текущая, \(Fmt.int(goal)) мл.")
                     }
                 }
+                .midnightList()
             }
         }
         .navigationTitle("История воды")

@@ -44,6 +44,17 @@ enum Theme {
         tab.shadowColor = UIColor.white.withAlphaComponent(0.08)
         UITabBar.appearance().standardAppearance = tab
         UITabBar.appearance().scrollEdgeAppearance = tab
+
+        // Панель навигации: прозрачная над фоном Midnight, при прокрутке — стекло.
+        let edge = UINavigationBarAppearance()
+        edge.configureWithTransparentBackground()
+        let standard = UINavigationBarAppearance()
+        standard.configureWithTransparentBackground()
+        standard.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterialDark)
+        standard.backgroundColor = UIColor(red: 0.055, green: 0.08, blue: 0.13, alpha: 0.45)
+        UINavigationBar.appearance().scrollEdgeAppearance = edge
+        UINavigationBar.appearance().standardAppearance = standard
+        UINavigationBar.appearance().compactAppearance = standard
     }
 }
 
@@ -140,6 +151,13 @@ extension ButtonStyle where Self == FormaGlassButtonStyle {
 }
 
 extension View {
+    /// Список или форма на фоне Midnight: системная серая подложка убирается, строки остаются читаемыми.
+    func midnightList() -> some View {
+        self
+            .scrollContentBackground(.hidden)
+            .background(MidnightBackground())
+    }
+
     /// Оформить содержимое как карточку.
     func card() -> some View {
         modifier(CardModifier())
