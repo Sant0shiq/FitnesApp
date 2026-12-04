@@ -55,6 +55,7 @@ final class FoodPortionViewModel {
         switch preset.unit {
         case .piece: return "≈ \(count) шт (\(preset.unitDescription))"
         case .portion: return "≈ \(count) порц. (\(preset.unitDescription))"
+        default: return "≈ \(count) (\(preset.unitDescription))"
         }
     }
 
@@ -64,15 +65,17 @@ final class FoodPortionViewModel {
     }
 
     var quickAmounts: [QuickAmount] {
+        // После штук и порций — «100 г»: всегда можно ввести и на вес.
+        let byWeight = QuickAmount(title: "100 г", grams: 100)
         if let piece = food.gramsPerPiece, piece > 0 {
             return (1...4).map { count in
                 QuickAmount(title: "\(count) шт", grams: piece * Double(count))
-            }
+            } + [byWeight]
         }
         if let preset = FoodPortions.preset(for: food) {
             return preset.quickCounts.map { count in
                 QuickAmount(title: preset.title(count: count), grams: preset.grams * count)
-            }
+            } + [byWeight]
         }
         return [50, 100, 150, 200, 250, 300].map { value in
             QuickAmount(title: "\(Int(value)) г", grams: value)

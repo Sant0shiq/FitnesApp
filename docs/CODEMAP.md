@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 21957 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 22563 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -48,10 +48,11 @@
 - DayTimeline.swift (91) — TimelineItem
 - ExerciseHistory.swift (111) — ExerciseSession, ExerciseHistorySummary
 - ExerciseSeeder.swift (34)
+- FoodCatalog2026.swift (405) — +FoodSeeder
 - FoodCatalogExtra.swift (168) — +FoodSeeder
 - FoodPhotoRecognizer.swift (152) — PhotoLabel, +CGImagePropertyOrientation
-- FoodPortions.swift (112) — PortionPreset
-- FoodSeeder.swift (101)
+- FoodPortions.swift (173) — PortionPreset
+- FoodSeeder.swift (103)
 - Formatters.swift (71) — Fmt
 - HealthSync.swift (256) — HealthDayTotals, HealthVitals, HealthDataSource, HealthSyncError, HealthKitSource, HealthMath
 - HomeAIService.swift (223) — HomeAIConfig, AIFoodGuess, HomeAIError, HomeAIClient
@@ -71,7 +72,7 @@
 - SettingsService.swift (29)
 - StoreBackup.swift (441)
 - StoreValidator.swift (167)
-- SupplementSeeder.swift (52)
+- SupplementSeeder.swift (138) — +Supplement
 - SupplementService.swift (55)
 - WaistAnalytics.swift (76) — WaistPoint
 - WaterService.swift (47)
@@ -92,9 +93,9 @@
 - DayRingMathTests.swift (32)
 - DayTimelineTests.swift (68)
 - ExerciseHistoryTests.swift (165)
-- FoodCatalogTests.swift (72)
-- FoodPhotoRecognizerTests.swift (82)
-- FoodPortionsTests.swift (140)
+- FoodCatalogTests.swift (73)
+- FoodPhotoRecognizerTests.swift (83)
+- FoodPortionsTests.swift (187)
 - HealthSyncTests.swift (135)
 - HomeAIServiceTests.swift (228) — StubURLProtocol
 - MealCopyServiceTests.swift (116)
@@ -127,7 +128,7 @@
 - BackupsViewModel.swift (161)
 - DashboardViewModel.swift (40)
 - FoodEditorViewModel.swift (133)
-- FoodPortionViewModel.swift (104)
+- FoodPortionViewModel.swift (107)
 - IntakeEditorViewModel.swift (72)
 - MealEntryFormViewModel.swift (198)
 - NutritionDayViewModel.swift (27)
