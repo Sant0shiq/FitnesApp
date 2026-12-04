@@ -20,6 +20,14 @@ struct MoreView: View {
 
                 Section {
                     NavigationLink {
+                        CoachChatView()
+                    } label: {
+                        row("AI-тренер", "sparkles", .indigo)
+                    }
+                }
+
+                Section {
+                    NavigationLink {
                         ShoppingView()
                     } label: {
                         row("Покупки", "cart.fill", .orange)
