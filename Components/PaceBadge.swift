@@ -3,7 +3,7 @@ import SwiftUI
 extension PaceStatus {
     var color: Color {
         switch self {
-        case .onTrack: return .green
+        case .onTrack: return Theme.positive
         case .tooSlow: return .yellow
         case .tooFast: return .red
         case .notEnoughData: return .gray

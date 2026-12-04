@@ -37,6 +37,7 @@ struct SupplementSettingsView: View {
                 Text("Выключенная добавка не показывается в списке «Сегодня» и в счётчике на главном экране. Её история сохраняется.")
             }
         }
+        .midnightList()
         .navigationTitle("Настройки добавок")
     }
 }
@@ -86,6 +87,7 @@ struct SupplementEditorView: View {
                     .lineLimit(1...4)
             }
         }
+        .midnightList()
         .navigationTitle(viewModel.supplement.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

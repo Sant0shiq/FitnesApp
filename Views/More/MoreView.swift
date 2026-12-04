@@ -54,6 +54,7 @@ struct MoreView: View {
                     }
                 }
             }
+            .midnightList()
             .navigationTitle("Ещё")
         }
     }

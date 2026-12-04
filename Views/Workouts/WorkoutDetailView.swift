@@ -60,6 +60,7 @@ struct WorkoutDetailView: View {
                 }
             }
         }
+        .midnightList()
         .navigationTitle(workout.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

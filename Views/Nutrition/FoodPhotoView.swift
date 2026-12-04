@@ -87,6 +87,7 @@ struct FoodPhotoView: View {
                 }
             }
         }
+        .midnightList()
         .navigationTitle("Еда по фото")
         .navigationBarTitleDisplayMode(.inline)
         .task {
