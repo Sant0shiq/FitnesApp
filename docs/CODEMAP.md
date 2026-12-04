@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 20220 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 20256 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -18,7 +18,7 @@
 - Theme.swift (171) — MidnightBackground, GlassBackground, CardModifier, FormaPrimaryButtonStyle, FormaGlassButtonStyle, +ButtonStyle, +View
 
 ## Models/
-- AppSchema.swift (80) — SchemaV1, SchemaV2, AppMigrationPlan
+- AppSchema.swift (112) — SchemaV1, SchemaV2, SchemaV3, AppMigrationPlan
 - DailyActivity.swift (20)
 - Exercise.swift (32)
 - Food.swift (61)
@@ -79,7 +79,7 @@
 - WorkoutService.swift (166)
 
 ## Tests/
-- AppDatabaseTests.swift (87)
+- AppDatabaseTests.swift (91)
 - BackupArchiveTests.swift (349)
 - BackupImportTests.swift (267)
 - DataStoreTests.swift (70)
