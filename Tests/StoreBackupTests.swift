@@ -36,6 +36,16 @@ final class StoreBackupTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: store, encoding: .utf8), "db", "сама база не меняется")
     }
 
+    /// Перед миграцией схемы копия делается, даже если сегодня копия уже была.
+    func testForcedBackupIgnoresDailyLimit() throws {
+        XCTAssertNotNil(backup(at: start))
+        XCTAssertNil(backup(at: start.addingTimeInterval(60)), "обычная копия — не чаще раза в сутки")
+        let forced = StoreBackup.backupIfNeeded(
+            storeURL: store, backupsDirectory: backups, now: start.addingTimeInterval(120), force: true)
+        XCTAssertNotNil(forced)
+        XCTAssertEqual(try String(contentsOf: XCTUnwrap(forced).appendingPathComponent("default.store"), encoding: .utf8), "db")
+    }
+
     func testNoBackupBeforeFirstLaunch() throws {
         try FileManager.default.removeItem(at: store)
         XCTAssertNil(backup(at: start))

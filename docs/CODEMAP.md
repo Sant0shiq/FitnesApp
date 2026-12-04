@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 17360 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 17476 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (26)
@@ -17,10 +17,10 @@
 - Theme.swift (37) — CardModifier, +View
 
 ## Models/
-- AppSchema.swift (41) — SchemaV1, AppMigrationPlan
+- AppSchema.swift (79) — SchemaV1, SchemaV2, AppMigrationPlan
 - DailyActivity.swift (20)
-- Exercise.swift (30)
-- Food.swift (59)
+- Exercise.swift (32)
+- Food.swift (61)
 - Goals.swift (31)
 - Meal.swift (61) — MealIngredient
 - MealEntry.swift (78) — MealType
@@ -36,8 +36,8 @@
 - WorkoutSet.swift (22)
 
 ## Services/
-- AppDatabase.swift (173)
-- BackupArchive.swift (400)
+- AppDatabase.swift (207)
+- BackupArchive.swift (408)
 - BackupExport.swift (137)
 - BackupImport.swift (117)
 - DataStore.swift (89) — SaveErrorPresenter
@@ -59,7 +59,7 @@
 - ProgressSummary.swift (103) — WorkoutPeriodStats, WeekVolume, NutritionPeriodStats
 - SetQuickEntry.swift (40) — +WorkoutService
 - SettingsService.swift (29)
-- StoreBackup.swift (439)
+- StoreBackup.swift (441)
 - StoreValidator.swift (167)
 - SupplementSeeder.swift (52)
 - SupplementService.swift (55)
@@ -72,8 +72,8 @@
 - WorkoutService.swift (166)
 
 ## Tests/
-- AppDatabaseTests.swift (75)
-- BackupArchiveTests.swift (341)
+- AppDatabaseTests.swift (87)
+- BackupArchiveTests.swift (349)
 - BackupImportTests.swift (267)
 - DataStoreTests.swift (70)
 - ExerciseHistoryTests.swift (165)
@@ -88,7 +88,7 @@
 - ProgressPhotoServiceTests.swift (137)
 - ProgressSummaryTests.swift (149)
 - SetQuickEntryTests.swift (99)
-- StoreBackupTests.swift (307)
+- StoreBackupTests.swift (317)
 - StoreRestoreTests.swift (431) — ForeignRecord
 - TestStores.swift (42)
 - TrackingPersistenceTests.swift (79)

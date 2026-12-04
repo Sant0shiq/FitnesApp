@@ -11,26 +11,33 @@ final class AppDatabaseTests: XCTestCase {
         try TestStores.makeStoreURL("app-database")
     }
 
-    /// Так база открывалась до версии схемы: `.modelContainer(for: AppSchema.models)`.
+    /// Так база открывалась до версии схемы: `.modelContainer(for: AppSchema.models)` — модели тогдашней версии 1.
     private func openLegacy(at url: URL) throws -> ModelContainer {
-        try ModelContainer(for: Schema(AppSchema.models), configurations: ModelConfiguration(url: url))
+        try ModelContainer(for: Schema(SchemaV1.models), configurations: ModelConfiguration(url: url))
     }
 
-    func testStoreCreatedBeforeVersioningOpensWithSchemaV1() throws {
+    func testStoreCreatedBeforeVersioningOpensWithCurrentSchema() throws {
         let url = try makeStoreURL()
         let day = Date(timeIntervalSince1970: 1_700_000_000)
         do {
             let context = ModelContext(try openLegacy(at: url))
-            context.insert(WeightEntry(date: day, weight: 108.4, note: "Утро"))
-            context.insert(WaterEntry(date: day, milliliters: 500))
-            let program = WorkoutProgram(code: "T", title: "Тест", focus: "", exercises: [
-                ProgramExercise(key: "bench_press", sets: 2, repMin: 5, repMax: 8)
-            ])
-            ExerciseSeeder.seedIfNeeded(in: context)
-            // `try` нужен после PR #16 (startWorkout бросает ошибки); до него — лишь предупреждение.
-            let workout = try WorkoutService.startWorkout(program: program, in: context)
-            workout.orderedExercises.first?.orderedSets.first?.weight = 100
-            workout.orderedExercises.first?.orderedSets.first?.reps = 8
+            let weight = SchemaV1.WeightEntry(date: day, weight: 108.4)
+            weight.note = "Утро"
+            context.insert(weight)
+            let water = SchemaV1.WaterEntry(milliliters: 500)
+            water.date = day
+            context.insert(water)
+            let exercise = SchemaV1.Exercise(key: "bench_press", name: "Жим штанги лёжа", muscleGroup: "Грудь")
+            let workout = SchemaV1.Workout(templateCode: "A", title: "Тренировка A")
+            let item = SchemaV1.WorkoutExercise(exerciseKey: "bench_press", position: 0)
+            let set = SchemaV1.WorkoutSet(setNumber: 1, weight: 100, reps: 8)
+            context.insert(exercise)
+            context.insert(workout)
+            context.insert(item)
+            context.insert(set)
+            item.exercise = exercise
+            item.workout = workout
+            set.workoutExercise = item
             try context.save()
         }
 
@@ -45,7 +52,7 @@ final class AppDatabaseTests: XCTestCase {
             let first = workouts.first?.orderedExercises.first?.orderedSets.first
             XCTAssertEqual(first?.weight, 100)
             XCTAssertEqual(first?.reps, 8)
-            XCTAssertFalse(try context.fetch(FetchDescriptor<Exercise>()).isEmpty)
+            XCTAssertEqual(workouts.first?.orderedExercises.first?.exercise?.name, "Жим штанги лёжа")
         }
     }
 
@@ -66,9 +73,14 @@ final class AppDatabaseTests: XCTestCase {
         XCTAssertTrue(AppDatabase.defaultConfiguration(inMemory: true).isStoredInMemoryOnly)
     }
 
-    func testSchemaV1ContainsEveryAppModel() {
-        XCTAssertEqual(SchemaV1.models.map { ObjectIdentifier($0) }, AppSchema.models.map { ObjectIdentifier($0) })
-        XCTAssertEqual(AppMigrationPlan.schemas.count, 1)
-        XCTAssertTrue(AppMigrationPlan.stages.isEmpty, "этапы миграции добавляются только вместе с новой версией схемы")
+    func testMigrationPlanGoesFromV1ToV2() {
+        XCTAssertEqual(AppMigrationPlan.schemas.map { $0.versionIdentifier }, [Schema.Version(1, 0, 0), Schema.Version(2, 0, 0)])
+        XCTAssertEqual(AppMigrationPlan.stages.count, 1)
+        XCTAssertEqual(SchemaV2.models.map { ObjectIdentifier($0) }, AppSchema.models.map { ObjectIdentifier($0) })
+        // V2 только добавляет: все сущности V1 остаются с теми же именами.
+        let v1 = Set(Schema(versionedSchema: SchemaV1.self).entities.map(\.name))
+        let v2 = Set(Schema(versionedSchema: SchemaV2.self).entities.map(\.name))
+        XCTAssertTrue(v1.isSubset(of: v2))
+        XCTAssertEqual(v2.subtracting(v1), ["WorkoutPlan", "WorkoutPlanExercise"])
     }
 }

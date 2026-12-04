@@ -1,4 +1,5 @@
 import CryptoKit
+import SwiftData
 import Foundation
 
 /// Файл резервной копии для «Файлов» (`.formabackup`): база SwiftData и фото одним файлом.
@@ -63,9 +64,16 @@ enum BackupArchive {
     }
 
     /// Текущая версия схемы в виде строки.
-    static var currentSchemaVersion: String {
-        let version = SchemaV1.versionIdentifier
-        return "\(version.major).\(version.minor).\(version.patch)"
+    static var currentSchemaVersion: String { versionString(AppSchema.Current.versionIdentifier) }
+
+    /// Версии схемы, архивы которых можно импортировать: все из плана миграций.
+    /// Архив старой версии после импорта переносится в текущую при открытии.
+    static var supportedSchemaVersions: Set<String> {
+        Set(AppMigrationPlan.schemas.map { versionString($0.versionIdentifier) })
+    }
+
+    private static func versionString(_ version: Schema.Version) -> String {
+        "\(version.major).\(version.minor).\(version.patch)"
     }
 
     // MARK: - Запись
@@ -236,7 +244,7 @@ enum BackupArchive {
     static func validate(_ manifest: Manifest) throws {
         guard manifest.format == format else { throw Failure.notBackupFile }
         guard manifest.formatVersion == formatVersion else { throw Failure.unsupportedFormat(manifest.formatVersion) }
-        guard manifest.schemaVersion == currentSchemaVersion else { throw Failure.unsupportedSchema(manifest.schemaVersion) }
+        guard supportedSchemaVersions.contains(manifest.schemaVersion) else { throw Failure.unsupportedSchema(manifest.schemaVersion) }
         guard isSafeName(manifest.storeName), manifest.storeName == StoreBackup.defaultStoreName else {
             throw Failure.invalidManifest("store name")
         }

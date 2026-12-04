@@ -1,3 +1,4 @@
+import CoreData
 import Foundation
 import OSLog
 import SwiftData
@@ -37,13 +38,40 @@ enum AppDatabase {
         ModelConfiguration(isStoredInMemoryOnly: inMemory)
     }
 
-    /// Открывает базу по версионированной схеме с планом миграций.
+    /// Открывает базу по текущей версии схемы с планом миграций (V1 → V2).
+    /// Если SwiftData не узнала версию установленной базы, пробует автоматическую лёгкую миграцию
+    /// без плана: в V2 только добавления, поэтому её достаточно. Ни один из путей не удаляет данные:
+    /// при неудаче возвращается первая ошибка, и приложение показывает экран ошибки, не трогая файл.
     static func makeContainer(configuration: ModelConfiguration) throws -> ModelContainer {
-        try ModelContainer(
-            for: Schema(versionedSchema: SchemaV1.self),
-            migrationPlan: AppMigrationPlan.self,
-            configurations: configuration
-        )
+        let schema = Schema(versionedSchema: AppSchema.Current.self)
+        do {
+            return try ModelContainer(for: schema, migrationPlan: AppMigrationPlan.self, configurations: configuration)
+        } catch {
+            logger.error("Staged migration failed, trying inferred: \(String(describing: error), privacy: .public)")
+            do {
+                return try ModelContainer(for: schema, configurations: configuration)
+            } catch let fallbackError {
+                logger.fault("Inferred migration failed too: \(String(describing: fallbackError), privacy: .public)")
+                throw error
+            }
+        }
+    }
+
+    /// Имена сущностей, под которые записана база на диске (из метаданных Core Data, без открытия).
+    /// nil — файла нет или метаданные не читаются.
+    static func storedEntityNames(at storeURL: URL, fileManager: FileManager = .default) -> Set<String>? {
+        guard fileManager.fileExists(atPath: storeURL.path) else { return nil }
+        guard let metadata = try? NSPersistentStoreCoordinator.metadataForPersistentStore(
+            ofType: NSSQLiteStoreType, at: storeURL, options: nil),
+              let hashes = metadata[NSStoreModelVersionHashesKey] as? [String: Any] else { return nil }
+        return Set(hashes.keys)
+    }
+
+    /// true — база на диске ещё в старой версии схемы и при открытии будет перенесена.
+    /// Тогда перед открытием делается внеочередная резервная копия.
+    static func storeNeedsMigration(at storeURL: URL) -> Bool {
+        guard let stored = storedEntityNames(at: storeURL) else { return false }
+        return !entityNames.isSubset(of: stored)
     }
 
     /// Открывает базу приложения; при ошибке пишет её в лог и возвращает её для экрана ошибки.
@@ -76,8 +104,13 @@ enum AppDatabase {
             if let result = restoreIfRequested(storeURL: configuration.url, backupsDirectory: backupsDirectory, now: now) {
                 lastRestore = result
             }
+            // База в старой версии схемы — копия перед миграцией, даже если сегодня копия уже была.
+            let migrating = storeNeedsMigration(at: configuration.url)
+            if migrating {
+                logger.info("Store needs migration to schema \(AppSchema.Current.versionIdentifier.major), forcing backup")
+            }
             if let backup = StoreBackup.backupIfNeeded(
-                storeURL: configuration.url, backupsDirectory: backupsDirectory, now: now) {
+                storeURL: configuration.url, backupsDirectory: backupsDirectory, now: now, force: migrating) {
                 verify(backup, storeName: configuration.url.lastPathComponent)
             }
             StoreBackup.pruneOldBackups(in: backupsDirectory)
@@ -133,13 +166,14 @@ enum AppDatabase {
 
     // MARK: - Проверка копий
 
-    /// Имена сущностей схемы V1 — других в копии быть не должно.
+    /// Имена сущностей текущей схемы — других в копии быть не должно.
+    /// Копии старой версии содержат лишь часть из них и тоже проходят проверку.
     static var entityNames: Set<String> {
-        Set(Schema(versionedSchema: SchemaV1.self).entities.map(\.name))
+        Set(Schema(versionedSchema: AppSchema.Current.self).entities.map(\.name))
     }
 
     /// Полная проверка папки с копией: точное имя файла, SQLite-целостность, сущности схемы,
-    /// открытие по SchemaV1 и чтение всех записей. Проверяется временный дубликат, копия не меняется.
+    /// открытие по текущей схеме (с миграцией временного дубликата) и чтение всех записей. Проверяется временный дубликат, копия не меняется.
     static func validateBackup(_ folder: URL, storeName: String = StoreBackup.defaultStoreName) throws {
         try StoreValidator.validate(folder: folder, storeName: storeName, knownEntities: entityNames) { url in
             try readAllRecords(at: url)
@@ -161,7 +195,7 @@ enum AppDatabase {
     /// Открывает базу по схеме и читает все записи всех моделей.
     static func readAllRecords(at url: URL) throws {
         let context = ModelContext(try makeContainer(configuration: ModelConfiguration(url: url)))
-        for model in SchemaV1.models {
+        for model in AppSchema.Current.models {
             _ = try fetchAll(model, in: context)
         }
     }
