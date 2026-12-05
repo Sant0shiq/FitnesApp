@@ -1,5 +1,6 @@
 import WidgetKit
 import SwiftUI
+import ActivityKit
 
 /// Виджет «Питание сегодня»: сколько калорий осталось, БЖУ и вода.
 /// Цифры берутся из сводки, которую приложение кладёт в App Group. Виджет ничего не записывает.
@@ -7,6 +8,7 @@ import SwiftUI
 struct FormaWidgetBundle: WidgetBundle {
     var body: some Widget {
         TodayWidget()
+        RestLiveActivityWidget()
     }
 }
 
@@ -57,7 +59,7 @@ struct TodayWidget: Widget {
     }
 }
 
-private enum WidgetColors {
+enum WidgetColors {
     static let calories = Color.orange
     static let protein = Color(red: 0.44, green: 0.66, blue: 1.0)
     static let fat = Color(red: 0.95, green: 0.79, blue: 0.30)
@@ -185,4 +187,72 @@ extension WidgetSnapshot {
         waterMl: 1500, waterGoal: 3000,
         updatedAt: .now
     )
+}
+
+// MARK: - Таймер отдыха (Live Activity)
+
+struct RestLiveActivityWidget: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: RestActivityAttributes.self) { context in
+            RestLockScreenView(context: context)
+                .activityBackgroundTint(Color(red: 0.07, green: 0.10, blue: 0.17))
+                .activitySystemActionForegroundColor(.white)
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Label("Отдых", systemImage: "timer")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.8))
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    countdown(context.state.endDate)
+                        .font(.title2.bold().monospacedDigit())
+                        .foregroundStyle(WidgetColors.water)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    ProgressView(timerInterval: Date.now...max(context.state.endDate, Date.now), countsDown: true) {
+                        EmptyView()
+                    } currentValueLabel: {
+                        EmptyView()
+                    }
+                    .tint(WidgetColors.water)
+                }
+            } compactLeading: {
+                Image(systemName: "timer").foregroundStyle(WidgetColors.water)
+            } compactTrailing: {
+                countdown(context.state.endDate)
+                    .monospacedDigit()
+                    .frame(maxWidth: 44)
+            } minimal: {
+                Image(systemName: "timer").foregroundStyle(WidgetColors.water)
+            }
+        }
+    }
+}
+
+/// Обратный отсчёт до `end`; после окончания показывает 0:00.
+private func countdown(_ end: Date) -> Text {
+    Text(timerInterval: Date.now...max(end, Date.now), countsDown: true)
+}
+
+struct RestLockScreenView: View {
+    let context: ActivityViewContext<RestActivityAttributes>
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "timer")
+                .font(.title2)
+                .foregroundStyle(WidgetColors.water)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(context.attributes.title)
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.8))
+                countdown(context.state.endDate)
+                    .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(.white)
+            }
+            Spacer()
+        }
+        .padding(16)
+    }
 }

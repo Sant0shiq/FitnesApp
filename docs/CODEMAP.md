@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 26867 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 27019 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -77,6 +77,7 @@
 - ProgressStreak.swift (89)
 - ProgressSummary.swift (103) — WorkoutPeriodStats, WeekVolume, NutritionPeriodStats
 - RecipeCatalog.swift (227) — Recipe, RecipeCalorieRange
+- RestLiveActivity.swift (34)
 - SetQuickEntry.swift (40) — +WorkoutService
 - SettingsService.swift (29)
 - ShoppingPlanner.swift (142) — MenuSelection, ShoppingNeed, ShoppingError
@@ -100,6 +101,7 @@
 - WorkoutService.swift (166)
 
 ## Shared/
+- RestActivityAttributes.swift (17)
 - WidgetSnapshot.swift (69)
 
 ## Tests/
@@ -130,6 +132,7 @@
 - ProgressStreakTests.swift (118)
 - ProgressSummaryTests.swift (149)
 - RecipeCatalogTests.swift (62)
+- RestActivityTests.swift (24)
 - SchemaV2MigrationTests.swift (109)
 - SchemaV3MigrationTests.swift (69)
 - SetQuickEntryTests.swift (99)
@@ -160,7 +163,7 @@
 - IntakeEditorViewModel.swift (72)
 - MealEntryFormViewModel.swift (199)
 - NutritionDayViewModel.swift (27)
-- RestTimerModel.swift (99)
+- RestTimerModel.swift (106)
 - SupplementEditorViewModel.swift (57)
 - SupplementsTodayViewModel.swift (34)
 - WaistEditorViewModel.swift (103)
@@ -249,7 +252,7 @@
 - WorkoutsView.swift (363) — WorkoutRoute, WorkoutHistoryRow
 
 ## Widget/
-- FormaWidget.swift (189) — FormaWidgetBundle, TodayEntry, TodayProvider, TodayWidget, WidgetColors, TodayWidgetView, +WidgetSnapshot
+- FormaWidget.swift (259) — FormaWidgetBundle, TodayEntry, TodayProvider, TodayWidget, WidgetColors, TodayWidgetView, +WidgetSnapshot, RestLiveActivityWidget, RestLockScreenView
 
 ## tools/xtool-probe/
 - Package.swift (32)
