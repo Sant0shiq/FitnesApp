@@ -21,6 +21,7 @@ struct WorkoutSessionView: View {
     /// Упражнение, которое пользователь заменяет (открыт лист выбора).
     @State private var replacing: WorkoutExercise?
     @State private var showAddExercise = false
+    @State private var showVoice = false
 
     var body: some View {
         if isClosing {
@@ -126,6 +127,15 @@ struct WorkoutSessionView: View {
                     Button("Завершить") { confirmFinish = true }
                         .fontWeight(.semibold)
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        saveEdits(reason: "before voice sets")
+                        showVoice = true
+                    } label: {
+                        Label("Подходы голосом", systemImage: "mic.fill")
+                    }
+                    .accessibilityIdentifier("voice-workout")
+                }
             }
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -166,6 +176,9 @@ struct WorkoutSessionView: View {
                     try WorkoutService.replaceExercise(item, with: exercise, in: context)
                 }
             }
+        }
+        .sheet(isPresented: $showVoice) {
+            VoiceWorkoutView(workout: workout)
         }
         .sheet(isPresented: $showAddExercise) {
             ExercisePickerView(title: "Добавить упражнение", excludedKeys: usedKeys) { exercise in
