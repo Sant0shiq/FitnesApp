@@ -74,6 +74,12 @@ enum AppDatabase {
         return !entityNames.isSubset(of: stored)
     }
 
+    /// Единственный экземпляр базы на процесс: им пользуются и экраны, и команды Siri.
+    /// Открывается один раз (вместе с копией и проверкой при запуске), повторно не открывается.
+    static let shared: Result<ModelContainer, Error> = open(
+        inMemory: ProcessInfo.processInfo.arguments.contains("-ui-testing")
+    )
+
     /// Открывает базу приложения; при ошибке пишет её в лог и возвращает её для экрана ошибки.
     static func open(inMemory: Bool) -> Result<ModelContainer, Error> {
         let configuration = defaultConfiguration(inMemory: inMemory)

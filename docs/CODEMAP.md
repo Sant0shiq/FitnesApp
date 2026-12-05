@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 26688 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 26867 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -42,7 +42,8 @@
 ## Services/
 - AICoach.swift (286) — AIProvider, AICoachConfig, CoachMessage, AICoachError, AICoachClient, CoachSummaryInput, CoachSummary
 - ActivityWeek.swift (51) — ActivityDayStat
-- AppDatabase.swift (207)
+- AppDatabase.swift (213)
+- AppShortcuts.swift (151) — ShortcutError, ShortcutTexts, AddWaterIntent, LogWeightIntent, CaloriesLeftIntent, FormaShortcuts
 - BackupArchive.swift (408)
 - BackupExport.swift (137)
 - BackupImport.swift (117)
@@ -133,6 +134,7 @@
 - SchemaV3MigrationTests.swift (69)
 - SetQuickEntryTests.swift (99)
 - ShoppingPlannerTests.swift (102)
+- ShortcutTextsTests.swift (22)
 - StoreBackupTests.swift (317)
 - StoreRestoreTests.swift (431) — ForeignRecord
 - TestStores.swift (42)
