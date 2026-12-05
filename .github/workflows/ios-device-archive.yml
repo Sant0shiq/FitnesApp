@@ -9,6 +9,8 @@ on:
       - '.github/workflows/ios-device-archive.yml'
       - 'project.yml'
       - 'App/**'
+      - 'Shared/**'
+      - 'Widget/**'
       - 'Components/**'
       - 'Models/**'
       - 'Services/**'
@@ -38,18 +40,25 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/unsigned/Payload"
           cp -R "$RUNNER_TEMP/FitnessApp.xcarchive/Products/Applications/FitnessApp.app" "$RUNNER_TEMP/unsigned/Payload/"
+          # Запасная IPA остаётся как раньше, без виджета: если расширение не поставится через Sideloadly.
+          rm -rf "$RUNNER_TEMP/unsigned/Payload/FitnessApp.app/PlugIns"
           cd "$RUNNER_TEMP/unsigned"
           zip -qry "$RUNNER_TEMP/FitnessApp-UNSIGNED-NOT-INSTALLABLE.ipa" Payload
           echo 'UNSIGNED BUILD: This IPA cannot be installed on a normal iPhone until signed with an Apple certificate and a provisioning profile.' > "$RUNNER_TEMP/README-SIGNING-REQUIRED.txt"
-      - name: Package second IPA with Apple Health entitlement (ad-hoc)
+      - name: Package second IPA with entitlements and widget (ad-hoc)
         continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
-          # Вторая копия IPA: ad-hoc подпись с entitlements Здоровья, чтобы Sideloadly мог их перенести.
+          # Вторая копия IPA: ad-hoc подпись с entitlements (Здоровье, App Group) и виджетом, чтобы Sideloadly мог их перенести.
           # Первая IPA не меняется. Если эта не установится с бесплатным Apple ID — ставить первую.
           mkdir -p "$RUNNER_TEMP/health/Payload"
           cp -R "$RUNNER_TEMP/FitnessApp.xcarchive/Products/Applications/FitnessApp.app" "$RUNNER_TEMP/health/Payload/"
+          # Сначала виджет (App Group для общей сводки), потом само приложение: вложенный код подписывается первым.
+          WIDGET="$RUNNER_TEMP/health/Payload/FitnessApp.app/PlugIns/FormaWidget.appex"
+          if [ -d "$WIDGET" ]; then
+            codesign --force --sign - --entitlements "$GITHUB_WORKSPACE/Widget/FormaWidget.entitlements" "$WIDGET"
+          fi
           codesign --force --sign - --entitlements "$GITHUB_WORKSPACE/App/FitnessApp.entitlements" "$RUNNER_TEMP/health/Payload/FitnessApp.app"
           codesign -d --entitlements - "$RUNNER_TEMP/health/Payload/FitnessApp.app" 2>&1 | grep -q healthkit
           cd "$RUNNER_TEMP/health"

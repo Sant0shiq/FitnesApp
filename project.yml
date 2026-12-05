@@ -9,6 +9,9 @@ settings:
     TARGETED_DEVICE_FAMILY: '1,2'
     GENERATE_INFOPLIST_FILE: YES
     CODE_SIGNING_ALLOWED: NO
+    # Одна версия у приложения и виджета: иначе iOS может не принять встроенное расширение.
+    MARKETING_VERSION: '2.0'
+    CURRENT_PROJECT_VERSION: '1'
     ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
 targets:
   FitnessApp:
@@ -21,6 +24,10 @@ targets:
       - path: Services
       - path: ViewModels
       - path: Views
+      - path: Shared
+    dependencies:
+      # Виджет «Питание сегодня» встраивается в приложение (PlugIns/FormaWidget.appex).
+      - target: FormaWidget
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fitnessapp.personaltracker
@@ -33,6 +40,26 @@ targets:
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Микрофон нужен, чтобы записывать еду голосом."
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Распознавание речи превращает сказанное в список продуктов. На поддерживаемых iPhone оно работает без интернета."
         SWIFT_EMIT_LOC_STRINGS: YES
+  FormaWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widget
+      - path: Shared
+    info:
+      path: SupportFiles/FormaWidget-Info.plist
+      properties:
+        CFBundleDisplayName: Forma
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fitnessapp.personaltracker.widget
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: Widget/FormaWidget.entitlements
+        SKIP_INSTALL: YES
   FitnessAppTests:
     type: bundle.unit-test
     platform: iOS

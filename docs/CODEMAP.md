@@ -1,11 +1,11 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 25748 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 26112 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
-- RootTabView.swift (101) — AppTab
+- RootTabView.swift (106) — AppTab
 
 ## Components/
 - DayRing.swift (85) — DayRingMath
@@ -90,11 +90,15 @@
 - WeekSummary.swift (130) — WeekDayStat
 - WeightAnalytics.swift (156) — DailyWeight, TrendPoint, PaceStatus, ChartPeriod
 - WeightReminder.swift (76)
+- WidgetBridge.swift (42)
 - WorkoutExerciseEditing.swift (142) — WorkoutEditError, +WorkoutService
 - WorkoutHistory.swift (92) — SetSnapshot, PreviousResult, ProgressionAdvisor, +Fmt
 - WorkoutPlanService.swift (155) — WorkoutPlanError, +WorkoutPrograms
 - WorkoutPrograms.swift (104) — ExerciseDefinition, ProgramExercise, WorkoutProgram
 - WorkoutService.swift (166)
+
+## Shared/
+- WidgetSnapshot.swift (69)
 
 ## Tests/
 - AICoachTests.swift (133)
@@ -135,6 +139,7 @@
 - VoiceFoodParserTests.swift (54)
 - WeekSummaryTests.swift (72)
 - WeightSameDayTests.swift (125)
+- WidgetSnapshotTests.swift (59)
 - WorkoutExerciseEditingTests.swift (196)
 - WorkoutPlanServiceTests.swift (179)
 - WorkoutReliabilityTests.swift (326)
@@ -237,6 +242,9 @@
 - WorkoutDetailView.swift (84)
 - WorkoutSessionView.swift (579) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
 - WorkoutsView.swift (363) — WorkoutRoute, WorkoutHistoryRow
+
+## Widget/
+- FormaWidget.swift (189) — FormaWidgetBundle, TodayEntry, TodayProvider, TodayWidget, WidgetColors, TodayWidgetView, +WidgetSnapshot
 
 ## tools/xtool-probe/
 - Package.swift (32)
