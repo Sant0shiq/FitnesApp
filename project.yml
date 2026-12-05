@@ -1,6 +1,8 @@
 name: FitnessApp
 options:
   bundleIdPrefix: com.fitnessapp
+  # Русский — основной язык: так Siri узнаёт фразы команд («Добавь воду в …»).
+  developmentLanguage: ru
   deploymentTarget:
     iOS: '17.0'
 settings:
