@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 26112 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 26688 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -85,6 +85,7 @@
 - SupplementSeeder.swift (138) — +Supplement
 - SupplementService.swift (55)
 - VoiceFoodParser.swift (223) — VoiceFoodRef, VoiceFoodItem
+- VoiceWorkoutParser.swift (243) — VoiceExerciseRef, VoiceSetDraft, +WorkoutService
 - WaistAnalytics.swift (76) — WaistPoint
 - WaterService.swift (47)
 - WeekSummary.swift (130) — WeekDayStat
@@ -137,6 +138,7 @@
 - TestStores.swift (42)
 - TrackingPersistenceTests.swift (79)
 - VoiceFoodParserTests.swift (54)
+- VoiceWorkoutParserTests.swift (122)
 - WeekSummaryTests.swift (72)
 - WeightSameDayTests.swift (125)
 - WidgetSnapshotTests.swift (59)
@@ -239,8 +241,9 @@
 - ExerciseHistoryView.swift (162) — ChartPoint, ExerciseHistoryLink
 - ExercisePickerView.swift (162) — ExerciseGroup, NewExerciseView
 - PlanEditorView.swift (185) — PlanExerciseRow
+- VoiceWorkoutView.swift (198)
 - WorkoutDetailView.swift (84)
-- WorkoutSessionView.swift (579) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
+- WorkoutSessionView.swift (592) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
 - WorkoutsView.swift (363) — WorkoutRoute, WorkoutHistoryRow
 
 ## Widget/
