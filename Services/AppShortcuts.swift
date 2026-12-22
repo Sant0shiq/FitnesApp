@@ -115,6 +115,29 @@ struct CaloriesLeftIntent: AppIntent {
     }
 }
 
+/// Открывает голосового помощника на главной: «Голосовой помощник в FitnessApp».
+/// Сам ничего не записывает: запись — на экране помощника после подтверждения.
+struct OpenVoiceAssistantIntent: AppIntent {
+    static let title: LocalizedStringResource = "Голосовой помощник"
+    static let description: IntentDescription? = IntentDescription("Открывает Forma с микрофоном: еда, вода, вес и подходы одной фразой.")
+    static let openAppWhenRun = true
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        VoiceAssistantLauncher.requestOpen()
+        return .result()
+    }
+}
+
+/// Флаг «открыть помощника», который видят RootTabView и главная.
+enum VoiceAssistantLauncher {
+    static let pendingKey = "voiceAssistant.pending"
+
+    static func requestOpen(defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: pendingKey)
+    }
+}
+
 /// Фразы для Siri. Название приложения обязательно в каждой фразе (требование Apple).
 struct FormaShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
@@ -136,6 +159,16 @@ struct FormaShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Записать вес",
             systemImageName: "scalemass.fill"
+        )
+        AppShortcut(
+            intent: OpenVoiceAssistantIntent(),
+            phrases: [
+                "Голосовой помощник в \(.applicationName)",
+                "Запиши голосом в \(.applicationName)",
+                "\(.applicationName) помощник"
+            ],
+            shortTitle: "Голосовой помощник",
+            systemImageName: "mic.fill"
         )
         AppShortcut(
             intent: CaloriesLeftIntent(),
