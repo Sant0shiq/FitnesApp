@@ -1,11 +1,11 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 27019 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 27679 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
-- RootTabView.swift (106) — AppTab
+- RootTabView.swift (111) — AppTab
 
 ## Components/
 - DayRing.swift (85) — DayRingMath
@@ -43,7 +43,7 @@
 - AICoach.swift (286) — AIProvider, AICoachConfig, CoachMessage, AICoachError, AICoachClient, CoachSummaryInput, CoachSummary
 - ActivityWeek.swift (51) — ActivityDayStat
 - AppDatabase.swift (213)
-- AppShortcuts.swift (151) — ShortcutError, ShortcutTexts, AddWaterIntent, LogWeightIntent, CaloriesLeftIntent, FormaShortcuts
+- AppShortcuts.swift (184) — ShortcutError, ShortcutTexts, AddWaterIntent, LogWeightIntent, CaloriesLeftIntent, OpenVoiceAssistantIntent, VoiceAssistantLauncher, FormaShortcuts
 - BackupArchive.swift (408)
 - BackupExport.swift (137)
 - BackupImport.swift (117)
@@ -86,6 +86,7 @@
 - StoreValidator.swift (167)
 - SupplementSeeder.swift (138) — +Supplement
 - SupplementService.swift (55)
+- VoiceAssistantParser.swift (189) — VoiceCommand
 - VoiceFoodParser.swift (223) — VoiceFoodRef, VoiceFoodItem
 - VoiceWorkoutParser.swift (243) — VoiceExerciseRef, VoiceSetDraft, +WorkoutService
 - WaistAnalytics.swift (76) — WaistPoint
@@ -142,6 +143,7 @@
 - StoreRestoreTests.swift (431) — ForeignRecord
 - TestStores.swift (42)
 - TrackingPersistenceTests.swift (79)
+- VoiceAssistantParserTests.swift (115)
 - VoiceFoodParserTests.swift (54)
 - VoiceWorkoutParserTests.swift (122)
 - WeekSummaryTests.swift (72)
@@ -183,7 +185,8 @@
 
 ## Views/Dashboard/
 - DashboardBlocks.swift (203) — KcalGauge, NutritionOverview, ActivityWeekCard
-- DashboardView.swift (383) — FoodPickerRequest, DashboardDayContent
+- DashboardView.swift (419) — FoodPickerRequest, DashboardDayContent
+- VoiceAssistantView.swift (282)
 
 ## Views/More/
 - BackupsView.swift (264) — ExportToFilesPicker

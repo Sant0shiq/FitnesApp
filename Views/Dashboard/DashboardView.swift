@@ -14,6 +14,8 @@ struct DashboardView: View {
     @State private var foodPicker: FoodPickerRequest?
     @State private var showAddWeight = false
     @State private var waterAdded = false
+    @State private var showAssistant = false
+    @AppStorage(VoiceAssistantLauncher.pendingKey) private var assistantPending = false
 
     init(today: Date = Calendar.current.startOfDay(for: .now)) {
         self.today = Calendar.current.startOfDay(for: today)
@@ -36,14 +38,26 @@ struct DashboardView: View {
             }
             .background(MidnightBackground())
             .toolbar(.hidden, for: .navigationBar)
-            .overlay(alignment: .bottomTrailing) { addButton }
+            .overlay(alignment: .bottomTrailing) {
+                VStack(spacing: 12) {
+                    assistantButton
+                    addButton
+                }
+                .padding(.trailing, Theme.padding + 4)
+                .padding(.bottom, 16)
+            }
             .sheet(item: $foodPicker) { request in
                 FoodPickerView(day: request.day, mealType: request.mealType)
+            }
+            .sheet(isPresented: $showAssistant) {
+                VoiceAssistantView()
             }
             .sheet(isPresented: $showAddWeight) {
                 WeightEditorView(lastWeight: weights.first?.weight)
             }
             .sensoryFeedback(.success, trigger: waterAdded)
+            .onAppear(perform: openAssistantIfRequested)
+            .onChange(of: assistantPending) { _, _ in openAssistantIfRequested() }
         }
     }
 
@@ -85,7 +99,31 @@ struct DashboardView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    // MARK: - Кнопка «+»
+    // MARK: - Голосовой помощник и кнопка «+»
+
+    private func openAssistantIfRequested() {
+        guard assistantPending else { return }
+        assistantPending = false
+        showAssistant = true
+    }
+
+    /// Еда, вода, вес и подходы одной фразой (запись после подтверждения).
+    private var assistantButton: some View {
+        Button {
+            showAssistant = true
+        } label: {
+            Image(systemName: "mic.fill")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.primary)
+                .frame(width: 48, height: 48)
+                .background(.ultraThinMaterial, in: Circle())
+                .overlay(Circle().stroke(Color.white.opacity(0.15)))
+                .shadow(color: .black.opacity(0.3), radius: 10, y: 5)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Голосовой помощник")
+        .accessibilityIdentifier("dashboard-voice")
+    }
 
     private var addButton: some View {
         Menu {
@@ -115,8 +153,6 @@ struct DashboardView: View {
                 .background(Theme.accent, in: Circle())
                 .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
         }
-        .padding(.trailing, Theme.padding + 4)
-        .padding(.bottom, 16)
         .accessibilityLabel("Добавить")
         .accessibilityIdentifier("dashboard-add")
     }

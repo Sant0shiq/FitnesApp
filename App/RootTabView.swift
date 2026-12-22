@@ -16,6 +16,8 @@ struct RootTabView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @State private var selection: AppTab = .home
+    /// Siri: «Голосовой помощник в FitnessApp» — переходим на главную, она откроет помощника.
+    @AppStorage(VoiceAssistantLauncher.pendingKey) private var assistantPending = false
     /// Начало текущего календарного дня. Меняется после полуночи.
     @State private var today: Date = DayRange.start(of: .now)
 
@@ -69,6 +71,9 @@ struct RootTabView: View {
             if newPhase == .background {
                 WidgetBridge.update(in: context)
             }
+        }
+        .onChange(of: assistantPending) { _, pending in
+            if pending { selection = .home }
         }
         // Полночь наступила, пока приложение открыто.
         .onReceive(
