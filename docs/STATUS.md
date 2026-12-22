@@ -28,7 +28,7 @@
 Только добавления: `PantryItem` («Дома есть») и `ShoppingItem` (покупки). Лёгкая миграция V2 → V3, перед ней внеочередная копия (как для V2). Ветка `feat/pantry-shopping`.
 
 ## Apple Watch (2026-12-22)
-Sideloadly вырезает приложение часов из IPA («Watch apps will be stripped», бесплатный Apple ID, iOS 27.2.1: github.com/pookjw/HermesEnabler/issues/43). Ставится только через Xcode на Mac или платный аккаунт/TestFlight. Код часов — отдельным PR, обычная IPA от него не зависит.
+Sideloadly вырезает приложение часов из IPA («Watch apps will be stripped», бесплатный Apple ID, iOS 27.2.1: github.com/pookjw/HermesEnabler/issues/43). Ставится только через Xcode на Mac или платный аккаунт/TestFlight. Цель `FormaWatch` (watchOS 10+, `WatchApp/`) не встроена в приложение iPhone, IPA от неё не зависят. Часы: сводка дня, подход голосом (диктовка → разбор на iPhone → подтверждение на часах), вода +250 с подтверждением. Связь — WatchConnectivity (`PhoneWatchBridge`, `WatchCommandHandler`), база остаётся на iPhone. На часах не проверено.
 
 ## Открытые вопросы владельцу
 - IPA подписывается бесплатным Apple ID или платным аккаунтом? (виджеты, App Groups, Siri)
