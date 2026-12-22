@@ -141,4 +141,54 @@ final class FitnessNavigationUITests: XCTestCase {
         start.tap()
         XCTAssertTrue(app.buttons["Завершить"].firstMatch.waitForExistence(timeout: 10))
     }
+
+    /// Свайп по тренировке в истории только спрашивает: без «Удалить» тренировка остаётся.
+    func testSwipeDeleteWorkoutInHistoryAsksForConfirmation() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing"]
+        app.launch()
+
+        // Пустая тренировка A: начать и сразу завершить — она попадает в историю.
+        app.tabBars.buttons["Тренировки"].tap()
+        let start = app.buttons["Начать тренировку"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        start.tap()
+        let finish = app.buttons["Завершить"].firstMatch
+        XCTAssertTrue(finish.waitForExistence(timeout: 10))
+        finish.tap()
+        let finishDialog = app.sheets.firstMatch
+        XCTAssertTrue(finishDialog.waitForExistence(timeout: 5))
+        finishDialog.buttons["Завершить"].tap()
+        XCTAssertTrue(app.navigationBars["Тренировки"].waitForExistence(timeout: 10))
+
+        // Тренировка видна в «Последняя тренировка» и в «История»; удаление свайпом — только в истории,
+        // это нижняя из строк. Список прокручиваем вниз: история может быть ниже экрана.
+        let rows = app.cells.containing(.staticText, identifier: "Тренировка A")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
+        app.swipeUp()
+        func historyRow() -> XCUIElement { rows.element(boundBy: max(rows.count - 1, 0)) }
+        XCTAssertTrue(historyRow().waitForExistence(timeout: 10))
+
+        let swipeDelete = app.buttons.matching(NSPredicate(format: "label IN %@", ["Delete", "Удалить"])).firstMatch
+        let dialog = app.sheets.firstMatch
+
+        historyRow().swipeLeft()
+        XCTAssertTrue(swipeDelete.waitForExistence(timeout: 5))
+        swipeDelete.tap()
+        XCTAssertTrue(dialog.waitForExistence(timeout: 5))
+        XCTAssertTrue(dialog.staticTexts["Удалить тренировку?"].exists)
+        dialog.buttons["Отмена"].tap()
+        XCTAssertTrue(historyRow().waitForExistence(timeout: 5), "после «Отмена» тренировка остаётся")
+
+        // Повторный свайп после «Отмена» снова открывает кнопку (с `.onDelete` она пропадала).
+        historyRow().swipeLeft()
+        XCTAssertTrue(swipeDelete.waitForExistence(timeout: 5))
+        swipeDelete.tap()
+        XCTAssertTrue(dialog.waitForExistence(timeout: 5))
+        dialog.buttons["Удалить"].tap()
+        // История пуста. Строки «Тренировка A» не считаем: без истории по плану снова A,
+        // и её название показывает карточка «Сегодня».
+        XCTAssertTrue(app.staticTexts["Завершённые тренировки появятся здесь."].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Последняя тренировка"].exists)
+    }
 }

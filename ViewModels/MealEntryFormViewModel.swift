@@ -50,6 +50,20 @@ final class MealEntryFormViewModel {
         basis = .per100g
     }
 
+    /// Новая запись с заполненными значениями на 100 г (например, оценка AI).
+    init(day: Date, mealType: MealType, name: String, grams: Double, per100g: NutritionValues) {
+        editingEntry = nil
+        self.day = day
+        self.mealType = mealType
+        self.name = name
+        gramsText = Fmt.compact(grams)
+        kcalText = Fmt.compact(per100g.kcal)
+        proteinText = Fmt.compact(per100g.protein)
+        fatText = Fmt.compact(per100g.fat)
+        carbsText = Fmt.compact(per100g.carbs)
+        basis = .per100g
+    }
+
     /// Редактирование существующей записи. Значения показываются «на 100 г»,
     /// чтобы при изменении граммов КБЖУ пересчитывались автоматически.
     init(entry: MealEntry) {
@@ -138,44 +152,47 @@ final class MealEntryFormViewModel {
     func save(in context: ModelContext) -> Bool {
         guard canSave, let grams, let totals else { return false }
 
-        if let entry = editingEntry {
-            entry.name = trimmedName
-            entry.grams = grams
-            entry.kcal = totals.kcal
-            entry.protein = totals.protein
-            entry.fat = totals.fat
-            entry.carbs = totals.carbs
-            entry.mealType = mealType
-        } else {
-            context.insert(MealEntry(
-                date: DayRange.entryDate(for: day),
-                mealType: mealType,
-                name: trimmedName,
-                grams: grams,
-                nutrition: totals
-            ))
-            if saveToBase, let per100 {
-                let food = Food(
+        return DataStore.perform(context, action: "save meal entry", failure: "Запись о еде не сохранена.") {
+            if let entry = editingEntry {
+                entry.name = trimmedName
+                entry.grams = grams
+                entry.kcal = totals.kcal
+                entry.protein = totals.protein
+                entry.fat = totals.fat
+                entry.carbs = totals.carbs
+                entry.mealType = mealType
+            } else {
+                context.insert(MealEntry(
+                    date: DayRange.entryDate(for: day),
+                    mealType: mealType,
                     name: trimmedName,
-                    category: "Мои продукты",
-                    kcalPer100g: per100.kcal,
-                    proteinPer100g: per100.protein,
-                    fatPer100g: per100.fat,
-                    carbsPer100g: per100.carbs,
-                    isCustom: true
-                )
-                food.lastUsedAt = .now
-                food.lastGrams = grams
-                context.insert(food)
+                    grams: grams,
+                    nutrition: totals
+                ))
+                try PantryConsumption.consume([ShoppingNeed(name: trimmedName, grams: grams)], in: context)
+                if saveToBase, let per100 {
+                    let food = Food(
+                        name: trimmedName,
+                        category: "Мои продукты",
+                        kcalPer100g: per100.kcal,
+                        proteinPer100g: per100.protein,
+                        fatPer100g: per100.fat,
+                        carbsPer100g: per100.carbs,
+                        isCustom: true
+                    )
+                    food.lastUsedAt = .now
+                    food.lastGrams = grams
+                    context.insert(food)
+                }
             }
         }
-        try? context.save()
-        return true
     }
 
-    func delete(in context: ModelContext) {
-        guard let entry = editingEntry else { return }
-        context.delete(entry)
-        try? context.save()
+    @discardableResult
+    func delete(in context: ModelContext) -> Bool {
+        guard let entry = editingEntry else { return false }
+        return DataStore.perform(context, action: "delete meal entry", failure: "Запись о еде не удалена.") {
+            context.delete(entry)
+        }
     }
 }

@@ -23,27 +23,32 @@ enum SupplementService {
     @discardableResult
     static func markTaken(_ supplement: Supplement, in context: ModelContext, now: Date = .now) -> Bool {
         guard intakes(forKey: supplement.key, on: now, in: context).isEmpty else { return false }
-        addIntake(of: supplement, dose: supplement.dose, unit: supplement.unit, date: now, in: context)
-        return true
+        return addIntake(of: supplement, dose: supplement.dose, unit: supplement.unit, date: now, in: context)
     }
 
-    /// Явное добавление приёма (в том числе второго и следующих за день).
-    static func addIntake(of supplement: Supplement, dose: String, unit: String, date: Date, in context: ModelContext) {
-        let intake = SupplementIntake(snapshotOf: supplement, date: date, doseTaken: dose, unit: unit)
-        context.insert(intake)
-        intake.supplement = supplement
-        try? context.save()
+    /// Явное добавление приёма (в том числе второго и следующих за день). false — не сохранилось.
+    @discardableResult
+    static func addIntake(of supplement: Supplement, dose: String, unit: String, date: Date, in context: ModelContext) -> Bool {
+        DataStore.perform(context, action: "add intake", failure: "Приём добавки не записан.") {
+            let intake = SupplementIntake(snapshotOf: supplement, date: date, doseTaken: dose, unit: unit)
+            context.insert(intake)
+            intake.supplement = supplement
+        }
     }
 
     /// Отменяет последний приём добавки за день.
-    static func undoLastIntake(of supplement: Supplement, on day: Date, in context: ModelContext) {
-        guard let last = intakes(forKey: supplement.key, on: day, in: context).last else { return }
-        context.delete(last)
-        try? context.save()
+    @discardableResult
+    static func undoLastIntake(of supplement: Supplement, on day: Date, in context: ModelContext) -> Bool {
+        guard let last = intakes(forKey: supplement.key, on: day, in: context).last else { return false }
+        return DataStore.perform(context, action: "undo intake", failure: "Приём не отменён.") {
+            context.delete(last)
+        }
     }
 
-    static func delete(_ intake: SupplementIntake, in context: ModelContext) {
-        context.delete(intake)
-        try? context.save()
+    @discardableResult
+    static func delete(_ intake: SupplementIntake, in context: ModelContext) -> Bool {
+        DataStore.perform(context, action: "delete intake", failure: "Запись о приёме не удалена.") {
+            context.delete(intake)
+        }
     }
 }

@@ -14,9 +14,14 @@ enum FoodSeeder {
         let fat: Double
         let carbs: Double
         var gramsPerPiece: Double? = nil
+        /// Обычная порция (коса, чашка, стакан…), если продукт едят не на вес.
+        var portion: PortionPreset? = nil
     }
 
-    static var items: [Item] {
+    /// Вся встроенная база: исходный список и дополнения из `FoodCatalogExtra.swift`.
+    static var items: [Item] { baseItems + extraItems + items2026 }
+
+    static var baseItems: [Item] {
         [
             Item(name: "Куриная грудка (сырая)", category: "Мясо и рыба", kcal: 110, protein: 23.1, fat: 1.2, carbs: 0),
             Item(name: "Говядина постная (сырая)", category: "Мясо и рыба", kcal: 187, protein: 18.9, fat: 12.4, carbs: 0),
@@ -91,7 +96,7 @@ enum FoodSeeder {
             inserted = true
         }
         if inserted {
-            try? context.save()
+            saveSeed(context, reason: "seed foods")
         }
     }
 }

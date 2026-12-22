@@ -49,6 +49,13 @@ enum Fmt {
         date.formatted(.dateTime.day().month(.abbreviated))
     }
 
+    /// «Декабрь 2026»
+    static func monthYear(_ date: Date) -> String {
+        let text = date.formatted(.dateTime.month(.wide).year())
+            .replacingOccurrences(of: " г.", with: "")
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
     /// «понедельник, 20 октября»
     static func longDay(_ date: Date) -> String {
         date.formatted(.dateTime.weekday(.wide).day().month(.wide))

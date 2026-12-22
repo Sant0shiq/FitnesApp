@@ -1,23 +1,22 @@
+import SwiftData
 import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
 
 /// «Резервные копии»: какие копии есть на iPhone и восстановление данных из выбранной.
 /// Открытую базу подменить нельзя, поэтому восстановление выполняется при следующем запуске.
 struct BackupsView: View {
+    @Environment(\.modelContext) private var context
     @State private var model = BackupsViewModel()
+    @State private var saveError: String?
+    @State private var showImporter = false
     @State private var pending: BackupsViewModel.Item?
 
     var body: some View {
         List {
             if let result = AppDatabase.lastRestore {
                 Section {
-                    if result.succeeded {
-                        Label("Данные восстановлены из копии.", systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
-                    } else {
-                        Label("Восстановить не удалось: копия не открылась. Данные остались прежними.",
-                              systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
-                    }
+                    restoreResult(result.outcome)
                 }
             }
 
@@ -35,6 +34,8 @@ struct BackupsView: View {
                 }
             }
 
+            exportSection
+
             Section {
                 if model.backups.isEmpty {
                     Text("Копий пока нет. Первая появится при следующем запуске приложения.")
@@ -47,7 +48,19 @@ struct BackupsView: View {
             } header: {
                 Text("Копии на этом iPhone")
             } footer: {
-                Text("Копия делается автоматически при запуске, не чаще раза в сутки. «Проверена» — после этой копии данные открылись без ошибок. Копии хранятся только на этом iPhone: удаление приложения стирает и их.")
+                Text("Копия делается автоматически при запуске, не чаще раза в сутки. «Проверена» — сама копия открылась и все записи в ней прочитались. Копии хранятся только на этом iPhone: удаление приложения стирает и их.")
+            }
+
+            if !model.imported.isEmpty {
+                Section {
+                    ForEach(model.imported) { item in
+                        row(item, badge: item.isVerified ? "Из файла · проверена" : "Из файла")
+                    }
+                } header: {
+                    Text("Загруженные из «Файлов»")
+                } footer: {
+                    Text("Дата — когда копия была сделана.")
+                }
             }
 
             if !model.replaced.isEmpty {
@@ -68,8 +81,29 @@ struct BackupsView: View {
                 }
             }
         }
+        .midnightList()
         .navigationTitle("Резервные копии")
         .onAppear { model.load() }
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.data]) { result in
+            if case .success(let file) = result {
+                Task { await model.importBackup(from: file) }
+            }
+        }
+        // Загруженная копия сразу предлагается к восстановлению — тем же подтверждением, что и любая копия.
+        .onChange(of: model.justImported) { _, item in
+            if let item {
+                pending = item
+                model.justImported = nil
+            }
+        }
+        .sheet(
+            isPresented: Binding(get: { model.exportedFile != nil }, set: { if !$0 { model.finishExport() } })
+        ) {
+            if let file = model.exportedFile {
+                ExportToFilesPicker(file: file) { model.finishExport() }
+                    .ignoresSafeArea()
+            }
+        }
         .confirmationDialog(
             "Восстановить данные?",
             isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
@@ -85,6 +119,80 @@ struct BackupsView: View {
             }
         } message: { item in
             Text("Записи, сделанные после \(dateText(item.date)), пропадут из приложения. Текущие данные не удаляются: они сохранятся в разделе «Данные до восстановления». Восстановление начнётся при следующем запуске.")
+        }
+    }
+
+    private var exportSection: some View {
+        Section {
+            Button {
+                exportCurrentData()
+            } label: {
+                HStack {
+                    Label("Сохранить копию в «Файлы»", systemImage: "square.and.arrow.down")
+                    Spacer()
+                    if model.isExporting {
+                        ProgressView()
+                    }
+                }
+            }
+            .disabled(model.isExporting)
+            if let message = saveError ?? model.exportError {
+                Text(message).foregroundStyle(.red)
+            }
+            Button {
+                showImporter = true
+            } label: {
+                HStack {
+                    Label("Загрузить копию из «Файлов»", systemImage: "square.and.arrow.up")
+                    Spacer()
+                    if model.isImporting {
+                        ProgressView()
+                    }
+                }
+            }
+            .disabled(model.isImporting || model.requested != nil)
+            if let message = model.importError {
+                Text(message).foregroundStyle(.red)
+            }
+        } header: {
+            Text("Копия вне iPhone")
+        } footer: {
+            Text("Все записи и фото одним файлом. Сохраните его в iCloud Drive или на компьютер: такая копия переживёт удаление приложения. Перед сохранением и при загрузке файл проверяется целиком; загрузка сама ничего не меняет — восстановление только после подтверждения.")
+        }
+    }
+
+    /// Сначала сохраняет несохранённые правки, иначе они не попадут в копию.
+    private func exportCurrentData() {
+        saveError = nil
+        do {
+            try context.save()
+        } catch {
+            saveError = "Не удалось сохранить последние изменения. Копия не создана."
+            return
+        }
+        let configuration = context.container.configurations.first
+        let storeURL = configuration?.isStoredInMemoryOnly == false ? configuration?.url : nil
+        Task { await model.exportCurrentData(storeURL: storeURL) }
+    }
+
+    @ViewBuilder
+    private func restoreResult(_ outcome: AppDatabase.RestoreResult.Outcome) -> some View {
+        switch outcome {
+        case .restored:
+            Label("Данные восстановлены из копии.", systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+        case .failed:
+            Label("Восстановить не удалось: копия не прошла проверку. Данные остались прежними.",
+                  systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+        case .requestNotRemoved:
+            Label("Восстановление не выполнено: не удалось подготовить его безопасно. Данные остались прежними.",
+                  systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+        case .interruptedAndRolledBack:
+            Label("Прошлое восстановление прервалось. Прежние данные возвращены на место.",
+                  systemImage: "arrow.uturn.backward.circle.fill")
+                .foregroundStyle(.orange)
         }
     }
 
@@ -122,9 +230,34 @@ struct BackupsView: View {
     }
 }
 
+/// Системное окно «Сохранить в Файлы» для готового файла копии (копирует файл, оригинал остаётся у приложения).
+struct ExportToFilesPicker: UIViewControllerRepresentable {
+    let file: URL
+    let onFinish: () -> Void
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator(onFinish: onFinish) }
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let onFinish: () -> Void
+        init(onFinish: @escaping () -> Void) { self.onFinish = onFinish }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { onFinish() }
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { onFinish() }
+    }
+}
+
 #Preview {
     NavigationStack {
         BackupsView()
     }
+    .modelContainer(for: AppSchema.models, inMemory: true)
     .preferredColorScheme(.dark)
 }

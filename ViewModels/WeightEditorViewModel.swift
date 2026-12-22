@@ -55,25 +55,58 @@ final class WeightEditorViewModel {
         weightText = Fmt.number(clamped)
     }
 
-    /// Сохраняет запись. Возвращает true, если получилось.
-    @discardableResult
-    func save(in context: ModelContext) -> Bool {
-        guard let weight = parsedWeight else { return false }
-        let cleanNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let entry = editingEntry {
-            entry.weight = weight
-            entry.date = date
-            entry.note = cleanNote
-        } else {
-            context.insert(WeightEntry(date: date, weight: weight, note: cleanNote))
-        }
-        try? context.save()
-        return true
+    /// Другая запись за тот же календарный день (по часовому поясу iPhone), не та, что редактируется.
+    /// Если за день уже несколько записей (сделаны до этого правила), возвращается последняя.
+    /// Ошибка чтения базы не скрывается: «не удалось проверить» ≠ «записи нет», иначе появился бы дубль.
+    /// - fetch: чтение из базы (в тестах — подмена, чтобы проверить ошибку).
+    func sameDayEntry(
+        in context: ModelContext,
+        fetch: ((FetchDescriptor<WeightEntry>) throws -> [WeightEntry])? = nil
+    ) throws -> WeightEntry? {
+        let start = DayRange.start(of: date)
+        let end = DayRange.nextDayStart(after: date)
+        let descriptor = FetchDescriptor<WeightEntry>(
+            predicate: #Predicate<WeightEntry> { $0.date >= start && $0.date < end },
+            sortBy: [SortDescriptor(\WeightEntry.date, order: .reverse)]
+        )
+        let found = try fetch?(descriptor) ?? context.fetch(descriptor)
+        let editingID = editingEntry?.persistentModelID
+        return found.first { $0.persistentModelID != editingID }
     }
 
-    func delete(in context: ModelContext) {
-        guard let entry = editingEntry else { return }
-        context.delete(entry)
-        try? context.save()
+    /// Сохраняет запись. Возвращает true, если получилось.
+    /// - existing: запись за тот же день, значение которой заменяется (после подтверждения).
+    ///   Если редактировалась другая запись и её перенесли на этот день, она удаляется,
+    ///   чтобы в дне осталась одна запись. Существующие записи других дней не трогаются.
+    @discardableResult
+    func save(in context: ModelContext, replacing existing: WeightEntry? = nil) -> Bool {
+        guard let weight = parsedWeight else { return false }
+        let cleanNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        return DataStore.perform(context, action: "save weight", failure: "Вес не сохранён.") {
+            if let existing {
+                existing.weight = weight
+                existing.date = date
+                if !cleanNote.isEmpty {
+                    existing.note = cleanNote
+                }
+                if let editingEntry, editingEntry.persistentModelID != existing.persistentModelID {
+                    context.delete(editingEntry)
+                }
+            } else if let entry = editingEntry {
+                entry.weight = weight
+                entry.date = date
+                entry.note = cleanNote
+            } else {
+                context.insert(WeightEntry(date: date, weight: weight, note: cleanNote))
+            }
+        }
+    }
+
+    @discardableResult
+    func delete(in context: ModelContext) -> Bool {
+        guard let entry = editingEntry else { return false }
+        return DataStore.perform(context, action: "delete weight", failure: "Запись веса не удалена.") {
+            context.delete(entry)
+        }
     }
 }

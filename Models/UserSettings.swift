@@ -21,5 +21,13 @@ final class UserSettings {
     var paceMinKgPerWeek: Double = 0.4
     var paceMaxKgPerWeek: Double = 0.7
 
+    // Анкета для расчёта нормы (появилась в схеме версии 2). Пусто — анкета ещё не заполнена.
+    /// Пол для формулы обмена: "male" или "female".
+    var sexRaw: String = ""
+    /// Уровень активности: "sedentary", "light", "moderate", "high", "veryHigh".
+    var activityLevelRaw: String = ""
+    /// Цель: "lose" (похудение), "maintain" (поддержание), "gain" (набор).
+    var goalRaw: String = ""
+
     init() {}
 }

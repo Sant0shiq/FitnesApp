@@ -51,6 +51,7 @@ struct SupplementHistoryView: View {
                         }
                     }
                 }
+                .midnightList()
             }
         }
         .navigationTitle("История приёма")

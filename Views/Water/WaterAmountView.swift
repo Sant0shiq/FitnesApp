@@ -43,6 +43,7 @@ struct WaterAmountView: View {
                     }
                 }
             }
+            .midnightList()
             .navigationTitle("Другой объём")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -6,7 +6,11 @@ import SwiftData
 /// Если базу открыть не удалось, показывается экран ошибки; файл базы при этом не трогается.
 @main
 struct FitnessAppApp: App {
-    private let database = AppDatabase.open(inMemory: ProcessInfo.processInfo.arguments.contains("-ui-testing"))
+    private let database = AppDatabase.shared
+
+    init() {
+        Theme.applyBarAppearance()
+    }
 
     var body: some Scene {
         WindowGroup {

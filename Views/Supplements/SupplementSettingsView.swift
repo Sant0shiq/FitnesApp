@@ -25,8 +25,9 @@ struct SupplementSettingsView: View {
                         Toggle("Включена", isOn: Binding(
                             get: { supplement.isActive },
                             set: { newValue in
-                                supplement.isActive = newValue
-                                try? context.save()
+                                DataStore.perform(context, action: "toggle supplement", failure: "Добавка не включена и не выключена.") {
+                                    supplement.isActive = newValue
+                                }
                             }
                         ))
                         .labelsHidden()
@@ -36,6 +37,7 @@ struct SupplementSettingsView: View {
                 Text("Выключенная добавка не показывается в списке «Сегодня» и в счётчике на главном экране. Её история сохраняется.")
             }
         }
+        .midnightList()
         .navigationTitle("Настройки добавок")
     }
 }
@@ -85,6 +87,7 @@ struct SupplementEditorView: View {
                     .lineLimit(1...4)
             }
         }
+        .midnightList()
         .navigationTitle(viewModel.supplement.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

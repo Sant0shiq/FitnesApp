@@ -43,14 +43,14 @@ final class SupplementEditorViewModel {
     @discardableResult
     func save(in context: ModelContext) -> Bool {
         guard canSave else { return false }
-        supplement.name = clean(name)
-        supplement.dose = clean(dose)
-        supplement.unit = unit
-        supplement.timeOfDay = clean(timeOfDay)
-        supplement.note = clean(note)
-        supplement.isActive = isActive
-        supplement.isDaily = isDaily
-        try? context.save()
-        return true
+        return DataStore.perform(context, action: "edit supplement", failure: "Настройки добавки не сохранены.") {
+            supplement.name = clean(name)
+            supplement.dose = clean(dose)
+            supplement.unit = unit
+            supplement.timeOfDay = clean(timeOfDay)
+            supplement.note = clean(note)
+            supplement.isActive = isActive
+            supplement.isDaily = isDaily
+        }
     }
 }

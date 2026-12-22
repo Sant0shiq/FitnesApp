@@ -9,6 +9,7 @@ struct WorkoutsOverviewViewModel {
     /// Завершённая сегодня тренировка (если была).
     let finishedToday: Workout?
     /// Какую программу логично сделать сегодня: следующая по кругу A → B → C.
+    /// Тренировки по своим программам круг не сдвигают.
     let suggestedCode: String
 
     private let finished: [Workout]
@@ -19,7 +20,8 @@ struct WorkoutsOverviewViewModel {
         self.active = active.first
         lastFinished = finished.first
         finishedToday = finished.first { Calendar.current.isDateInToday($0.date) }
-        suggestedCode = WorkoutPrograms.nextCode(after: finished.first?.templateCode)
+        let lastBuiltIn = finished.first { WorkoutPrograms.isBuiltIn(code: $0.templateCode) }
+        suggestedCode = WorkoutPrograms.nextCode(after: lastBuiltIn?.templateCode)
     }
 
     /// Дата последнего выполнения программы.

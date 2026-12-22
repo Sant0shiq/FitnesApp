@@ -72,29 +72,31 @@ final class WaistEditorViewModel {
         guard let value = parsedValue else { return false }
         let cleanNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        if let existing {
-            existing.centimeters = value
-            existing.date = date
-            if !cleanNote.isEmpty {
-                existing.note = cleanNote
+        return DataStore.perform(context, action: "save waist", failure: "Замер талии не сохранён.") {
+            if let existing {
+                existing.centimeters = value
+                existing.date = date
+                if !cleanNote.isEmpty {
+                    existing.note = cleanNote
+                }
+                if let editingEntry, editingEntry.persistentModelID != existing.persistentModelID {
+                    context.delete(editingEntry)
+                }
+            } else if let entry = editingEntry {
+                entry.centimeters = value
+                entry.date = date
+                entry.note = cleanNote
+            } else {
+                context.insert(WaistEntry(date: date, centimeters: value, note: cleanNote))
             }
-            if let editingEntry, editingEntry.persistentModelID != existing.persistentModelID {
-                context.delete(editingEntry)
-            }
-        } else if let entry = editingEntry {
-            entry.centimeters = value
-            entry.date = date
-            entry.note = cleanNote
-        } else {
-            context.insert(WaistEntry(date: date, centimeters: value, note: cleanNote))
         }
-        try? context.save()
-        return true
     }
 
-    func delete(in context: ModelContext) {
-        guard let entry = editingEntry else { return }
-        context.delete(entry)
-        try? context.save()
+    @discardableResult
+    func delete(in context: ModelContext) -> Bool {
+        guard let entry = editingEntry else { return false }
+        return DataStore.perform(context, action: "delete waist", failure: "Замер талии не удалён.") {
+            context.delete(entry)
+        }
     }
 }

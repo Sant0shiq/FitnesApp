@@ -18,6 +18,10 @@ struct WorkoutSessionView: View {
     @State private var isClosing = false
     /// Текст ошибки сохранения для пользователя.
     @State private var saveError: String?
+    /// Упражнение, которое пользователь заменяет (открыт лист выбора).
+    @State private var replacing: WorkoutExercise?
+    @State private var showAddExercise = false
+    @State private var showVoice = false
 
     var body: some View {
         if isClosing {
@@ -65,8 +69,22 @@ struct WorkoutSessionView: View {
                         perform("Подход не удалён: не удалось сохранить. Попробуйте ещё раз.") {
                             try WorkoutService.deleteSet(set, in: context)
                         }
-                    }
+                    },
+                    onReplace: workout.isFinished ? nil : { replacing = item }
                 )
+            }
+
+            if !workout.isFinished {
+                Section {
+                    Button {
+                        showAddExercise = true
+                    } label: {
+                        Label("Добавить упражнение", systemImage: "plus.circle")
+                    }
+                    .accessibilityIdentifier("add-exercise")
+                } footer: {
+                    Text("Добавляется только в эту тренировку. Программа A/B/C не меняется.")
+                }
             }
 
             Section("Заметка") {
@@ -98,6 +116,7 @@ struct WorkoutSessionView: View {
                 }
             }
         }
+        .midnightList()
         .listStyle(.insetGrouped)
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle(workout.title)
@@ -107,6 +126,15 @@ struct WorkoutSessionView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Завершить") { confirmFinish = true }
                         .fontWeight(.semibold)
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        saveEdits(reason: "before voice sets")
+                        showVoice = true
+                    } label: {
+                        Label("Подходы голосом", systemImage: "mic.fill")
+                    }
+                    .accessibilityIdentifier("voice-workout")
                 }
             }
             ToolbarItemGroup(placement: .keyboard) {
@@ -141,6 +169,23 @@ struct WorkoutSessionView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(saveError ?? "")
+        }
+        .sheet(item: $replacing) { item in
+            ExercisePickerView(title: "Заменить «\(item.exerciseName)»", excludedKeys: usedKeys) { exercise in
+                editExercises("Упражнение не заменено: не удалось сохранить. Попробуйте ещё раз.") {
+                    try WorkoutService.replaceExercise(item, with: exercise, in: context)
+                }
+            }
+        }
+        .sheet(isPresented: $showVoice) {
+            VoiceWorkoutView(workout: workout)
+        }
+        .sheet(isPresented: $showAddExercise) {
+            ExercisePickerView(title: "Добавить упражнение", excludedKeys: usedKeys) { exercise in
+                editExercises("Упражнение не добавлено: не удалось сохранить. Попробуйте ещё раз.") {
+                    try WorkoutService.addExercise(exercise, to: workout, in: context)
+                }
+            }
         }
         .task {
             loadPrevious()
@@ -180,6 +225,25 @@ struct WorkoutSessionView: View {
     private func perform(_ failureMessage: String, _ action: () throws -> Void) {
         do {
             try action()
+        } catch {
+            saveError = failureMessage
+        }
+    }
+
+    /// Ключи упражнений этой тренировки: в листе выбора они скрыты, чтобы не было дублей.
+    private var usedKeys: Set<String> {
+        Set(workout.workoutExercises.filter { !$0.isDeleted }.map(\.exerciseKey))
+    }
+
+    /// Добавление или замена упражнения. Понятный отказ (например, «уже записаны подходы»)
+    /// показывается своим текстом, сбой сохранения — общим. После успеха обновляются подсказки «Прошлый раз».
+    private func editExercises(_ failureMessage: String, _ action: () throws -> Void) {
+        hideKeyboard()
+        do {
+            try action()
+            loadPrevious()
+        } catch let error as WorkoutEditError {
+            saveError = error.errorDescription
         } catch {
             saveError = failureMessage
         }
@@ -248,6 +312,8 @@ struct WorkoutExerciseSection: View {
     let onToggle: (WorkoutSet) -> Void
     let onAddSet: () -> Void
     let onDeleteSet: (WorkoutSet) -> Void
+    /// nil — замена недоступна (завершённая тренировка).
+    var onReplace: (() -> Void)? = nil
     @State private var setPendingDeletion: WorkoutSet?
     @State private var showDeleteConfirmation = false
 
@@ -281,11 +347,30 @@ struct WorkoutExerciseSection: View {
                 }
             }
 
+            if let current = WorkoutService.currentSet(of: item) {
+                quickEntryRow(for: current)
+            }
+
             Button {
                 onAddSet()
             } label: {
                 Label("Добавить подход", systemImage: "plus.circle")
                     .font(.subheadline)
+            }
+
+            ExerciseHistoryLink(item: item)
+
+            if let onReplace {
+                Button {
+                    onReplace()
+                } label: {
+                    Label("Заменить упражнение", systemImage: "arrow.triangle.2.circlepath")
+                        .font(.subheadline)
+                }
+                // Пока в упражнении есть записанные подходы, замена недоступна:
+                // иначе результаты попали бы в историю другого упражнения.
+                .disabled(WorkoutService.hasEnteredSets(item))
+                .accessibilityIdentifier("replace-exercise-\(item.exerciseKey)")
             }
 
             if ProgressionAdvisor.reachedTop(item) {
@@ -318,6 +403,45 @@ struct WorkoutExerciseSection: View {
     private func requestDeletion(of set: WorkoutSet) {
         setPendingDeletion = set
         showDeleteConfirmation = true
+    }
+
+    /// Быстрый ввод текущего подхода: шаг веса и «как в прошлый раз».
+    private func quickEntryRow(for current: WorkoutSet) -> some View {
+        let step = WorkoutService.weightStep
+        let hint = previous?.sets.first { $0.setNumber == current.setNumber }
+        let minusDisabled = current.weight <= 0 && (hint?.weight ?? 0) <= 0
+        return HStack(spacing: 12) {
+            Text("Подход \(current.setNumber)")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            Button("−\(Fmt.compact(step))") {
+                WorkoutService.adjustWeight(of: current, by: -step, fallback: hint?.weight)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .font(.subheadline.monospacedDigit())
+            .disabled(minusDisabled)
+            .accessibilityIdentifier("weight-minus-\(item.exerciseKey)")
+            Button("+\(Fmt.compact(step))") {
+                WorkoutService.adjustWeight(of: current, by: step, fallback: hint?.weight)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .font(.subheadline.monospacedDigit())
+            .accessibilityIdentifier("weight-plus-\(item.exerciseKey)")
+            if let hint {
+                // Короткая подпись: на узком экране три кнопки должны уместиться в строку.
+                Button("Прошлый раз") {
+                    WorkoutService.fill(current, from: hint)
+                }
+                .accessibilityLabel("Заполнить подход как в прошлый раз")
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .font(.subheadline.monospacedDigit())
+                .accessibilityIdentifier("fill-previous-\(item.exerciseKey)")
+            }
+        }
     }
 }
 
@@ -417,7 +541,7 @@ struct SetRowView: View {
             Button(action: onToggle) {
                 Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
                     .font(.title2)
-                    .foregroundStyle(set.isCompleted ? Theme.accent : Color.secondary)
+                    .foregroundStyle(set.isCompleted ? Theme.positive : Color.secondary)
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(set.isCompleted ? "Подход выполнен" : "Отметить подход выполненным")
@@ -445,6 +569,12 @@ struct SetRowView: View {
             let shown = NumberParser.parse(weightText) ?? 0
             if shown != newValue {
                 weightText = newValue > 0 ? Fmt.compact(newValue) : ""
+            }
+        }
+        .onChange(of: set.reps) { _, newValue in
+            let shown = Int(repsText.trimmingCharacters(in: .whitespaces)) ?? 0
+            if shown != newValue {
+                repsText = newValue > 0 ? String(newValue) : ""
             }
         }
     }

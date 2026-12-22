@@ -20,7 +20,15 @@ struct MoreView: View {
 
                 Section {
                     NavigationLink {
-                        ComingSoonView(title: "Покупки", systemImage: "cart.fill", stage: "после раздела «Питание»")
+                        CoachChatView()
+                    } label: {
+                        row("AI-тренер", "sparkles", .indigo)
+                    }
+                }
+
+                Section {
+                    NavigationLink {
+                        ShoppingView()
                     } label: {
                         row("Покупки", "cart.fill", .orange)
                     }
@@ -35,7 +43,7 @@ struct MoreView: View {
                         row("Вода", "drop.fill", Theme.water)
                     }
                     NavigationLink {
-                        ComingSoonView(title: "Фото", systemImage: "camera.fill", stage: "после основных разделов")
+                        PhotosView()
                     } label: {
                         row("Фото", "camera.fill", .blue)
                     }
@@ -48,12 +56,13 @@ struct MoreView: View {
                         row("Резервные копии", "externaldrive.fill", .teal)
                     }
                     NavigationLink {
-                        ComingSoonView(title: "Настройки", systemImage: "gearshape.fill", stage: "после основных разделов")
+                        SettingsView()
                     } label: {
                         row("Настройки", "gearshape.fill", .gray)
                     }
                 }
             }
+            .midnightList()
             .navigationTitle("Ещё")
         }
     }

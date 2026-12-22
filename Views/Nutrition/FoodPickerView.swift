@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import PhotosUI
 
 /// Выбор продукта: недавние, мои продукты, встроенная база, поиск, ручной ввод.
 /// Открывается кнопкой «Добавить продукт».
@@ -15,12 +16,42 @@ struct FoodPickerView: View {
     @State private var showNewFood = false
     @State private var editingFood: Food?
     @State private var pendingDeletion: [Food]?
+    @State private var photoItem: PhotosPickerItem?
+    @State private var pickedPhoto: PickedFoodPhoto?
+    @State private var photoError = false
 
     var body: some View {
         NavigationStack {
             List {
                 if search.isEmpty {
                     Section {
+                        PhotosPicker(selection: $photoItem, matching: .images) {
+                            Label("Распознать по фото", systemImage: "camera.viewfinder")
+                        }
+                        .accessibilityIdentifier("food-photo")
+                        NavigationLink {
+                            VoiceFoodView(day: day, mealType: mealType, onSaved: close)
+                        } label: {
+                            Label("Голосом", systemImage: "mic.fill")
+                        }
+                        .accessibilityIdentifier("food-voice")
+                        NavigationLink {
+                            BarcodeScanView(day: day, mealType: mealType, onSaved: close)
+                        } label: {
+                            Label("Сканировать штрихкод", systemImage: "barcode.viewfinder")
+                        }
+                        .accessibilityIdentifier("food-barcode")
+                        NavigationLink {
+                            RecipesView(day: day, mealType: mealType, onSaved: close)
+                        } label: {
+                            Label("Рецепты", systemImage: "book.closed")
+                        }
+                        .accessibilityIdentifier("food-recipes")
+                        NavigationLink {
+                            MyMenuView(day: day, mealType: mealType, onSaved: close)
+                        } label: {
+                            Label("Моё меню", systemImage: "fork.knife")
+                        }
                         NavigationLink {
                             MealEntryFormView(day: day, mealType: mealType, onSaved: close)
                         } label: {
@@ -63,6 +94,7 @@ struct FoodPickerView: View {
                     }
                 }
             }
+            .midnightList()
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Найти продукт")
             .navigationTitle("Добавить продукт")
             .navigationBarTitleDisplayMode(.inline)
@@ -79,6 +111,24 @@ struct FoodPickerView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Закрыть") { dismiss() }
                 }
+            }
+            .navigationDestination(item: $pickedPhoto) { photo in
+                FoodPhotoView(imageData: photo.data, day: day, mealType: mealType, onSaved: close)
+            }
+            .onChange(of: photoItem) { _, item in
+                guard let item else { return }
+                Task {
+                    let data = try? await item.loadTransferable(type: Data.self)
+                    photoItem = nil
+                    if let data {
+                        pickedPhoto = PickedFoodPhoto(data: data)
+                    } else {
+                        photoError = true
+                    }
+                }
+            }
+            .alert("Не удалось загрузить фото из галереи.", isPresented: $photoError) {
+                Button("OK", role: .cancel) {}
             }
             .navigationDestination(for: Food.self) { food in
                 FoodPortionView(food: food, day: day, mealType: mealType, onSaved: close)
@@ -150,12 +200,19 @@ struct FoodPickerView: View {
 
     private func delete(_ food: Food) {
         guard food.isCustom, !food.isDeleted else { return }
-        context.delete(food)
-        try? context.save()
+        DataStore.perform(context, action: "delete custom food", failure: "Продукт не удалён.") {
+            context.delete(food)
+        }
     }
 }
 
 #Preview {
     FoodPickerView(day: .now, mealType: .lunch)
         .modelContainer(for: AppSchema.models, inMemory: true)
+}
+
+/// Фото еды, выбранное в галерее, для экрана «Еда по фото».
+private struct PickedFoodPhoto: Identifiable, Hashable {
+    let id = UUID()
+    let data: Data
 }

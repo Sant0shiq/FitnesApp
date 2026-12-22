@@ -34,7 +34,7 @@ struct RootTabView: View {
                 .tag(AppTab.workouts)
 
             NavigationStack {
-                ComingSoonView(title: "Прогресс", systemImage: "chart.line.uptrend.xyaxis", stage: "после разделов «Талия» и «Тренировки»")
+                ProgressOverviewView()
             }
             .tabItem { Label("Прогресс", systemImage: "chart.line.uptrend.xyaxis") }
             .tag(AppTab.progress)
@@ -53,11 +53,21 @@ struct RootTabView: View {
             ExerciseSeeder.seedIfNeeded(in: context)
             // Справочник добавок по умолчанию (только недостающие).
             SupplementSeeder.seedIfNeeded(in: context)
+            // Один раз: еженедельное напоминание взвеситься (вес убран с главного экрана).
+            if !ProcessInfo.processInfo.arguments.contains("-ui-testing") {
+                await WeightReminder.setUpOnceIfNeeded()
+            }
+            WidgetBridge.update(in: context)
         }
         // Приложение вернулось на экран (например, утром) — проверяем, не сменился ли день.
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 refreshToday()
+                syncHealth()
+            }
+            // Уходим с экрана — обновляем цифры для виджета на экране «Домой».
+            if newPhase == .background {
+                WidgetBridge.update(in: context)
             }
         }
         // Полночь наступила, пока приложение открыто.
@@ -67,6 +77,15 @@ struct RootTabView: View {
                 .receive(on: DispatchQueue.main)
         ) { _ in
             refreshToday()
+        }
+    }
+
+    /// Подтянуть шаги и активные калории из Apple Health, если синхронизация включена.
+    /// Ошибка не мешает работе: дневник работает и без Здоровья.
+    private func syncHealth() {
+        guard HealthSync.isEnabled else { return }
+        Task { @MainActor in
+            try? await HealthSync.sync(source: HealthKitSource(), in: context)
         }
     }
 

@@ -40,6 +40,7 @@ struct WorkoutDetailView: View {
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(.green)
                     }
+                    ExerciseHistoryLink(item: item)
                 } header: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.exerciseName)
@@ -59,6 +60,7 @@ struct WorkoutDetailView: View {
                 }
             }
         }
+        .midnightList()
         .navigationTitle(workout.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

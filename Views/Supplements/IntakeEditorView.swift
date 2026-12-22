@@ -47,6 +47,7 @@ struct IntakeEditorView: View {
                 }
             }
         }
+        .midnightList()
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -65,8 +66,9 @@ struct IntakeEditorView: View {
         }
         .confirmationDialog("Удалить запись?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Удалить", role: .destructive) {
-                viewModel.delete(in: context)
-                dismiss()
+                if viewModel.delete(in: context) {
+                    dismiss()
+                }
             }
         }
     }

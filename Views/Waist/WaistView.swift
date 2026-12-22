@@ -51,7 +51,7 @@ struct WaistView: View {
             Text("Достаточно одного замера в неделю, утром до еды. Талия показывает, уходит ли жир, даже когда вес стоит.")
         } actions: {
             Button("Добавить замер") { showAdd = true }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.formaPrimary)
         }
     }
 
@@ -108,6 +108,7 @@ struct WaistView: View {
                 Text("Нажми на запись, чтобы изменить. Смахни влево, чтобы удалить.")
             }
         }
+        .midnightList()
     }
 
     private func summary(_ model: WaistViewModel) -> some View {
@@ -180,10 +181,11 @@ struct WaistView: View {
     }
 
     private func delete(_ items: [WaistEntry]) {
-        for entry in items where !entry.isDeleted {
-            context.delete(entry)
+        DataStore.perform(context, action: "delete entries", failure: "Замер талии не удалён.") {
+            for entry in items where !entry.isDeleted {
+                context.delete(entry)
+            }
         }
-        try? context.save()
     }
 }
 

@@ -14,15 +14,9 @@ final class WorkoutReliabilityTests: XCTestCase {
         ProgramExercise(key: "biceps", sets: 2, repMin: 10, repMax: 15)
     ])
 
-    /// Отдельная временная папка на каждый тест; удаляется вместе со служебными файлами SQLite.
+    /// Своя папка на каждый тест; удаляется при следующем прогоне, а не сразу (см. TestStores).
     private func makeStoreURL() throws -> URL {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("workout-reliability-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        addTeardownBlock {
-            try? FileManager.default.removeItem(at: directory)
-        }
-        return directory.appendingPathComponent("store.sqlite")
+        try TestStores.makeStoreURL("workout-reliability")
     }
 
     private func openContainer(at url: URL) throws -> ModelContainer {

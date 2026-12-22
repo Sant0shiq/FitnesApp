@@ -23,16 +23,9 @@ final class WorkoutServiceTests: XCTestCase {
         )
     }
 
-    /// Отдельная временная папка на каждый тест: после теста она удаляется целиком
-    /// вместе со всеми служебными файлами SQLite (-wal, -shm и др.).
+    /// Своя папка на каждый тест; удаляется при следующем прогоне, а не сразу (см. TestStores).
     private func makeStoreURL() throws -> URL {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("workout-service-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        addTeardownBlock {
-            try? FileManager.default.removeItem(at: directory)
-        }
-        return directory.appendingPathComponent("store.sqlite")
+        try TestStores.makeStoreURL("workout-service")
     }
 
     private func openContainer(at url: URL) throws -> ModelContainer {

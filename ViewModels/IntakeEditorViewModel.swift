@@ -52,18 +52,20 @@ final class IntakeEditorViewModel {
         guard canSave else { return false }
         let cleanDose = dose.trimmingCharacters(in: .whitespacesAndNewlines)
         if let intake {
-            intake.doseTaken = cleanDose
-            intake.unit = unit
-            intake.date = date
-            try? context.save()
+            return DataStore.perform(context, action: "edit intake", failure: "Приём не сохранён.") {
+                intake.doseTaken = cleanDose
+                intake.unit = unit
+                intake.date = date
+            }
         } else if let supplement {
-            SupplementService.addIntake(of: supplement, dose: cleanDose, unit: unit, date: date, in: context)
+            return SupplementService.addIntake(of: supplement, dose: cleanDose, unit: unit, date: date, in: context)
         }
         return true
     }
 
-    func delete(in context: ModelContext) {
-        guard let intake else { return }
-        SupplementService.delete(intake, in: context)
+    @discardableResult
+    func delete(in context: ModelContext) -> Bool {
+        guard let intake else { return false }
+        return SupplementService.delete(intake, in: context)
     }
 }

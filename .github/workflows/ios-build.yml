@@ -13,6 +13,8 @@ on:
       - 'Models/**'
       - 'UITests/**'
       - 'App/**'
+      - 'Shared/**'
+      - 'Widget/**'
       - 'Services/**'
       - 'Views/**'
       - 'ViewModels/**'

@@ -34,7 +34,9 @@ final class RestTimerModel {
         total = seconds
         remaining = seconds
         justFinished = false
-        endDate = Date().addingTimeInterval(TimeInterval(seconds))
+        let end = Date().addingTimeInterval(TimeInterval(seconds))
+        endDate = end
+        Task { @MainActor in RestLiveActivity.start(endDate: end, total: seconds) }
         task = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 250_000_000)
@@ -50,6 +52,9 @@ final class RestTimerModel {
         self.endDate = endDate.addingTimeInterval(TimeInterval(seconds))
         total += seconds
         remaining += seconds
+        let end = endDate.addingTimeInterval(TimeInterval(seconds))
+        let newTotal = total
+        Task { @MainActor in RestLiveActivity.update(endDate: end, total: newTotal) }
     }
 
     func stop() {
@@ -58,6 +63,7 @@ final class RestTimerModel {
         endDate = nil
         remaining = 0
         justFinished = false
+        Task { @MainActor in RestLiveActivity.end() }
     }
 
     /// Возвращает true, когда таймер закончился.
@@ -79,6 +85,7 @@ final class RestTimerModel {
         remaining = 0
         justFinished = true
         task = nil
+        Task { @MainActor in RestLiveActivity.end() }
         // Вибрация и короткий сигнал.
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         AudioServicesPlayAlertSound(SystemSoundID(kSystemSoundID_Vibrate))
