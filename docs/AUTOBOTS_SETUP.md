@@ -41,3 +41,6 @@ Workflow на `issue_comment` GitHub берёт из main: autofix начнёт 
 - Автоматическая передача замечаний Gemini разработчику.
 - AI-архитектор, лимиты бюджета и количества итераций, блокировка destructive изменений.
 - Telegram команды /status, /pause, /approve через аутентифицированный webhook.
+
+## Полная схема автоматики
+См. [AI_TEAM_AUTOMATION.md](AI_TEAM_AUTOMATION.md): что запускается автоматически, где лежат результаты, как их читать через GitHub API и ChatGPT.

@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 6
     permissions:
       contents: read         # checkout main
-      pull-requests: write   # прочитать PR и оставить review-комментарий; merge не выполняется
+      pull-requests: write   # прочитать PR, оставить review и комментарий-итог; merge не выполняется
     steps:
       - name: Validate input
         env:
@@ -57,6 +57,8 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
           REVIEW_TRIGGER: ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || 'label' }}
           RESULT_FILE: ${{ runner.temp }}/gemini-result.json
+          # Ссылка на run для комментария-итога в PR.
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: python3 scripts/autobots_gemini_review.py
 
       # Итог ревью (вердикт, ссылка, начало текста) или причина отказа — в Telegram.
