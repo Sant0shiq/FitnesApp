@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 28570 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 29657 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -61,6 +61,9 @@
 - Formatters.swift (71) — Fmt
 - HealthSync.swift (256) — HealthDayTotals, HealthVitals, HealthDataSource, HealthSyncError, HealthKitSource, HealthMath
 - HomeAIService.swift (223) — HomeAIConfig, AIFoodGuess, HomeAIError, HomeAIClient
+- HunterInputBuilder.swift (68)
+- HunterSettings.swift (88)
+- HunterSystem.swift (392) — HunterDayInput, HunterConfig, HunterQuestKind, HunterQuest, HunterRank, HunterEvent, HunterAchievement, HunterStats, HunterProfile
 - KeychainStore.swift (48)
 - MealCopyService.swift (85) — MealRepeatSuggestion
 - MealMenuService.swift (188) — MealMenuError, MealDraftIngredient
@@ -125,6 +128,7 @@
 - FoodPortionsTests.swift (187)
 - HealthSyncTests.swift (135)
 - HomeAIServiceTests.swift (228) — StubURLProtocol
+- HunterSystemTests.swift (166)
 - MealCopyServiceTests.swift (116)
 - MealMenuEditTests.swift (120)
 - MealMenuServiceTests.swift (168)
@@ -161,7 +165,7 @@
 - WorkoutServiceTests.swift (561)
 
 ## UITests/
-- FitnessNavigationUITests.swift (195)
+- FitnessNavigationUITests.swift (208)
 
 ## ViewModels/
 - BackupsViewModel.swift (161)
@@ -191,14 +195,14 @@
 
 ## Views/Dashboard/
 - DashboardBlocks.swift (203) — KcalGauge, NutritionOverview, ActivityWeekCard
-- DashboardView.swift (419) — FoodPickerRequest, DashboardDayContent
+- DashboardView.swift (423) — FoodPickerRequest, DashboardDayContent
 - VoiceAssistantView.swift (282)
 
 ## Views/More/
 - BackupsView.swift (264) — ExportToFilesPicker
 - HealthSettingsView.swift (135)
 - HomeAISettingsView.swift (91)
-- MoreView.swift (87)
+- MoreView.swift (92)
 - NormQuestionnaireView.swift (139)
 - SettingsView.swift (172) — NutritionGoalsView
 - WeightReminderView.swift (68)
@@ -236,6 +240,9 @@
 - SupplementSettingsView.swift (106) — SupplementEditorView
 - SupplementsTodayCard.swift (45)
 - SupplementsView.swift (184) — IntakeSheetRequest, SupplementTodayRow
+
+## Views/System/
+- HunterSystemView.swift (351) — HunterTheme, HunterProfileReader, HunterCard, RankBadge
 
 ## Views/Waist/
 - WaistChartView.swift (63)
