@@ -78,8 +78,8 @@ struct RecipesView: View {
                 .font(.subheadline.weight(selected ? .semibold : .regular))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .foregroundStyle(selected ? Color.black : Color.primary)
-                .background(selected ? AnyShapeStyle(Color.white) : AnyShapeStyle(.ultraThinMaterial), in: Capsule())
+                .foregroundStyle(selected ? Theme.onAccent : Color.primary)
+                .background(selected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.ultraThinMaterial), in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -177,8 +177,8 @@ struct RecipeDetailView: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
-                    .foregroundStyle(.black)
-                    .background(Color.white, in: Capsule())
+                    .foregroundStyle(Theme.onAccent)
+                    .background(Theme.accent, in: Capsule())
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 8)

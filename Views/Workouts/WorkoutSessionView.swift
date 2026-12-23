@@ -103,7 +103,7 @@ struct WorkoutSessionView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(Theme.accent)
-                    .foregroundStyle(.black)
+                    .foregroundStyle(Theme.onAccent)
                     .controlSize(.large)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())

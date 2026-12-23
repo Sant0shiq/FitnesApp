@@ -93,7 +93,7 @@ struct FoodPortionView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.accent)
-                .foregroundStyle(.black)
+                .foregroundStyle(Theme.onAccent)
                 .controlSize(.large)
                 .disabled(!viewModel.canSave)
                 .listRowBackground(Color.clear)

@@ -23,7 +23,7 @@ struct FitnessAppApp: App {
                     DatabaseErrorView(error: error)
                 }
             }
-            .preferredColorScheme(.dark)
+            .formaColorScheme()
         }
     }
 }

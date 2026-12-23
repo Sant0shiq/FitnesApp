@@ -147,7 +147,7 @@ struct SupplementTodayRow: View {
                 Button("Принял") { onTake() }
                     .buttonStyle(.borderedProminent)
                     .tint(Theme.accent)
-                    .foregroundStyle(.black)
+                    .foregroundStyle(Theme.onAccent)
                 Menu {
                     Button("Указать дозу и время…", systemImage: "square.and.pencil") { onAddWithDose() }
                 } label: {
