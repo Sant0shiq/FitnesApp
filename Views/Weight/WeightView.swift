@@ -62,6 +62,8 @@ struct WeightView: View {
                 summary(model)
             }
 
+            NormHintSection(daily: model.daily, settings: settings.first)
+
             Section {
                 Picker("Период", selection: $period) {
                     ForEach(ChartPeriod.allCases) { item in

@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 29402 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 29679 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -67,6 +67,7 @@
 - KeychainStore.swift (48)
 - MealCopyService.swift (85) — MealRepeatSuggestion
 - MealMenuService.swift (188) — MealMenuError, MealDraftIngredient
+- NormAdjustmentAdvisor.swift (114) — NormSuggestion
 - NumberParser.swift (22)
 - NutritionGoalsService.swift (90) — NutritionGoals
 - NutritionHelpers.swift (33) — +NutritionValues, +Food, +Fmt
@@ -133,6 +134,7 @@
 - MealCopyServiceTests.swift (116)
 - MealMenuEditTests.swift (120)
 - MealMenuServiceTests.swift (168)
+- NormAdjustmentAdvisorTests.swift (81)
 - NutritionGoalsServiceTests.swift (93)
 - NutritionNormCalculatorTests.swift (75)
 - OpenFoodFactsTests.swift (104)
@@ -255,9 +257,10 @@
 - WaterView.swift (194) — DayWaterView
 
 ## Views/Weight/
+- NormHintSection.swift (80)
 - WeightChartView.swift (56)
 - WeightEditorView.swift (149)
-- WeightView.swift (209)
+- WeightView.swift (211)
 
 ## Views/Workouts/
 - ExerciseHistoryView.swift (162) — ChartPoint, ExerciseHistoryLink
