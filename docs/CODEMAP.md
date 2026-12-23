@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 29249 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 29864 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -15,7 +15,7 @@
 - PaceBadge.swift (42) — +PaceStatus
 - RestTimerBar.swift (64)
 - StatTile.swift (86) — ProgressBar, MacroRow
-- Theme.swift (171) — MidnightBackground, GlassBackground, CardModifier, FormaPrimaryButtonStyle, FormaGlassButtonStyle, +ButtonStyle, +View
+- Theme.swift (223) — MidnightBackground, GlassBackground, CardModifier, FormaPrimaryButtonStyle, FormaGlassButtonStyle, +ButtonStyle, AppAppearance, FormaColorScheme, +View
 
 ## Models/
 - AppSchema.swift (112) — SchemaV1, SchemaV2, SchemaV3, AppMigrationPlan
@@ -61,11 +61,13 @@
 - FoodPortions.swift (173) — PortionPreset
 - FoodSeeder.swift (103)
 - Formatters.swift (71) — Fmt
+- HandPortions.swift (77) — HandPortion, HandAmount
 - HealthSync.swift (256) — HealthDayTotals, HealthVitals, HealthDataSource, HealthSyncError, HealthKitSource, HealthMath
 - HomeAIService.swift (223) — HomeAIConfig, AIFoodGuess, HomeAIError, HomeAIClient
 - KeychainStore.swift (48)
 - MealCopyService.swift (85) — MealRepeatSuggestion
 - MealMenuService.swift (188) — MealMenuError, MealDraftIngredient
+- NormAdjustmentAdvisor.swift (114) — NormSuggestion
 - NumberParser.swift (22)
 - NutritionGoalsService.swift (90) — NutritionGoals
 - NutritionHelpers.swift (33) — +NutritionValues, +Food, +Fmt
@@ -101,7 +103,7 @@
 - WeightReminder.swift (76)
 - WidgetBridge.swift (42)
 - WorkoutExerciseEditing.swift (142) — WorkoutEditError, +WorkoutService
-- WorkoutHistory.swift (92) — SetSnapshot, PreviousResult, ProgressionAdvisor, +Fmt
+- WorkoutHistory.swift (121) — SetSnapshot, PreviousResult, ProgressionAdvisor, +Fmt
 - WorkoutPlanService.swift (155) — WorkoutPlanError, +WorkoutPrograms
 - WorkoutPrograms.swift (104) — ExerciseDefinition, ProgramExercise, WorkoutProgram
 - WorkoutService.swift (166)
@@ -114,6 +116,7 @@
 ## Tests/
 - AICoachTests.swift (133)
 - ActivityWeekTests.swift (63)
+- AppAppearanceTests.swift (26)
 - AppDatabaseTests.swift (91)
 - BackupArchiveTests.swift (349)
 - BackupImportTests.swift (267)
@@ -126,11 +129,13 @@
 - FoodCatalogTests.swift (80)
 - FoodPhotoRecognizerTests.swift (83)
 - FoodPortionsTests.swift (187)
+- HandPortionsTests.swift (49)
 - HealthSyncTests.swift (135)
 - HomeAIServiceTests.swift (228) — StubURLProtocol
 - MealCopyServiceTests.swift (116)
 - MealMenuEditTests.swift (120)
 - MealMenuServiceTests.swift (168)
+- NormAdjustmentAdvisorTests.swift (81)
 - NutritionGoalsServiceTests.swift (93)
 - NutritionNormCalculatorTests.swift (75)
 - OpenFoodFactsTests.swift (104)
@@ -139,6 +144,7 @@
 - ProgressReportTests.swift (99)
 - ProgressStreakTests.swift (118)
 - ProgressSummaryTests.swift (149)
+- ProgressionTipTests.swift (61)
 - RecipeCatalogTests.swift (62)
 - RestActivityTests.swift (24)
 - SchemaV2MigrationTests.swift (109)
@@ -170,7 +176,7 @@
 - BackupsViewModel.swift (161)
 - DashboardViewModel.swift (40)
 - FoodEditorViewModel.swift (133)
-- FoodPortionViewModel.swift (108)
+- FoodPortionViewModel.swift (117)
 - IntakeEditorViewModel.swift (72)
 - MealEntryFormViewModel.swift (199)
 - NutritionDayViewModel.swift (27)
@@ -202,9 +208,9 @@
 - DailyRemindersView.swift (109)
 - HealthSettingsView.swift (135)
 - HomeAISettingsView.swift (91)
-- MoreView.swift (87)
+- MoreView.swift (88)
 - NormQuestionnaireView.swift (139)
-- SettingsView.swift (194) — NutritionGoalsView
+- SettingsView.swift (208) — NutritionGoalsView
 - WeightReminderView.swift (68)
 
 ## Views/Nutrition/
@@ -212,7 +218,7 @@
 - FoodEditorView.swift (130)
 - FoodPhotoView.swift (208) — FoodPhotoRow
 - FoodPickerView.swift (219) — PickedFoodPhoto
-- FoodPortionView.swift (124)
+- FoodPortionView.swift (142)
 - MealEntryFormView.swift (159)
 - MyMenuView.swift (414) — MealPortionView, MealEditorView, MealIngredientPicker
 - NutritionRows.swift (49) — MealEntryRow, FoodRow
@@ -253,9 +259,10 @@
 - WaterView.swift (194) — DayWaterView
 
 ## Views/Weight/
+- NormHintSection.swift (80)
 - WeightChartView.swift (56)
 - WeightEditorView.swift (149)
-- WeightView.swift (209)
+- WeightView.swift (211)
 
 ## Views/Workouts/
 - ExerciseHistoryView.swift (162) — ChartPoint, ExerciseHistoryLink
@@ -263,7 +270,7 @@
 - PlanEditorView.swift (185) — PlanExerciseRow
 - VoiceWorkoutView.swift (198)
 - WorkoutDetailView.swift (84)
-- WorkoutSessionView.swift (592) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
+- WorkoutSessionView.swift (594) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
 - WorkoutsView.swift (363) — WorkoutRoute, WorkoutHistoryRow
 
 ## WatchApp/

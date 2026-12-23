@@ -232,7 +232,7 @@ struct WorkoutsView: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(Theme.accent)
-            .foregroundStyle(.black)
+            .foregroundStyle(Theme.onAccent)
             .controlSize(.large)
         }
         .padding(.vertical, 6)
@@ -302,7 +302,7 @@ struct WorkoutsView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.accent)
-                .foregroundStyle(.black)
+                .foregroundStyle(Theme.onAccent)
                 .controlSize(.large)
             }
         }
@@ -358,5 +358,5 @@ struct WorkoutHistoryRow: View {
 #Preview {
     WorkoutsView()
         .modelContainer(for: AppSchema.models, inMemory: true)
-        .preferredColorScheme(.dark)
+        .formaColorScheme()
 }

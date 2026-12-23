@@ -70,6 +70,35 @@ enum ProgressionAdvisor {
         return reps.allSatisfy { $0 >= repMax }
     }
 
+    /// Шаг веса для следующей тренировки: ноги — 5, лёгкие веса (до 20) — 1, остальное — 2,5.
+    static func weightStep(topWeight: Double, muscleGroup: String) -> Double {
+        if topWeight < 20 { return 1 }
+        return muscleGroup.localizedCaseInsensitiveContains("Ног") ? 5 : 2.5
+    }
+
+    /// Конкретный совет на сегодня по прошлому результату (двойная прогрессия:
+    /// сначала повторения до верхней границы, потом вес). Ничего не подставляет само.
+    static func tip(for previous: PreviousResult, repMin: Int, muscleGroup: String, unit: String) -> String? {
+        let reps = previous.sets.map(\.reps)
+        guard !reps.isEmpty else { return nil }
+        let top = previous.sets.map(\.weight).max() ?? 0
+        let lower = max(1, min(repMin, previous.repMax))
+        if top <= 0 {
+            return previous.reachedTop
+                ? "Сегодня добавь повторение в каждом подходе или возьми отягощение"
+                : "Сегодня цель — \(previous.repMax) повторений во всех подходах"
+        }
+        let weight = "\(Fmt.compact(top)) \(unit)"
+        if previous.reachedTop {
+            let next = top + weightStep(topWeight: top, muscleGroup: muscleGroup)
+            return "Сегодня попробуй \(Fmt.compact(next)) \(unit) × \(lower)"
+        }
+        if reps.contains(where: { $0 < lower }) {
+            return "Оставь \(weight) и добери до \(lower)–\(previous.repMax) повторений"
+        }
+        return "Оставь \(weight) и добавь по повторению, цель — \(previous.repMax) во всех подходах"
+    }
+
     static func reachedTop(_ workoutExercise: WorkoutExercise) -> Bool {
         reachedTop(
             reps: workoutExercise.completedSets.map(\.reps),
