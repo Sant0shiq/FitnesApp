@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 28969 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 29264 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -55,8 +55,8 @@
 - ExerciseSeeder.swift (34)
 - FoodCatalog2026.swift (405) — +FoodSeeder
 - FoodCatalogExtra.swift (168) — +FoodSeeder
-- FoodCatalogMore.swift (392) — +FoodSeeder
-- FoodPhotoRecognizer.swift (152) — PhotoLabel, +CGImagePropertyOrientation
+- FoodCatalogMore.swift (391) — +FoodSeeder
+- FoodPhotoRecognizer.swift (171) — PhotoLabel, +CGImagePropertyOrientation
 - FoodPortions.swift (173) — PortionPreset
 - FoodSeeder.swift (103)
 - Formatters.swift (71) — Fmt
@@ -65,6 +65,7 @@
 - KeychainStore.swift (48)
 - MealCopyService.swift (85) — MealRepeatSuggestion
 - MealMenuService.swift (188) — MealMenuError, MealDraftIngredient
+- NormAdjustmentAdvisor.swift (114) — NormSuggestion
 - NumberParser.swift (22)
 - NutritionGoalsService.swift (90) — NutritionGoals
 - NutritionHelpers.swift (33) — +NutritionValues, +Food, +Fmt
@@ -129,6 +130,7 @@
 - MealCopyServiceTests.swift (116)
 - MealMenuEditTests.swift (120)
 - MealMenuServiceTests.swift (168)
+- NormAdjustmentAdvisorTests.swift (81)
 - NutritionGoalsServiceTests.swift (93)
 - NutritionNormCalculatorTests.swift (75)
 - OpenFoodFactsTests.swift (104)
@@ -250,9 +252,10 @@
 - WaterView.swift (194) — DayWaterView
 
 ## Views/Weight/
+- NormHintSection.swift (80)
 - WeightChartView.swift (56)
 - WeightEditorView.swift (149)
-- WeightView.swift (209)
+- WeightView.swift (211)
 
 ## Views/Workouts/
 - ExerciseHistoryView.swift (162) — ChartPoint, ExerciseHistoryLink
