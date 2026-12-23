@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 28969 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 29249 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -48,6 +48,7 @@
 - BackupExport.swift (137)
 - BackupImport.swift (117)
 - BodyFatEstimator.swift (53)
+- DailyReminders.swift (100)
 - DataStore.swift (89) — SaveErrorPresenter
 - DayRange.swift (47)
 - DayTimeline.swift (91) — TimelineItem
@@ -55,8 +56,8 @@
 - ExerciseSeeder.swift (34)
 - FoodCatalog2026.swift (405) — +FoodSeeder
 - FoodCatalogExtra.swift (168) — +FoodSeeder
-- FoodCatalogMore.swift (392) — +FoodSeeder
-- FoodPhotoRecognizer.swift (152) — PhotoLabel, +CGImagePropertyOrientation
+- FoodCatalogMore.swift (391) — +FoodSeeder
+- FoodPhotoRecognizer.swift (171) — PhotoLabel, +CGImagePropertyOrientation
 - FoodPortions.swift (173) — PortionPreset
 - FoodSeeder.swift (103)
 - Formatters.swift (71) — Fmt
@@ -117,6 +118,7 @@
 - BackupArchiveTests.swift (349)
 - BackupImportTests.swift (267)
 - BodyFatEstimatorTests.swift (42)
+- DailyRemindersTests.swift (31)
 - DataStoreTests.swift (70)
 - DayRingMathTests.swift (32)
 - DayTimelineTests.swift (68)
@@ -197,11 +199,12 @@
 
 ## Views/More/
 - BackupsView.swift (264) — ExportToFilesPicker
+- DailyRemindersView.swift (109)
 - HealthSettingsView.swift (135)
 - HomeAISettingsView.swift (91)
 - MoreView.swift (87)
 - NormQuestionnaireView.swift (139)
-- SettingsView.swift (172) — NutritionGoalsView
+- SettingsView.swift (194) — NutritionGoalsView
 - WeightReminderView.swift (68)
 
 ## Views/Nutrition/
