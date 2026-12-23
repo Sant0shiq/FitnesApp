@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 28969 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 29140 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -55,11 +55,12 @@
 - ExerciseSeeder.swift (34)
 - FoodCatalog2026.swift (405) — +FoodSeeder
 - FoodCatalogExtra.swift (168) — +FoodSeeder
-- FoodCatalogMore.swift (392) — +FoodSeeder
-- FoodPhotoRecognizer.swift (152) — PhotoLabel, +CGImagePropertyOrientation
+- FoodCatalogMore.swift (391) — +FoodSeeder
+- FoodPhotoRecognizer.swift (171) — PhotoLabel, +CGImagePropertyOrientation
 - FoodPortions.swift (173) — PortionPreset
 - FoodSeeder.swift (103)
 - Formatters.swift (71) — Fmt
+- HandPortions.swift (77) — HandPortion, HandAmount
 - HealthSync.swift (256) — HealthDayTotals, HealthVitals, HealthDataSource, HealthSyncError, HealthKitSource, HealthMath
 - HomeAIService.swift (223) — HomeAIConfig, AIFoodGuess, HomeAIError, HomeAIClient
 - KeychainStore.swift (48)
@@ -124,6 +125,7 @@
 - FoodCatalogTests.swift (80)
 - FoodPhotoRecognizerTests.swift (83)
 - FoodPortionsTests.swift (187)
+- HandPortionsTests.swift (49)
 - HealthSyncTests.swift (135)
 - HomeAIServiceTests.swift (228) — StubURLProtocol
 - MealCopyServiceTests.swift (116)
@@ -168,7 +170,7 @@
 - BackupsViewModel.swift (161)
 - DashboardViewModel.swift (40)
 - FoodEditorViewModel.swift (133)
-- FoodPortionViewModel.swift (108)
+- FoodPortionViewModel.swift (117)
 - IntakeEditorViewModel.swift (72)
 - MealEntryFormViewModel.swift (199)
 - NutritionDayViewModel.swift (27)
@@ -209,7 +211,7 @@
 - FoodEditorView.swift (130)
 - FoodPhotoView.swift (208) — FoodPhotoRow
 - FoodPickerView.swift (219) — PickedFoodPhoto
-- FoodPortionView.swift (124)
+- FoodPortionView.swift (142)
 - MealEntryFormView.swift (159)
 - MyMenuView.swift (414) — MealPortionView, MealEditorView, MealIngredientPicker
 - NutritionRows.swift (49) — MealEntryRow, FoodRow

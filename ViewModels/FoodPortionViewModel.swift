@@ -82,6 +82,15 @@ final class FoodPortionViewModel {
         }
     }
 
+    /// Мерка «по руке» (ладонь, кулак, горсть, палец), если она подходит продукту.
+    var handAmount: HandAmount? {
+        HandPortions.amount(name: food.name, category: food.category, gramsPerPiece: food.gramsPerPiece)
+    }
+
+    var handAmounts: [QuickAmount] {
+        handAmount?.options().map { QuickAmount(title: "\($0.title) ≈ \(Fmt.compact($0.grams)) г", grams: $0.grams) } ?? []
+    }
+
     func apply(_ amount: QuickAmount) {
         gramsText = Fmt.compact(amount.grams)
     }
