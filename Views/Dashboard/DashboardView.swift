@@ -117,7 +117,7 @@ struct DashboardView: View {
                 .foregroundStyle(.primary)
                 .frame(width: 48, height: 48)
                 .background(.ultraThinMaterial, in: Circle())
-                .overlay(Circle().stroke(Color.white.opacity(0.15)))
+                .overlay(Circle().stroke(Color.primary.opacity(0.15)))
                 .shadow(color: .black.opacity(0.3), radius: 10, y: 5)
         }
         .buttonStyle(.plain)
@@ -418,5 +418,5 @@ private struct DashboardDayContent: View {
 #Preview {
     DashboardView()
         .modelContainer(for: AppSchema.models, inMemory: true)
-        .preferredColorScheme(.dark)
+        .formaColorScheme()
 }

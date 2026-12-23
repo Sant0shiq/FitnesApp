@@ -78,7 +78,8 @@ struct MoreView: View {
         } icon: {
             Image(systemName: systemImage)
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(.white)
+                // На главном цвете темы (белый в тёмной, тёмно-синий в светлой) — контрастный значок.
+                .foregroundStyle(color == Theme.accent ? Theme.onAccent : Color.white)
                 .frame(width: 28, height: 28)
                 .background(color, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
         }

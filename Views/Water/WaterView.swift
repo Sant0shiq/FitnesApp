@@ -189,5 +189,5 @@ struct DayWaterView: View {
         WaterView()
     }
     .modelContainer(for: AppSchema.models, inMemory: true)
-    .preferredColorScheme(.dark)
+    .formaColorScheme()
 }

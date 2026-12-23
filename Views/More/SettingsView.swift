@@ -7,11 +7,36 @@ struct SettingsView: View {
     @AppStorage(HomeAIConfig.urlKey) private var homeAIURL = ""
     @AppStorage(HealthSync.enabledKey) private var healthEnabled = false
     @AppStorage(WeightReminder.enabledKey) private var weightReminderEnabled = false
+    @AppStorage(DailyReminders.waterEnabledKey) private var waterReminderEnabled = false
+    @AppStorage(DailyReminders.diaryEnabledKey) private var diaryReminderEnabled = false
+
+    private var dailyRemindersText: String {
+        switch (waterReminderEnabled, diaryReminderEnabled) {
+        case (true, true): return "Вода и вечерняя запись еды"
+        case (true, false): return "Вода в течение дня"
+        case (false, true): return "Вечерняя запись еды"
+        case (false, false): return "Выключено"
+        }
+    }
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.dark.rawValue
 
     var body: some View {
         let goals = NutritionGoalsService.current(from: settings.first)
 
         List {
+            Section {
+                Picker("Тема", selection: $appearance) {
+                    ForEach(AppAppearance.allCases) { item in
+                        Text(item.title).tag(item.rawValue)
+                    }
+                }
+                .accessibilityIdentifier("appearance-picker")
+            } header: {
+                Text("Оформление")
+            } footer: {
+                Text("Если тема сменилась не везде, закрой и открой приложение.")
+            }
+
             Section("Цели") {
                 NavigationLink {
                     NormQuestionnaireView()
@@ -49,6 +74,17 @@ struct SettingsView: View {
                     }
                 }
                 .accessibilityIdentifier("weight-reminder")
+                NavigationLink {
+                    DailyRemindersView()
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Вода и дневник")
+                        Text(dailyRemindersText)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityIdentifier("daily-reminders")
             }
 
             Section("Устройства") {

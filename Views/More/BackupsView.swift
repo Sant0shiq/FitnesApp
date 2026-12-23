@@ -259,5 +259,5 @@ struct ExportToFilesPicker: UIViewControllerRepresentable {
         BackupsView()
     }
     .modelContainer(for: AppSchema.models, inMemory: true)
-    .preferredColorScheme(.dark)
+    .formaColorScheme()
 }

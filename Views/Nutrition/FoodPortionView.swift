@@ -69,6 +69,24 @@ struct FoodPortionView: View {
                 }
             }
 
+            if let hand = viewModel.handAmount {
+                Section {
+                    HStack(spacing: 8) {
+                        ForEach(viewModel.handAmounts) { amount in
+                            Button(amount.title) {
+                                viewModel.apply(amount)
+                            }
+                            .buttonStyle(.bordered)
+                            .font(.subheadline.weight(.semibold))
+                        }
+                    }
+                } header: {
+                    Text("Нет весов? По руке")
+                } footer: {
+                    Text("\(hand.portion.explanation) Это примерно, вес можно поправить.")
+                }
+            }
+
             Section("Получится") {
                 NutritionValuesGrid(values: viewModel.nutrition)
                     .padding(.vertical, 4)
@@ -93,7 +111,7 @@ struct FoodPortionView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.accent)
-                .foregroundStyle(.black)
+                .foregroundStyle(Theme.onAccent)
                 .controlSize(.large)
                 .disabled(!viewModel.canSave)
                 .listRowBackground(Color.clear)

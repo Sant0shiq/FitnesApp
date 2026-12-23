@@ -1,19 +1,23 @@
 import SwiftUI
+import UIKit
 import SwiftData
 
 /// Цвет «Системы»: холодный синий свет, как у окна статуса.
 enum HunterTheme {
-    static let glow = Color(red: 0.36, green: 0.62, blue: 1.0)
+    static let glow = Theme.dynamic(light: UIColor(red: 0.16, green: 0.42, blue: 0.90, alpha: 1),
+                                    dark: UIColor(red: 0.36, green: 0.62, blue: 1.0, alpha: 1))
     static let penalty = Color(red: 1.0, green: 0.36, blue: 0.40)
 
     static func rankColor(_ rank: HunterRank) -> Color {
         switch rank {
         case .e: return .gray
-        case .d: return Color(red: 0.55, green: 0.78, blue: 0.62)
+        case .d: return Theme.dynamic(light: UIColor(red: 0.18, green: 0.55, blue: 0.33, alpha: 1),
+                                      dark: UIColor(red: 0.55, green: 0.78, blue: 0.62, alpha: 1))
         case .c: return Color(red: 0.36, green: 0.62, blue: 1.0)
         case .b: return Color(red: 0.71, green: 0.55, blue: 1.0)
         case .a: return .orange
-        case .s: return Color(red: 1.0, green: 0.84, blue: 0.30)
+        case .s: return Theme.dynamic(light: UIColor(red: 0.78, green: 0.56, blue: 0.0, alpha: 1),
+                                      dark: UIColor(red: 1.0, green: 0.84, blue: 0.30, alpha: 1))
         }
     }
 }
@@ -361,7 +365,7 @@ struct HunterSystemView: View {
                             }
                             .font(.caption.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 32)
-                            .background(on ? HunterTheme.glow.opacity(0.3) : Color.white.opacity(0.06),
+                            .background(on ? HunterTheme.glow.opacity(0.3) : Theme.card,
                                         in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                             .buttonStyle(.plain)
                         }

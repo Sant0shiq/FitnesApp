@@ -133,8 +133,8 @@ struct VoiceWorkoutView: View {
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
-                            .foregroundStyle(.black)
-                            .background(Color.white, in: Capsule())
+                            .foregroundStyle(Theme.onAccent)
+                            .background(Theme.accent, in: Capsule())
                     }
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
