@@ -109,5 +109,5 @@ struct RootTabView: View {
 #Preview {
     RootTabView()
         .modelContainer(for: AppSchema.models, inMemory: true)
-        .preferredColorScheme(.dark)
+        .formaColorScheme()
 }

@@ -46,7 +46,7 @@ struct DayRing: View {
         let remaining = DayRingMath.remaining(eatenKcal: eatenKcal, goalKcal: goalKcal)
         ZStack {
             Circle()
-                .stroke(Color.white.opacity(0.12), lineWidth: lineWidth)
+                .stroke(Color.primary.opacity(0.12), lineWidth: lineWidth)
             ForEach(Array(segments.enumerated()), id: \.offset) { _, seg in
                 Circle()
                     .trim(from: seg.start, to: seg.end)

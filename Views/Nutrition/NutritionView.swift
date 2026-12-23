@@ -167,7 +167,7 @@ struct DayNutritionView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.accent)
-                .foregroundStyle(.black)
+                .foregroundStyle(Theme.onAccent)
                 .controlSize(.large)
                 .listRowSeparator(.hidden)
 
@@ -318,5 +318,5 @@ private struct RepeatRequest {
 #Preview {
     NutritionView()
         .modelContainer(for: AppSchema.models, inMemory: true)
-        .preferredColorScheme(.dark)
+        .formaColorScheme()
 }

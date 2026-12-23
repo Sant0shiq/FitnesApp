@@ -37,5 +37,5 @@ struct DatabaseErrorView: View {
 
 #Preview {
     DatabaseErrorView(error: CocoaError(.fileReadCorruptFile))
-        .preferredColorScheme(.dark)
+        .formaColorScheme()
 }

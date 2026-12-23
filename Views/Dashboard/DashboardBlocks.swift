@@ -13,7 +13,7 @@ struct KcalGauge: View {
     var body: some View {
         VStack(spacing: 2) {
             ZStack {
-                ArcShape().stroke(Color.white.opacity(0.12), style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                ArcShape().stroke(Color.primary.opacity(0.12), style: StrokeStyle(lineWidth: 10, lineCap: .round))
                 ArcShape().trim(from: 0, to: progress)
                     .stroke(left < 0 ? Theme.calories : Theme.accent, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                 VStack(spacing: 0) {
@@ -100,7 +100,7 @@ struct NutritionOverview: View {
                 Image(systemName: type.systemImage)
                     .font(.headline)
                     .frame(width: 34, height: 34)
-                    .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(Color.primary.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(type.title)
                         .font(.subheadline.weight(.semibold))
@@ -114,7 +114,7 @@ struct NutritionOverview: View {
                 Image(systemName: "plus")
                     .font(.caption.weight(.bold))
                     .frame(width: 26, height: 26)
-                    .background(Color.white.opacity(0.16), in: Circle())
+                    .background(Color.primary.opacity(0.16), in: Circle())
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -174,7 +174,7 @@ struct ActivityWeekCard: View {
                     }
                     .chartYAxis {
                         AxisMarks(position: .leading) { value in
-                            AxisGridLine().foregroundStyle(Color.white.opacity(0.08))
+                            AxisGridLine().foregroundStyle(Color.primary.opacity(0.08))
                             AxisValueLabel()
                         }
                     }
