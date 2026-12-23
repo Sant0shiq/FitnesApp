@@ -22,7 +22,7 @@ final class FoodCatalogTests: XCTestCase {
         let names = Set(FoodSeeder.items.map(\.name))
         XCTAssertTrue(names.contains("Сникерс (батончик)"))
         XCTAssertTrue(names.contains("Кока-кола"))
-        XCTAssertGreaterThanOrEqual(FoodSeeder.items.count, 140)
+        XCTAssertGreaterThanOrEqual(FoodSeeder.items.count, 750)
     }
 
     /// Калории должны примерно сходиться с БЖУ (4/9/4 ккал на грамм). Алкоголь и клетчатка дают
@@ -40,6 +40,13 @@ final class FoodCatalogTests: XCTestCase {
             if item.kcal >= 50, !item.name.hasPrefix("Вино") {
                 XCTAssertEqual(fromMacros / item.kcal, 1, accuracy: 0.3, "\(item.name): \(fromMacros) против \(item.kcal)")
             }
+        }
+    }
+
+    func testCatalogCoversFishLegumesAndUzbekDishes() {
+        let names = Set(FoodSeeder.items.map(\.name))
+        for name in ["Лосось (сырой)", "Чечевица красная (сухая)", "Нарын (примерно)", "Хумус", "Протеин сывороточный (сухой)"] {
+            XCTAssertTrue(names.contains(name), name)
         }
     }
 
