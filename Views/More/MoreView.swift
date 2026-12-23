@@ -20,6 +20,11 @@ struct MoreView: View {
 
                 Section {
                     NavigationLink {
+                        HunterSystemView()
+                    } label: {
+                        row("Система", "bolt.shield.fill", HunterTheme.glow)
+                    }
+                    NavigationLink {
                         CoachChatView()
                     } label: {
                         row("AI-тренер", "sparkles", .indigo)

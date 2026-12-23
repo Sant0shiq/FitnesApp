@@ -173,6 +173,7 @@ private struct DashboardDayContent: View {
     @Query private var water: [WaterEntry]
     @Query private var activity: [DailyActivity]
     @Query private var workouts: [Workout]
+    @AppStorage(HunterSettings.enabledKey) private var hunterEnabled = true
 
     private let day: Date
     private let isToday: Bool
@@ -203,6 +204,9 @@ private struct DashboardDayContent: View {
         VStack(alignment: .leading, spacing: 16) {
             if isToday && (settings.first?.goalRaw.isEmpty ?? true) {
                 normPrompt
+            }
+            if isToday && hunterEnabled {
+                HunterCard()
             }
             NutritionOverview(meals: meals, goals: model.goals, onAdd: onAddMeal)
             ActivityWeekCard(day: day)
