@@ -103,7 +103,7 @@ enum HunterRank: String, CaseIterable, Comparable {
 
 /// Событие журнала Системы: награда или штраф за день.
 struct HunterEvent: Identifiable, Equatable {
-    enum Kind: Equatable { case dayCleared, penalty, shieldUsed, shieldEarned, paused }
+    enum Kind: Equatable { case dayCleared, penalty, shieldUsed, shieldEarned, paused, sideQuest(String), boss }
     var id: String { "\(day.timeIntervalSinceReferenceDate)-\(kind)" }
     let day: Date
     let kind: Kind
@@ -147,6 +147,9 @@ struct HunterProfile: Equatable {
     /// Свежие события сверху.
     let events: [HunterEvent]
     let achievements: [HunterAchievement]
+    /// Побочные квесты и босс текущей недели.
+    let weekQuests: [HunterSideQuest]
+    let weekBoss: HunterBoss?
 
     var levelFraction: Double { xpForLevel > 0 ? Double(xpIntoLevel) / Double(xpForLevel) : 0 }
     var todayCleared: Bool { !todayPaused && !todayQuests.isEmpty && todayQuests.allSatisfy(\.isDone) }
@@ -236,13 +239,34 @@ enum HunterSystem {
     // MARK: - Расчёт
 
     /// Проходит все дни от первой записи (или начала режима) до сегодня и считает опыт, штрафы и награды.
-    static func evaluate(days: [Date: HunterDayInput], config: HunterConfig, today: Date = .now,
+    static func evaluate(days: [Date: HunterDayInput], workouts: [HunterInputBuilder.WorkoutItem] = [],
+                         config: HunterConfig, today: Date = .now,
                          calendar: Calendar = .current) -> HunterProfile {
         let todayStart = calendar.startOfDay(for: today)
         let startDay = calendar.startOfDay(for: config.startDate)
         let byDay = Dictionary(days.map { (calendar.startOfDay(for: $0.key), $0.value) }, uniquingKeysWith: Self.merge)
         let paused = Set(config.pausedDays.map { calendar.startOfDay(for: $0) })
         let firstDay = min(byDay.keys.filter { $0 <= todayStart }.min() ?? todayStart, min(startDay, todayStart))
+
+        // Побочные квесты и боссы: награда приходит в день выполнения, чтобы порядок со штрафами был честным.
+        let weeks = HunterWeekly.weeks(from: firstDay, today: todayStart, days: byDay, workouts: workouts,
+                                       config: config, calendar: calendar)
+        var weeklyByDay: [Date: [HunterEvent]] = [:]
+        var bossesDefeated = 0, sideQuestsDone = 0
+        for week in weeks {
+            for quest in week.sideQuests {
+                guard let done = quest.completedOn else { continue }
+                sideQuestsDone += 1
+                weeklyByDay[done, default: []].append(HunterEvent(day: done, kind: .sideQuest(quest.kind.rawValue),
+                                                                  xp: HunterWeekly.sideQuestXP,
+                                                                  text: "Побочный квест: \(quest.title)"))
+            }
+            if let boss = week.boss, let done = boss.defeatedOn {
+                bossesDefeated += 1
+                weeklyByDay[done, default: []].append(HunterEvent(day: done, kind: .boss, xp: HunterWeekly.bossXP,
+                                                                  text: "Босс повержен: \(boss.name)"))
+            }
+        }
 
         var xp = 0
         var events: [HunterEvent] = []
@@ -257,6 +281,10 @@ enum HunterSystem {
             let isToday = day == todayStart
             let enforced = day >= startDay
             xp += Self.activityXP(input, config: config)
+            for event in weeklyByDay[day] ?? [] {
+                xp += event.xp
+                events.append(event)
+            }
             workouts += input.finishedWorkouts
             records += input.newRecords
             workoutMinutes += input.workoutMinutes
@@ -326,7 +354,7 @@ enum HunterSystem {
         let level = Self.level(forXP: xp)
         let floor = xpToReach(level: level)
         let stats = HunterStats(
-            strength: 10 + records * 2 + workouts,
+            strength: 10 + records * 2 + workouts + bossesDefeated * 3,
             endurance: 10 + workoutMinutes / 30 + cardioMinutes / 20 + totalSteps / 50_000,
             discipline: 10 + clearedDays + bestStreak,
             vitality: 10 + proteinDays + waterDays / 2
@@ -346,12 +374,15 @@ enum HunterSystem {
             shields: shields,
             events: Array(events.reversed()),
             achievements: Self.achievements(workouts: workouts, records: records, bestStreak: bestStreak,
-                                       clearedDays: clearedDays, waterDays: waterDays, level: maxLevel)
+                                       clearedDays: clearedDays, waterDays: waterDays, level: maxLevel,
+                                       bosses: bossesDefeated, sideQuests: sideQuestsDone),
+            weekQuests: weeks.last?.sideQuests ?? [],
+            weekBoss: weeks.last?.boss
         )
     }
 
     static func achievements(workouts: Int, records: Int, bestStreak: Int, clearedDays: Int,
-                             waterDays: Int, level: Int) -> [HunterAchievement] {
+                             waterDays: Int, level: Int, bosses: Int = 0, sideQuests: Int = 0) -> [HunterAchievement] {
         func item(_ id: String, _ title: String, _ detail: String, _ image: String, _ ok: Bool) -> HunterAchievement {
             HunterAchievement(id: id, title: title, detail: detail, systemImage: image, unlocked: ok)
         }
@@ -365,6 +396,9 @@ enum HunterSystem {
             item("streak-7", "Железная воля", "7 дней подряд с квестом", "calendar.badge.checkmark", bestStreak >= 7),
             item("streak-30", "Месяц без пропуска", "30 дней подряд с квестом", "star.circle.fill", bestStreak >= 30),
             item("cleared-100", "Сотня квестов", "100 выполненных квестов дня", "checkmark.seal.fill", clearedDays >= 100),
+            item("boss-1", "Охотник на боссов", "Победить первого босса недели", "bolt.shield.fill", bosses >= 1),
+            item("boss-10", "Гроза подземелий", "Победить 10 боссов", "trophy.fill", bosses >= 10),
+            item("side-20", "Искатель", "20 побочных квестов", "map.fill", sideQuests >= 20),
             item("water-30", "Источник", "30 дней с нормой воды", "drop.circle.fill", waterDays >= 30),
             item("rank-d", "Ранг D", "Достичь 10 уровня", "d.circle.fill", level >= HunterRank.d.minLevel),
             item("rank-c", "Ранг C", "Достичь 20 уровня", "c.circle.fill", level >= HunterRank.c.minLevel),

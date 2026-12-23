@@ -104,7 +104,8 @@ final class HunterSystemTests: XCTestCase {
         var days: [Date: HunterDayInput] = [:]
         for offset in -8 ... -2 { days[day(offset)] = fullDay }
         let profile = HunterSystem.evaluate(days: days, config: config(start: -8), today: today)
-        XCTAssertEqual(profile.totalXP, clearedDayXP * 7, "Щит принял штраф за вчера")
+        // 15–20.12 — шесть дней с водой в одной неделе: побочный квест «Источник силы» тоже выполнен.
+        XCTAssertEqual(profile.totalXP, clearedDayXP * 7 + HunterWeekly.sideQuestXP, "Щит принял штраф за вчера")
         XCTAssertEqual(profile.shields, 0)
         XCTAssertEqual(profile.questStreak, 7)
         XCTAssertEqual(profile.events.first?.kind, .shieldUsed)
@@ -161,5 +162,72 @@ final class HunterSystemTests: XCTestCase {
         XCTAssertTrue(HunterSettings.pausedDays(defaults).contains(day(0)))
         HunterSettings.setPausedToday(false, now: today, defaults)
         XCTAssertFalse(HunterSettings.pausedDays(defaults).contains(day(0)))
+    }
+
+    // MARK: - Неделя: побочные квесты и босс
+
+    private func workout(_ offset: Int, _ sets: [String: (Double, Int)]) -> HunterInputBuilder.WorkoutItem {
+        HunterInputBuilder.WorkoutItem(
+            date: calendar.date(byAdding: .hour, value: 18, to: day(offset))!, minutes: 45, completedSets: 9,
+            topWeights: sets.mapValues { $0.0 }, topReps: sets.mapValues { $0.1 },
+            names: Dictionary(uniqueKeysWithValues: sets.keys.map { ($0, $0 == "bench" ? "Жим лёжа" : $0) }),
+            units: sets.mapValues { _ in "кг" }, exerciseKeys: Set(sets.keys))
+    }
+
+    func testWeekStartsOnMonday() {
+        // 23.12.2026 — среда, неделя начинается 21.12.
+        XCTAssertEqual(HunterWeekly.weekStart(of: today), day(-2))
+    }
+
+    func testSideQuestsCompleteOnTheDayGoalIsReached() {
+        let workouts = [workout(-2, ["bench": (80, 5)]), workout(-1, ["bench": (80, 5)]), workout(0, ["bench": (80, 5)])]
+        var days: [Date: HunterDayInput] = [:]
+        for offset in -2...0 { days[day(offset)] = HunterDayInput(waterMl: 3000) }
+        let week = HunterWeekly.week(start: day(-2), end: day(5), today: day(0), days: days, workouts: workouts, config: config(start: 0))
+        let byKind = Dictionary(uniqueKeysWithValues: week.sideQuests.map { ($0.kind, $0) })
+        XCTAssertEqual(byKind[.threeWorkouts]?.completedOn, day(0))
+        XCTAssertEqual(byKind[.waterDays]?.progress, 3)
+        XCTAssertFalse(byKind[.waterDays]?.isDone ?? true)
+        XCTAssertFalse(byKind[.foodWeek]?.isDone ?? true)
+    }
+
+    func testNewExerciseQuestNeedsAnExerciseNotDoneBefore() {
+        let before = workout(-9, ["bench": (80, 5)])
+        let same = HunterWeekly.week(start: day(-2), end: day(5), today: day(0), days: [:],
+                                     workouts: [before, workout(-1, ["bench": (80, 5)])], config: config(start: 0))
+        XCTAssertFalse(same.sideQuests.first { $0.kind == .newExercise }?.isDone ?? true)
+        let fresh = HunterWeekly.week(start: day(-2), end: day(5), today: day(0), days: [:],
+                                      workouts: [before, workout(-1, ["squat": (100, 5)])], config: config(start: 0))
+        XCTAssertEqual(fresh.sideQuests.first { $0.kind == .newExercise }?.completedOn, day(-1))
+    }
+
+    func testBossIsMostFrequentExerciseAndFallsToABetterSet() throws {
+        let history = [workout(-10, ["bench": (80, 5), "squat": (100, 5)]), workout(-8, ["bench": (80, 6)])]
+        let tie = HunterWeekly.week(start: day(-2), end: day(5), today: day(0), days: [:],
+                                    workouts: history + [workout(-1, ["bench": (80, 6)])], config: config(start: 0))
+        let boss = try XCTUnwrap(tie.boss)
+        XCTAssertEqual(boss.name, "Жим лёжа")
+        XCTAssertEqual(boss.bestWeight, 80)
+        XCTAssertEqual(boss.bestReps, 6)
+        XCTAssertFalse(boss.isDefeated, "Повторить рекорд мало — нужно побить")
+
+        let win = HunterWeekly.week(start: day(-2), end: day(5), today: day(0), days: [:],
+                                    workouts: history + [workout(-1, ["bench": (80, 7)])], config: config(start: 0))
+        XCTAssertEqual(win.boss?.defeatedOn, day(-1))
+    }
+
+    func testNoBossWithoutEnoughHistory() {
+        let week = HunterWeekly.week(start: day(-2), end: day(5), today: day(0), days: [:],
+                                     workouts: [workout(-9, ["bench": (80, 5)])], config: config(start: 0))
+        XCTAssertNil(week.boss)
+    }
+
+    func testEvaluateAddsBossRewardAndAchievement() {
+        let workouts = [workout(-10, ["bench": (80, 5)]), workout(-8, ["bench": (80, 6)]), workout(-1, ["bench": (82.5, 5)])]
+        let days = HunterInputBuilder.days(meals: [], water: [], workouts: workouts, weighIns: [], activity: [])
+        let profile = HunterSystem.evaluate(days: days, workouts: workouts, config: config(start: 0), today: today)
+        XCTAssertTrue(profile.events.contains { $0.kind == .boss && $0.xp == HunterWeekly.bossXP })
+        XCTAssertEqual(profile.weekBoss?.isDefeated, true)
+        XCTAssertTrue(profile.achievements.contains { $0.id == "boss-1" && $0.unlocked })
     }
 }

@@ -43,15 +43,16 @@ struct HunterProfileReader<Content: View>: View {
 
     private var profile: HunterProfile {
         _ = revision
+        let items = HunterInputBuilder.workoutItems(from: workouts)
         let days = HunterInputBuilder.days(
             meals: meals.map { (date: $0.date, protein: $0.protein) },
             water: water.map { (date: $0.date, ml: $0.milliliters) },
-            workouts: HunterInputBuilder.workoutItems(from: workouts),
+            workouts: items,
             weighIns: weights.map(\.date),
             activity: activity.map { (day: $0.day, steps: $0.steps, cardioMinutes: $0.cardioMinutes) }
         )
         let config = HunterSettings.config(goals: Goals(settings: settings.first), now: today)
-        return HunterSystem.evaluate(days: days, config: config, today: today)
+        return HunterSystem.evaluate(days: days, workouts: items, config: config, today: today)
     }
 }
 
@@ -146,6 +147,7 @@ struct HunterSystemView: View {
                 if enabled {
                     statusSection(profile)
                     questSection(profile)
+                    weekSection(profile)
                     statsSection(profile.stats)
                     rewardsSection(profile)
                     logSection(profile.events)
@@ -213,6 +215,50 @@ struct HunterSystemView: View {
             Text("Ежедневный квест")
         } footer: {
             Text("Серия: \(ProgressStreak.daysText(profile.questStreak)), лучшая: \(ProgressStreak.daysText(profile.bestQuestStreak)).")
+        }
+    }
+
+    private func weekSection(_ profile: HunterProfile) -> some View {
+        Section {
+            if let boss = profile.weekBoss {
+                HStack(spacing: 12) {
+                    Image(systemName: boss.isDefeated ? "checkmark.shield.fill" : "bolt.shield.fill")
+                        .font(.title2)
+                        .foregroundStyle(boss.isDefeated ? Theme.positive : HunterTheme.penalty)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Босс: \(boss.name)")
+                            .font(.headline)
+                        Text(boss.isDefeated ? "Повержен. Награда +\(HunterWeekly.bossXP) опыта."
+                             : "Побейте свой лучший подход: \(boss.targetText). Награда +\(HunterWeekly.bossXP).")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } else {
+                Label("Босс появится, когда у упражнения с весом будет \(HunterWeekly.bossMinSessions) тренировки.",
+                      systemImage: "bolt.shield")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(profile.weekQuests) { quest in
+                HStack {
+                    Image(systemName: quest.isDone ? "checkmark.circle.fill" : quest.systemImage)
+                        .foregroundStyle(quest.isDone ? Theme.positive : HunterTheme.glow)
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(quest.title)
+                        Text(quest.detail).font(.caption2).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text(verbatim: "\(quest.progress)/\(quest.target)")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } header: {
+            Text("Неделя: побочные квесты и босс")
+        } footer: {
+            Text("Побочные квесты необязательные: каждый даёт +\(HunterWeekly.sideQuestXP) опыта, за провал штрафа нет. Новая неделя начинается в понедельник.")
         }
     }
 
@@ -336,6 +382,7 @@ struct HunterSystemView: View {
     private var rulesSection: some View {
         Section("Правила") {
             Text("Опыт: тренировка +\(HunterSystem.XP.finishedWorkout) и до +\(HunterSystem.XP.setsCap) за подходы, личный рекорд +\(HunterSystem.XP.record), каждая цель квеста +\(HunterSystem.XP.quest) (тренировка +\(HunterSystem.XP.workoutQuest)), весь квест ещё +\(HunterSystem.XP.dayCleared), взвешивание +\(HunterSystem.XP.weighIn), норма шагов +\(HunterSystem.XP.steps).")
+            Text("Неделя: побочный квест +\(HunterWeekly.sideQuestXP), босс недели (ваше самое частое упражнение с весом) +\(HunterWeekly.bossXP), если побить свой лучший подход.")
             Text("Штраф: за каждую невыполненную цель прошедшего дня минус \(HunterSystem.XP.penaltyPerQuest) опыта, за день совсем без записей ещё минус \(HunterSystem.XP.emptyDayPenalty). Серия обнуляется, уровень может понизиться. Характеристики и открытые награды не отнимаются.")
             Text("Штраф — это только опыт в игре. Не наказывайте себя голодом или лишней тяжёлой тренировкой: если плохо себя чувствуете, поставьте паузу.")
                 .foregroundStyle(.secondary)

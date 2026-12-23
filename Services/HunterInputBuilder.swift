@@ -8,17 +8,37 @@ enum HunterInputBuilder {
         let completedSets: Int
         /// Лучший вес по каждому упражнению в этой тренировке.
         let topWeights: [String: Double]
+        /// Больше всего повторений с лучшим весом.
+        var topReps: [String: Int] = [:]
+        var names: [String: String] = [:]
+        var units: [String: String] = [:]
+        /// Все упражнения с выполненными подходами, в том числе без веса.
+        var exerciseKeys: Set<String> = []
     }
 
     static func workoutItems(from workouts: [Workout]) -> [WorkoutItem] {
         workouts.filter(\.isFinished).map { workout in
             var top: [String: Double] = [:]
+            var reps: [String: Int] = [:]
+            var names: [String: String] = [:]
+            var units: [String: String] = [:]
+            var keys: Set<String> = []
             for exercise in workout.workoutExercises {
-                let best = exercise.completedSets.filter { $0.reps > 0 }.map(\.weight).max() ?? 0
-                if best > 0 { top[exercise.exerciseKey] = max(top[exercise.exerciseKey] ?? 0, best) }
+                let key = exercise.exerciseKey
+                let sets = exercise.completedSets.filter { $0.reps > 0 }
+                guard !sets.isEmpty else { continue }
+                keys.insert(key)
+                names[key] = exercise.exerciseName
+                units[key] = exercise.unit
+                let best = sets.map(\.weight).max() ?? 0
+                guard best > 0, best >= (top[key] ?? 0) else { continue }
+                let bestReps = sets.filter { $0.weight == best }.map(\.reps).max() ?? 0
+                reps[key] = best == top[key] ? max(reps[key] ?? 0, bestReps) : bestReps
+                top[key] = best
             }
             return WorkoutItem(date: workout.date, minutes: workout.durationMinutes ?? 0,
-                               completedSets: workout.completedSetsCount, topWeights: top)
+                               completedSets: workout.completedSetsCount, topWeights: top,
+                               topReps: reps, names: names, units: units, exerciseKeys: keys)
         }
     }
 
