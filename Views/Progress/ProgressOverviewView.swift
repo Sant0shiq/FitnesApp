@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 import Charts
 
-/// Вкладка «Прогресс»: серия дней, выводы, вес, талия, тренировки и питание за выбранный период.
+/// Вкладка «Прогресс»: серия дней, выводы, вес, талия, тренировки, сила по упражнениям и питание за выбранный период.
 /// Только просмотр: всё считается по уже сохранённым записям.
 struct ProgressOverviewView: View {
     @Query(sort: \WeightEntry.date) private var weights: [WeightEntry]
@@ -43,6 +43,7 @@ struct ProgressOverviewView: View {
             weightSection(days: days)
             waistSection(days: days)
             workoutSection(start: start, days: days)
+            StrengthSection(rows: StrengthProgress.rows(StrengthProgress.items(from: workouts), since: start))
             nutritionSection(start: start, goals: goals)
         }
         .midnightList()
@@ -250,7 +251,7 @@ struct ProgressOverviewView: View {
         } header: {
             Text("Тренировки")
         } footer: {
-            Text("Объём — сумма «вес × повторения» по выполненным подходам. История отдельного упражнения — в тренировке, строка «История упражнения».")
+            Text("Объём — сумма «вес × повторения» по выполненным подходам. Графики отдельных упражнений — в блоке «Сила» ниже.")
         }
     }
 
