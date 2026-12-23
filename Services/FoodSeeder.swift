@@ -18,8 +18,8 @@ enum FoodSeeder {
         var portion: PortionPreset? = nil
     }
 
-    /// Вся встроенная база: исходный список и дополнения из `FoodCatalogExtra.swift`.
-    static var items: [Item] { baseItems + extraItems + items2026 }
+    /// Вся встроенная база: исходный список и дополнения (`FoodCatalogExtra`, `FoodCatalog2026`, `FoodCatalogMore`).
+    static var items: [Item] { baseItems + extraItems + items2026 + itemsMore }
 
     static var baseItems: [Item] {
         [
