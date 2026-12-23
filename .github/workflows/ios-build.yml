@@ -15,6 +15,7 @@ on:
       - 'App/**'
       - 'Shared/**'
       - 'Widget/**'
+      - 'WatchApp/**'
       - 'Services/**'
       - 'Views/**'
       - 'ViewModels/**'
@@ -48,6 +49,11 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project FitnessApp.xcodeproj -scheme FitnessApp -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/FitnessDerivedData" CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/fitness-build.log"
+      - name: Build Apple Watch app (simulator)
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -project FitnessApp.xcodeproj -target FormaWatch -configuration Debug -sdk watchsimulator CODE_SIGNING_ALLOWED=NO SYMROOT="$RUNNER_TEMP/WatchBuild" build 2>&1 | tee "$RUNNER_TEMP/fitness-watch-build.log" | tail -60
       - name: Boot and launch app twice
         shell: bash
         run: |
@@ -84,6 +90,7 @@ jobs:
             ${{ runner.temp }}/fitness-launch.png
             ${{ runner.temp }}/fitness-relaunch.png
             ${{ runner.temp }}/fitness-build.log
+            ${{ runner.temp }}/fitness-watch-build.log
             ${{ runner.temp }}/fitness-tests.log
             ${{ runner.temp }}/fitness-ui-tests.log
           retention-days: 3
