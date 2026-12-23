@@ -9,7 +9,7 @@ private struct PendingImage: Identifiable {
     let data: Data
 }
 
-/// Экран «Фото прогресса»: сравнение «было/стало», сетка по ракурсам, добавление из галереи.
+/// Экран «Фото прогресса»: сравнение «было/стало», сетка по ракурсам, съёмка камерой (с контуром прошлого фото) и добавление из галереи.
 struct PhotosView: View {
     @Query(sort: \ProgressPhoto.date, order: .reverse) private var photos: [ProgressPhoto]
 
@@ -18,6 +18,8 @@ struct PhotosView: View {
     @State private var pendingImage: PendingImage?
     @State private var opened: ProgressPhoto?
     @State private var errorText: String?
+    @State private var showCamera = false
+    @State private var ghost: UIImage?
 
     private let columns = [GridItem(.adaptive(minimum: 100), spacing: 8)]
 
@@ -61,15 +63,34 @@ struct PhotosView: View {
         .navigationTitle("Фото")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                PhotosPicker(selection: $pickerItem, matching: .images) {
-                    Label("Добавить фото", systemImage: "plus")
+                HStack {
+                    if CameraPicker.isAvailable {
+                        Button {
+                            openCamera()
+                        } label: {
+                            Label("Снять камерой", systemImage: "camera")
+                        }
+                        .accessibilityIdentifier("camera-photo")
+                    }
+                    PhotosPicker(selection: $pickerItem, matching: .images) {
+                        Label("Добавить фото", systemImage: "plus")
+                    }
+                    .accessibilityIdentifier("add-photo")
                 }
-                .accessibilityIdentifier("add-photo")
             }
         }
         .onChange(of: pickerItem) { _, item in
             guard let item else { return }
             Task { await loadPicked(item) }
+        }
+        .fullScreenCover(isPresented: $showCamera) {
+            CameraPicker(ghost: ghost) { data in
+                showCamera = false
+                pendingImage = PendingImage(data: data)
+            } onCancel: {
+                showCamera = false
+            }
+            .ignoresSafeArea()
         }
         .sheet(item: $pendingImage) { pending in
             NewPhotoView(imageData: pending.data, initialAngle: angle)
@@ -82,6 +103,12 @@ struct PhotosView: View {
         } message: {
             Text(errorText ?? "")
         }
+    }
+
+    /// Камера с контуром последнего фото выбранного ракурса.
+    private func openCamera() {
+        ghost = anglePhotos.first.flatMap { ProgressPhotoService.thumbnail(from: $0.imageData, side: 1200) }
+        showCamera = true
     }
 
     private func loadPicked(_ item: PhotosPickerItem) async {
