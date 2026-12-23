@@ -60,6 +60,8 @@ struct RootTabView: View {
                 await WeightReminder.setUpOnceIfNeeded()
             }
             WidgetBridge.update(in: context)
+            // Apple Watch: подходы и вода с часов (если приложение Forma стоит на часах).
+            PhoneWatchBridge.shared.activate(container: context.container)
         }
         // Приложение вернулось на экран (например, утром) — проверяем, не сменился ли день.
         .onChange(of: scenePhase) { _, newPhase in
@@ -70,6 +72,7 @@ struct RootTabView: View {
             // Уходим с экрана — обновляем цифры для виджета на экране «Домой».
             if newPhase == .background {
                 WidgetBridge.update(in: context)
+                PhoneWatchBridge.shared.push()
             }
         }
         .onChange(of: assistantPending) { _, pending in

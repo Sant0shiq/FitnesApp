@@ -1,11 +1,11 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 27760 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 28312 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
-- RootTabView.swift (111) — AppTab
+- RootTabView.swift (114) — AppTab
 
 ## Components/
 - DayRing.swift (85) — DayRingMath
@@ -70,6 +70,7 @@
 - NutritionNormCalculator.swift (170) — BodySex, ActivityLevel, BodyGoal, BodyProfile, NutritionNorm
 - OpenFoodFacts.swift (154) — Barcode, BarcodeProduct, OpenFoodFactsParser, OpenFoodFactsClient
 - PantryConsumption.swift (53)
+- PhoneWatchBridge.swift (65)
 - ProgressInsights.swift (126) — ProgressInsight, ProgressInsightInput
 - ProgressPhotoService.swift (105) — ProgressPhotoError
 - ProgressReport.swift (181) — ReportWorkoutRow, ReportDayRow, ProgressReportInput, ProgressReportContent
@@ -90,6 +91,7 @@
 - VoiceFoodParser.swift (223) — VoiceFoodRef, VoiceFoodItem
 - VoiceWorkoutParser.swift (243) — VoiceExerciseRef, VoiceSetDraft, +WorkoutService
 - WaistAnalytics.swift (76) — WaistPoint
+- WatchCommandHandler.swift (98)
 - WaterService.swift (47)
 - WeekSummary.swift (130) — WeekDayStat
 - WeightAnalytics.swift (156) — DailyWeight, TrendPoint, PaceStatus, ChartPeriod
@@ -103,6 +105,7 @@
 
 ## Shared/
 - RestActivityAttributes.swift (17)
+- WatchMessages.swift (69) — WatchSnapshot, WatchSetDraft, WatchRequest, WatchReply, WatchWire
 - WidgetSnapshot.swift (69)
 
 ## Tests/
@@ -146,6 +149,7 @@
 - VoiceAssistantParserTests.swift (115)
 - VoiceFoodParserTests.swift (54)
 - VoiceWorkoutParserTests.swift (122)
+- WatchCommandHandlerTests.swift (95)
 - WeekSummaryTests.swift (72)
 - WeightSameDayTests.swift (125)
 - WidgetSnapshotTests.swift (59)
@@ -254,6 +258,11 @@
 - WorkoutDetailView.swift (84)
 - WorkoutSessionView.swift (592) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
 - WorkoutsView.swift (363) — WorkoutRoute, WorkoutHistoryRow
+
+## WatchApp/
+- FormaWatchApp.swift (17)
+- WatchHomeView.swift (107)
+- WatchSession.swift (98)
 
 ## Widget/
 - FormaWidget.swift (259) — FormaWidgetBundle, TodayEntry, TodayProvider, TodayWidget, WidgetColors, TodayWidgetView, +WidgetSnapshot, RestLiveActivityWidget, RestLockScreenView
