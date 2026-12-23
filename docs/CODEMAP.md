@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 28969 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 29079 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -55,8 +55,8 @@
 - ExerciseSeeder.swift (34)
 - FoodCatalog2026.swift (405) — +FoodSeeder
 - FoodCatalogExtra.swift (168) — +FoodSeeder
-- FoodCatalogMore.swift (392) — +FoodSeeder
-- FoodPhotoRecognizer.swift (152) — PhotoLabel, +CGImagePropertyOrientation
+- FoodCatalogMore.swift (391) — +FoodSeeder
+- FoodPhotoRecognizer.swift (171) — PhotoLabel, +CGImagePropertyOrientation
 - FoodPortions.swift (173) — PortionPreset
 - FoodSeeder.swift (103)
 - Formatters.swift (71) — Fmt
@@ -100,7 +100,7 @@
 - WeightReminder.swift (76)
 - WidgetBridge.swift (42)
 - WorkoutExerciseEditing.swift (142) — WorkoutEditError, +WorkoutService
-- WorkoutHistory.swift (92) — SetSnapshot, PreviousResult, ProgressionAdvisor, +Fmt
+- WorkoutHistory.swift (121) — SetSnapshot, PreviousResult, ProgressionAdvisor, +Fmt
 - WorkoutPlanService.swift (155) — WorkoutPlanError, +WorkoutPrograms
 - WorkoutPrograms.swift (104) — ExerciseDefinition, ProgramExercise, WorkoutProgram
 - WorkoutService.swift (166)
@@ -137,6 +137,7 @@
 - ProgressReportTests.swift (99)
 - ProgressStreakTests.swift (118)
 - ProgressSummaryTests.swift (149)
+- ProgressionTipTests.swift (61)
 - RecipeCatalogTests.swift (62)
 - RestActivityTests.swift (24)
 - SchemaV2MigrationTests.swift (109)
@@ -260,7 +261,7 @@
 - PlanEditorView.swift (185) — PlanExerciseRow
 - VoiceWorkoutView.swift (198)
 - WorkoutDetailView.swift (84)
-- WorkoutSessionView.swift (592) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
+- WorkoutSessionView.swift (594) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
 - WorkoutsView.swift (363) — WorkoutRoute, WorkoutHistoryRow
 
 ## WatchApp/

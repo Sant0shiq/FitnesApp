@@ -322,7 +322,7 @@ struct WorkoutExerciseSection: View {
 
         Section {
             if let previous {
-                PreviousResultView(previous: previous, unit: item.unit)
+                PreviousResultView(previous: previous, unit: item.unit, repMin: item.repMin, muscleGroup: item.muscleGroup)
             }
 
             SetHeaderRow()
@@ -449,6 +449,8 @@ struct WorkoutExerciseSection: View {
 struct PreviousResultView: View {
     let previous: PreviousResult
     let unit: String
+    var repMin: Int = 1
+    var muscleGroup: String = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -459,10 +461,10 @@ struct PreviousResultView: View {
                 Text(Fmt.setLine(weight: set.weight, reps: set.reps, rir: set.rir, unit: unit))
                     .font(.subheadline.monospacedDigit())
             }
-            if previous.reachedTop {
-                Label(ProgressionAdvisor.hintText, systemImage: "arrow.up.circle.fill")
+            if let tip = ProgressionAdvisor.tip(for: previous, repMin: repMin, muscleGroup: muscleGroup, unit: unit) {
+                Label(tip, systemImage: previous.reachedTop ? "arrow.up.circle.fill" : "arrow.right.circle")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.green)
+                    .foregroundStyle(previous.reachedTop ? Color.green : Color.secondary)
                     .padding(.top, 2)
             }
         }
