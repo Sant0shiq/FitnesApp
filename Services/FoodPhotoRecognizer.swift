@@ -34,7 +34,7 @@ enum FoodPhotoRecognizer {
         "ice cream": ["Мороженое"], "icecream": ["Мороженое"],
         "pancake": ["Блины", "Сырники"], "crepe": ["Блины"],
         "bread": ["Лепёшка", "Хлеб", "Батон", "Лаваш"], "flatbread": ["Лепёшка", "Лаваш"],
-        "rice": ["Плов", "Рис"], "pilaf": ["Плов"], "risotto": ["Плов", "Рис"],
+        "rice": ["Плов узбекский", "Плов", "Рис"], "pilaf": ["Плов"], "risotto": ["Плов", "Рис"],
         "soup": ["Шурпа", "Мастава", "Лагман", "Борщ", "Суп"], "stew": ["Димлама", "Курица тушёная", "Шурпа"],
         "noodle": ["Лагман", "Макароны", "Суп куриный с лапшой"], "pasta": ["Макароны", "Лагман"], "spaghetti": ["Макароны"],
         "dumpling": ["Манты", "Пельмени", "Чучвара", "Хоним"],
@@ -72,7 +72,7 @@ enum FoodPhotoRecognizer {
         for label in labels where label.confidence >= minimumConfidence {
             for (rank, term) in terms(for: label.identifier).enumerated() {
                 let weight = label.confidence / Double(rank + 1)
-                for food in foods where food.name.localizedCaseInsensitiveContains(term) {
+                for food in bestMatches(for: term, in: foods) {
                     let id = ObjectIdentifier(food)
                     if score[id] == nil { order.append(food) }
                     score[id] = max(score[id] ?? 0, weight)
@@ -88,6 +88,25 @@ enum FoodPhotoRecognizer {
                 return a != b ? a > b : lhs.offset < rhs.offset
             }
             .prefix(maxCandidates)
+            .map(\.element)
+    }
+
+    /// Сколько продуктов берётся на одно слово поиска: иначе одно слово («Плов») займёт весь список.
+    static let perTermLimit = 3
+
+    /// Продукты, в названии которых есть слово: сначала те, что с него начинаются, затем короткие названия.
+    static func bestMatches(for term: String, in foods: [Food]) -> [Food] {
+        let lowered = term.lowercased()
+        return foods.enumerated()
+            .filter { $0.element.name.localizedCaseInsensitiveContains(term) }
+            .sorted { lhs, rhs in
+                let a = lhs.element.name.lowercased().hasPrefix(lowered)
+                let b = rhs.element.name.lowercased().hasPrefix(lowered)
+                if a != b { return a }
+                if lhs.element.name.count != rhs.element.name.count { return lhs.element.name.count < rhs.element.name.count }
+                return lhs.offset < rhs.offset
+            }
+            .prefix(perTermLimit)
             .map(\.element)
     }
 
