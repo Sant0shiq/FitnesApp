@@ -71,7 +71,16 @@ struct HunterCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("hunter-card")
+            .task(id: HunterCard.alertKey(profile)) {
+                await HunterAlerts.sync(profile: profile)
+            }
         }
+    }
+
+    /// Меняется, когда нужно пересобрать уведомления «Системы».
+    static func alertKey(_ profile: HunterProfile) -> String {
+        let day = Calendar.current.startOfDay(for: .now).timeIntervalSinceReferenceDate
+        return "\(day)-\(profile.todayCleared)-\(profile.todayPaused)-\(profile.shields)"
     }
 
     private func content(_ profile: HunterProfile) -> some View {
@@ -93,6 +102,11 @@ struct HunterCard: View {
                     .foregroundStyle(.tertiary)
             }
             ProgressBar(value: profile.levelFraction, tint: HunterTheme.glow)
+            if profile.penaltyTaskToday {
+                Label("Штрафное задание ждёт выполнения", systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(HunterTheme.penalty)
+            }
             if profile.todayPaused {
                 Label("Сегодня пауза: квестов и штрафов нет", systemImage: "pause.circle.fill")
                     .font(.caption)
@@ -143,6 +157,9 @@ struct HunterSystemView: View {
     @State private var confirmPause = false
     @State private var avatar = HunterAvatar.load()
     @State private var editingAvatar = false
+    @State private var urgentOn = HunterUrgent.isEnabled()
+    @State private var penaltyOn = HunterUrgent.penaltyTaskEnabled()
+    @State private var window = HunterUrgent.window()
 
     private let weekdayOrder = [2, 3, 4, 5, 6, 7, 1]
     private let weekdayNames = [2: "Пн", 3: "Вт", 4: "Ср", 5: "Чт", 6: "Пт", 7: "Сб", 1: "Вс"]
@@ -152,7 +169,9 @@ struct HunterSystemView: View {
             List {
                 if enabled {
                     statusSection(profile)
+                    if profile.penaltyTaskToday { penaltyTaskSection }
                     questSection(profile)
+                    if urgentOn { urgentSection(profile) }
                     weekSection(profile)
                     statsSection(profile.stats)
                     rewardsSection(profile)
@@ -162,8 +181,83 @@ struct HunterSystemView: View {
                 rulesSection
             }
             .midnightList()
+            .task(id: HunterCard.alertKey(profile) + "\(revision)") {
+                await HunterAlerts.sync(profile: profile)
+            }
         }
         .navigationTitle("Система")
+    }
+
+    // MARK: - Штрафное и срочные задания
+
+    private var penaltyTaskSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 6) {
+                Label(HunterUrgent.penaltyTaskTitle, systemImage: "exclamationmark.triangle.fill")
+                    .font(.headline)
+                    .foregroundStyle(HunterTheme.penalty)
+                ForEach(HunterUrgent.penaltyTaskSteps, id: \.self) { step in
+                    Text("• \(step)")
+                }
+            }
+            NavigationLink {
+                if let flow = YogaFlows.all.first(where: { $0.id == "morning" }) {
+                    YogaSessionView(flow: flow)
+                }
+            } label: {
+                Label("Начать йогу «Утренняя»", systemImage: "figure.yoga")
+            }
+            Button("Штрафное задание выполнено") {
+                HunterUrgent.markPenaltyTaskDone()
+                revision += 1
+            }
+            .buttonStyle(.formaPrimary)
+            .listRowBackground(Color.clear)
+            .accessibilityIdentifier("hunter-penalty-done")
+        } header: {
+            Text("Штраф")
+        } footer: {
+            Text("Не выполните до полуночи — минус \(HunterUrgent.penaltyTaskMissXP) опыта. Если плохо себя чувствуете, поставьте паузу на сегодня.")
+        }
+    }
+
+    private func urgentSection(_ profile: HunterProfile) -> some View {
+        let now = Date.now
+        let slots = profile.todayPaused ? [] : HunterUrgent.slots(for: now, window: window)
+        let done = HunterUrgent.doneIDs()
+        return Section {
+            if slots.isEmpty {
+                Text("Сегодня срочных заданий нет.").foregroundStyle(.secondary)
+            }
+            ForEach(slots) { slot in
+                let isDone = done.contains(slot.id)
+                let opened = slot.time <= now
+                HStack {
+                    Image(systemName: isDone ? "checkmark.circle.fill" : (opened ? "bolt.fill" : "lock.fill"))
+                        .foregroundStyle(isDone ? Theme.positive : (opened ? HunterTheme.glow : .secondary))
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(opened ? slot.task.title : "Откроется в \(slot.time.formatted(date: .omitted, time: .shortened))")
+                        if opened {
+                            Text("\(slot.task.detail) +\(slot.task.xp) опыта")
+                                .font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    if opened && !isDone {
+                        Button("Сделал") {
+                            _ = HunterUrgent.markDone(slot)
+                            revision += 1
+                        }
+                        .buttonStyle(.formaGlass)
+                    }
+                }
+            }
+        } header: {
+            Text("Срочные задания")
+        } footer: {
+            Text("Приходят уведомлением в случайное время с \(window.lowerBound):00 до \(window.upperBound):00. Необязательные: за пропуск штрафа нет, отметить можно только в тот же день.")
+        }
     }
 
     // MARK: - Статус
@@ -394,11 +488,35 @@ struct HunterSystemView: View {
                     HunterSettings.setPausedToday(value)
                     revision += 1
                 }))
+                Toggle("Срочные задания днём", isOn: Binding(get: { urgentOn }, set: { value in
+                    UserDefaults.standard.set(value, forKey: HunterUrgent.enabledKey)
+                    urgentOn = value
+                    revision += 1
+                }))
+                .accessibilityIdentifier("hunter-urgent-enabled")
+                if urgentOn {
+                    Stepper("С \(window.lowerBound):00", value: Binding(get: { window.lowerBound }, set: { value in
+                        HunterUrgent.setWindow(start: value, end: window.upperBound)
+                        window = HunterUrgent.window()
+                        revision += 1
+                    }), in: 6...(window.upperBound - 2))
+                    Stepper("До \(window.upperBound):00", value: Binding(get: { window.upperBound }, set: { value in
+                        HunterUrgent.setWindow(start: window.lowerBound, end: value)
+                        window = HunterUrgent.window()
+                        revision += 1
+                    }), in: (window.lowerBound + 2)...23)
+                }
+                Toggle("Штрафной подъём в 5:00", isOn: Binding(get: { penaltyOn }, set: { value in
+                    UserDefaults.standard.set(value, forKey: HunterUrgent.penaltyEnabledKey)
+                    penaltyOn = value
+                    revision += 1
+                }))
+                .accessibilityIdentifier("hunter-penalty-enabled")
             }
         } header: {
             Text("Настройки")
         } footer: {
-            Text("Пауза ставится только на сегодня. Выключенный режим не начисляет штрафов, а уже полученные не стирает. Дни тренировок можно поменять в любой момент: они влияют на квесты с сегодняшнего расчёта.")
+            Text("Штрафной подъём: если квест дня не закрыт и нет щита, на 5:00 следующего утра ставится будильник-уведомление «ШТРАФ», а в 21:00 приходит предупреждение. Закрыли квест — будильник снимается сам. Наутро — штрафное задание: йога и лёгкая зарядка. Пауза ставится только на сегодня. Выключенный режим не начисляет штрафов, а уже полученные не стирает. Дни тренировок можно поменять в любой момент: они влияют на квесты с сегодняшнего расчёта.")
         }
     }
 
@@ -407,6 +525,7 @@ struct HunterSystemView: View {
             Text("Опыт: тренировка +\(HunterSystem.XP.finishedWorkout) и до +\(HunterSystem.XP.setsCap) за подходы, личный рекорд +\(HunterSystem.XP.record), каждая цель квеста +\(HunterSystem.XP.quest) (тренировка +\(HunterSystem.XP.workoutQuest)), весь квест ещё +\(HunterSystem.XP.dayCleared), взвешивание +\(HunterSystem.XP.weighIn), норма шагов +\(HunterSystem.XP.steps).")
             Text("Неделя: побочный квест +\(HunterWeekly.sideQuestXP), босс недели (ваше самое частое упражнение с весом) +\(HunterWeekly.bossXP), если побить свой лучший подход.")
             Text("Штраф: за каждую невыполненную цель прошедшего дня минус \(HunterSystem.XP.penaltyPerQuest) опыта, за день совсем без записей ещё минус \(HunterSystem.XP.emptyDayPenalty). Серия обнуляется, уровень может понизиться. Характеристики и открытые награды не отнимаются.")
+            Text("Срочные задания: 3 в день в случайное время, +10…20 опыта каждое, без штрафа за пропуск. Штрафное задание наутро после штрафа: не выполнено до полуночи — ещё минус \(HunterUrgent.penaltyTaskMissXP).")
             Text("Штраф — это только опыт в игре. Не наказывайте себя голодом или лишней тяжёлой тренировкой: если плохо себя чувствуете, поставьте паузу.")
                 .foregroundStyle(.secondary)
         }
