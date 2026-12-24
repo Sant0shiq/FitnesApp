@@ -86,7 +86,10 @@ struct HunterCard: View {
     private func content(_ profile: HunterProfile) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                RankBadge(rank: profile.rank, size: 44)
+                HunterAvatarView(style: HunterAvatar.load() ?? AvatarStyle(), rank: profile.rank, size: 56)
+                    .overlay(alignment: .bottomTrailing) {
+                        RankBadge(rank: profile.rank, size: 22)
+                    }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Уровень \(profile.level) · \(profile.title)")
                         .font(.headline)
@@ -95,6 +98,11 @@ struct HunterCard: View {
                     Text("\(Fmt.int(profile.xpIntoLevel)) / \(Fmt.int(profile.xpForLevel)) опыта")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
+                    if HunterAvatar.load() == nil {
+                        Text("Нажмите, чтобы создать своего аватара")
+                            .font(.caption2)
+                            .foregroundStyle(HunterTheme.glow)
+                    }
                 }
                 Spacer()
                 Image(systemName: "chevron.right")

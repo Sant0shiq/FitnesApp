@@ -120,6 +120,48 @@ enum WeeklyMenuPlanner {
         return WeeklyMenu(goalRaw: goal.rawValue, startDay: start, variant: variant, days: days)
     }
 
+    /// Пустая неделя: блюда выбираются самим пользователем по дням.
+    static func empty(goal: BodyGoal, startDay: Date, calendar: Calendar = .current) -> WeeklyMenu {
+        WeeklyMenu(goalRaw: goal.rawValue, startDay: calendar.startOfDay(for: startDay), variant: 0,
+                   days: Array(repeating: [], count: 7))
+    }
+
+    /// Добавить блюдо в день. Приёмы пищи остаются по порядку: завтрак, обед, ужин, перекус.
+    static func add(to menu: WeeklyMenu, day: Int, recipeID: String, mealType: MealType, servings: Double = 1) -> WeeklyMenu {
+        guard menu.days.indices.contains(day), RecipeCatalog.all.contains(where: { $0.id == recipeID }) else { return menu }
+        var result = menu
+        result.days[day].append(PlannedMeal(mealTypeRaw: mealType.rawValue, recipeID: recipeID,
+                                            servings: min(3, max(0.5, servings))))
+        let order = Dictionary(uniqueKeysWithValues: mealOrder.enumerated().map { ($1, $0) })
+        result.days[day] = result.days[day].enumerated().sorted {
+            let a = order[$0.element.mealType] ?? 9, b = order[$1.element.mealType] ?? 9
+            return a == b ? $0.offset < $1.offset : a < b
+        }.map(\.element)
+        return result
+    }
+
+    static func remove(from menu: WeeklyMenu, day: Int, index: Int) -> WeeklyMenu {
+        guard menu.days.indices.contains(day), menu.days[day].indices.contains(index) else { return menu }
+        var result = menu
+        result.days[day].remove(at: index)
+        return result
+    }
+
+    static func setServings(in menu: WeeklyMenu, day: Int, index: Int, servings: Double) -> WeeklyMenu {
+        guard menu.days.indices.contains(day), menu.days[day].indices.contains(index) else { return menu }
+        var result = menu
+        result.days[day][index].servings = min(3, max(0.5, servings))
+        return result
+    }
+
+    /// Скопировать блюда одного дня в другой (заменяет блюда того дня).
+    static func copyDay(in menu: WeeklyMenu, from: Int, to: Int) -> WeeklyMenu {
+        guard menu.days.indices.contains(from), menu.days.indices.contains(to), from != to else { return menu }
+        var result = menu
+        result.days[to] = menu.days[from]
+        return result
+    }
+
     static func kcal(_ meals: [PlannedMeal]) -> Double {
         meals.reduce(0) { $0 + ($1.recipe?.kcal ?? 0) * $1.servings }
     }
