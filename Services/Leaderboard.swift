@@ -127,14 +127,20 @@ enum LeaderboardError: LocalizedError, Equatable {
     }
 }
 
-/// Адрес сервера рейтинга. Пока пустой: сервер не выбран владельцем, экраны работают без отправки.
+/// Адрес сервера рейтинга (Cloudflare Worker, код в server/leaderboard).
 enum LeaderboardConfig {
-    /// Ключ в Info.plist, куда положим адрес после запуска сервера (например https://fitlevel-leaderboard.<аккаунт>.workers.dev).
+    /// Адрес по умолчанию. Пустая строка — рейтинг выключен, ничего не отправляется.
+    static let defaultURL = ""
+    /// Ключ в Info.plist, которым можно переопределить адрес.
     static let infoKey = "FitLevelLeaderboardURL"
 
     static func baseURL(bundle: Bundle = .main) -> URL? {
-        guard let raw = bundle.object(forInfoDictionaryKey: infoKey) as? String,
-              !raw.isEmpty, let url = URL(string: raw), url.scheme == "https" else { return nil }
+        let override = bundle.object(forInfoDictionaryKey: infoKey) as? String
+        return url(from: (override?.isEmpty == false) ? override! : defaultURL)
+    }
+
+    static func url(from raw: String) -> URL? {
+        guard !raw.isEmpty, let url = URL(string: raw), url.scheme == "https", url.host != nil else { return nil }
         return url
     }
 }

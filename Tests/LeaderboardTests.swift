@@ -94,6 +94,12 @@ final class LeaderboardTests: XCTestCase {
         XCTAssertEqual(delete.url?.path, "/v1/players/\(profile.id)")
     }
 
+    func testConfigURLRules() {
+        XCTAssertNil(LeaderboardConfig.url(from: ""))
+        XCTAssertNil(LeaderboardConfig.url(from: "http://insecure.example"))
+        XCTAssertEqual(LeaderboardConfig.url(from: "https://a.workers.dev")?.host, "a.workers.dev")
+    }
+
     func testDecodesServerPage() throws {
         let json = """
         {"entries":[{"place":1,"id":"a","nickname":"Kai","country":"UZ","heroID":"hero1","level":31,"rank":"B",
