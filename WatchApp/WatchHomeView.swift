@@ -18,7 +18,7 @@ struct WatchHomeView: View {
                     }
                 }
             }
-            .navigationTitle("Forma")
+            .navigationTitle("FitLevel")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     if session.isBusy {
@@ -83,7 +83,7 @@ struct WatchHomeView: View {
                 LabeledContent("Ккал", value: "\(Int(snapshot.kcal.rounded())) / \(snapshot.kcalGoal)")
                 LabeledContent("Вода", value: "\(snapshot.waterMl) / \(snapshot.waterGoal) мл")
             } else {
-                Text("Откройте Forma на iPhone, чтобы увидеть сводку.")
+                Text("Откройте FitLevel на iPhone, чтобы увидеть сводку.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Button {

@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import WatchConnectivity
 
-/// Связь iPhone с приложением Forma на Apple Watch. Если часов или приложения на них нет,
+/// Связь iPhone с приложением FitLevel на Apple Watch. Если часов или приложения на них нет,
 /// ничего не делает. Данные не уходят дальше часов: только локальная связь WatchConnectivity.
 final class PhoneWatchBridge: NSObject, WCSessionDelegate {
     static let shared = PhoneWatchBridge()
@@ -38,7 +38,7 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {
                 guard let container = self?.container else {
-                    replyHandler(WatchWire.encode(WatchReply(snapshot: .empty, message: "Откройте Forma на iPhone.", ok: false)))
+                    replyHandler(WatchWire.encode(WatchReply(snapshot: .empty, message: "Откройте FitLevel на iPhone.", ok: false)))
                     return
                 }
                 let reply = WatchCommandHandler.handle(request, in: container.mainContext)

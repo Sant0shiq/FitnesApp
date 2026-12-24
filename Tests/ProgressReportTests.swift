@@ -83,7 +83,7 @@ final class ProgressReportTests: XCTestCase {
         var components = DateComponents()
         components.year = 2026; components.month = 12; components.day = 4; components.hour = 12
         let date = Calendar(identifier: .gregorian).date(from: components)!
-        XCTAssertEqual(ProgressReport.fileName(periodDays: 30, now: date), "Forma-отчёт-30дн-2026-12-04.pdf")
+        XCTAssertEqual(ProgressReport.fileName(periodDays: 30, now: date), "FitLevel-отчёт-30дн-2026-12-04.pdf")
     }
 
     func testRendererMakesMultiPagePDF() {
