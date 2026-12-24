@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UserNotifications
 
 /// Точка входа в приложение.
 /// Здесь открывается локальная база данных (SwiftData) — все данные хранятся только на iPhone.
@@ -10,6 +11,8 @@ struct FitnessAppApp: App {
 
     init() {
         Theme.applyBarAppearance()
+        // Нажатие на уведомление «Системы» открывает её экран.
+        UNUserNotificationCenter.current().delegate = NotificationRouter.shared
     }
 
     var body: some Scene {

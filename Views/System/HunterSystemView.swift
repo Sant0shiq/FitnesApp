@@ -178,8 +178,8 @@ struct HunterSystemView: View {
                 if enabled {
                     statusSection(profile)
                     if profile.penaltyTaskToday { penaltyTaskSection }
-                    questSection(profile)
                     if urgentOn { urgentSection(profile) }
+                    questSection(profile)
                     weekSection(profile)
                     statsSection(profile.stats)
                     rewardsSection(profile)
