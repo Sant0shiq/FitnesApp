@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 34740 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 35615 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (33)
@@ -102,8 +102,10 @@
 - StoreBackup.swift (441)
 - StoreValidator.swift (167)
 - StrengthProgress.swift (114) — StrengthPoint, StrengthRow
+- SupplementBarcode.swift (94)
+- SupplementCatalog.swift (121)
 - SupplementSeeder.swift (138) — +Supplement
-- SupplementService.swift (55)
+- SupplementService.swift (103)
 - TrainingLimits.swift (55) — LimitationArea
 - VoiceAssistantParser.swift (189) — VoiceCommand
 - VoiceFoodParser.swift (223) — VoiceFoodRef, VoiceFoodItem
@@ -176,6 +178,8 @@
 - StoreBackupTests.swift (317)
 - StoreRestoreTests.swift (431) — ForeignRecord
 - StrengthProgressTests.swift (66)
+- SupplementBarcodeTests.swift (67)
+- SupplementCatalogTests.swift (115)
 - TestStores.swift (42)
 - TrackingPersistenceTests.swift (79)
 - TrainingLimitsTests.swift (65)
@@ -194,7 +198,7 @@
 - YogaFlowsTests.swift (35)
 
 ## UITests/
-- FitnessNavigationUITests.swift (208)
+- FitnessNavigationUITests.swift (259)
 
 ## ViewModels/
 - BackupsViewModel.swift (161)
@@ -271,10 +275,12 @@
 
 ## Views/Supplements/
 - IntakeEditorView.swift (76)
+- SupplementBarcodeSection.swift (144) — SupplementBarcodeScanView
+- SupplementCatalogView.swift (208) — SupplementSuggestionRow, CustomSupplementView
+- SupplementEditorView.swift (75)
 - SupplementHistoryView.swift (91) — IntakeDayGroup, IntakeRow
-- SupplementSettingsView.swift (106) — SupplementEditorView
 - SupplementsTodayCard.swift (45)
-- SupplementsView.swift (184) — IntakeSheetRequest, SupplementTodayRow
+- SupplementsView.swift (242) — IntakeSheetRequest, SupplementsTodaySections, SupplementTodayRow
 
 ## Views/System/
 - HeroAvatarViews.swift (135) — HeroPortraitView, HeroPickerView

@@ -55,6 +55,57 @@ final class FitnessNavigationUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Система"].waitForExistence(timeout: 10))
     }
 
+    /// Другой экран из «Добавок»: история приёма.
+    func testSupplementHistoryOpens() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Ещё"].waitForExistence(timeout: 20))
+        app.tabBars.buttons["Ещё"].tap()
+        let supplements = app.cells.containing(.staticText, identifier: "Добавки").firstMatch
+        XCTAssertTrue(supplements.waitForExistence(timeout: 10))
+        supplements.tap()
+        let history = app.buttons["История приёма"].firstMatch
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        history.tap()
+        XCTAssertTrue(app.navigationBars["История приёма"].waitForExistence(timeout: 10))
+    }
+
+    /// Владелец: «при входе в настройки добавок зависает». Экран выбора добавок и настройки
+    /// одной добавки должны открываться и закрываться.
+    func testSupplementPickerAndEditorOpen() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing"]
+        app.launch()
+
+        XCTAssertTrue(app.tabBars.buttons["Ещё"].waitForExistence(timeout: 20))
+        app.tabBars.buttons["Ещё"].tap()
+        let supplements = app.cells.containing(.staticText, identifier: "Добавки").firstMatch
+        XCTAssertTrue(supplements.waitForExistence(timeout: 10))
+        supplements.tap()
+        XCTAssertTrue(app.navigationBars["Добавки"].waitForExistence(timeout: 10))
+
+        let picker = app.buttons["Выбрать добавки"].firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 10))
+        picker.tap()
+        XCTAssertTrue(app.navigationBars["Выбрать добавки"].waitForExistence(timeout: 10))
+
+        let creatine = app.cells.containing(.button, identifier: "Креатин").firstMatch
+        XCTAssertTrue(creatine.waitForExistence(timeout: 10))
+        creatine.swipeLeft()
+        let configure = app.buttons["Настроить"].firstMatch
+        XCTAssertTrue(configure.waitForExistence(timeout: 5))
+        configure.tap()
+        XCTAssertTrue(app.navigationBars["Креатин"].waitForExistence(timeout: 10))
+        app.navigationBars["Креатин"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Выбрать добавки"].waitForExistence(timeout: 10))
+
+        app.buttons["Своя добавка"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Своя добавка"].waitForExistence(timeout: 10))
+        app.navigationBars["Своя добавка"].buttons["Отмена"].tap()
+        XCTAssertTrue(app.navigationBars["Выбрать добавки"].waitForExistence(timeout: 10))
+    }
+
     func testAddWeightFromEmptyState() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-ui-testing"]

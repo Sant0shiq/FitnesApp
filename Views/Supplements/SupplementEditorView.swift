@@ -1,52 +1,13 @@
 import SwiftUI
 import SwiftData
 
-/// Список добавок с переключателем «включена» и переходом к настройкам каждой.
-struct SupplementSettingsView: View {
-    @Environment(\.modelContext) private var context
-    @Query(sort: \Supplement.position) private var supplements: [Supplement]
-
-    var body: some View {
-        List {
-            Section {
-                ForEach(supplements) { supplement in
-                    HStack {
-                        NavigationLink {
-                            SupplementEditorView(supplement: supplement)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(supplement.name)
-                                    .foregroundStyle(supplement.isActive ? Color.primary : Color.secondary)
-                                Text(supplement.doseText)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        Toggle("Включена", isOn: Binding(
-                            get: { supplement.isActive },
-                            set: { newValue in
-                                DataStore.perform(context, action: "toggle supplement", failure: "Добавка не включена и не выключена.") {
-                                    supplement.isActive = newValue
-                                }
-                            }
-                        ))
-                        .labelsHidden()
-                    }
-                }
-            } footer: {
-                Text("Выключенная добавка не показывается в списке «Сегодня» и в счётчике на главном экране. Её история сохраняется.")
-            }
-        }
-        .midnightList()
-        .navigationTitle("Настройки добавок")
-    }
-}
-
 /// Настройки одной добавки.
 struct SupplementEditorView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: SupplementEditorViewModel
+    @State private var found: SupplementBarcode.Result?
+    @State private var saveAsFood = true
 
     init(supplement: Supplement) {
         _viewModel = State(initialValue: SupplementEditorViewModel(supplement: supplement))
@@ -58,6 +19,12 @@ struct SupplementEditorView: View {
                 TextField("Название", text: $viewModel.name)
                     .textInputAutocapitalization(.sentences)
             }
+
+            SupplementBarcodeSection(
+                name: $viewModel.name, note: $viewModel.note,
+                dose: viewModel.dose, unit: viewModel.unit,
+                found: $found, saveAsFood: $saveAsFood
+            )
 
             Section {
                 HStack {
@@ -80,11 +47,10 @@ struct SupplementEditorView: View {
             }
 
             Section {
-                Toggle("Включена", isOn: $viewModel.isActive)
+                Toggle("В моих добавках", isOn: $viewModel.isActive)
                 Toggle("Ежедневная", isOn: $viewModel.isDaily)
                 TextField("Когда принимаю (необязательно)", text: $viewModel.timeOfDay)
-                TextField("Заметка", text: $viewModel.note, axis: .vertical)
-                    .lineLimit(1...4)
+                TextField("Заметка", text: $viewModel.note)
             }
         }
         .midnightList()
@@ -94,6 +60,9 @@ struct SupplementEditorView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Сохранить") {
                     if viewModel.save(in: context) {
+                        if let found, saveAsFood, !found.isLocal {
+                            SupplementBarcode.saveAsFood(found, in: context)
+                        }
                         dismiss()
                     }
                 }
