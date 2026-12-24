@@ -1,11 +1,11 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 36218 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 37355 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (33)
-- RootTabView.swift (126) — AppTab
+- RootTabView.swift (128) — AppTab
 
 ## Components/
 - DayRing.swift (85) — DayRingMath
@@ -66,7 +66,7 @@
 - HealthSync.swift (260) — HealthDayTotals, HealthVitals, HealthDataSource, HealthSyncError, HealthKitSource, HealthMath
 - HeroAvatars.swift (88) — Hero, HeroFrame, HeroGlow, HeroChoice
 - HomeAIService.swift (223) — HomeAIConfig, AIFoodGuess, HomeAIError, HomeAIClient
-- HunterAlerts.swift (105)
+- HunterAlerts.swift (115)
 - HunterAvatar.swift (107) — AvatarStyle
 - HunterInputBuilder.swift (88)
 - HunterSettings.swift (92)
@@ -74,6 +74,7 @@
 - HunterUrgent.swift (178) — UrgentTask, UrgentSlot
 - HunterWeekly.swift (180) — HunterSideQuest, HunterBoss, HunterWeek
 - KeychainStore.swift (48)
+- Leaderboard.swift (334) — CompetitorProfile, NicknameRule, LeaderboardScore, LeaderboardEntry, LeaderboardPage, LeaderboardScope, LeaderboardPeriod, LeaderboardError, LeaderboardConfig, CompetitorStore, LeaderboardClient, CountryList, LeaderboardSync
 - MealCopyService.swift (85) — MealRepeatSuggestion
 - MealMenuService.swift (188) — MealMenuError, MealDraftIngredient
 - NormAdjustmentAdvisor.swift (114) — NormSuggestion
@@ -84,6 +85,7 @@
 - NutritionNormCalculator.swift (170) — BodySex, ActivityLevel, BodyGoal, BodyProfile, NutritionNorm
 - OpenFoodFacts.swift (154) — Barcode, BarcodeProduct, OpenFoodFactsParser, OpenFoodFactsClient
 - PantryConsumption.swift (53)
+- PenaltyAlarm.swift (103) — PenaltyAlarmMetadata
 - PhoneWatchBridge.swift (65)
 - ProgramBuilder.swift (172) — TrainingExperience, BuiltWorkout, +ProgramExercise, BuiltProgram
 - ProgressInsights.swift (126) — ProgressInsight, ProgressInsightInput
@@ -92,6 +94,7 @@
 - ProgressReportRenderer.swift (132)
 - ProgressStreak.swift (89)
 - ProgressSummary.swift (103) — WorkoutPeriodStats, WeekVolume, NutritionPeriodStats
+- ProteinReminder.swift (101)
 - RecipeCatalog.swift (227) — Recipe, RecipeCalorieRange
 - RecipeShopping.swift (73) — RecipeGroceries
 - RecoveryLog.swift (114)
@@ -155,6 +158,7 @@
 - HunterAvatarTests.swift (36)
 - HunterSystemTests.swift (234)
 - HunterUrgentTests.swift (145)
+- LeaderboardTests.swift (126)
 - MealCopyServiceTests.swift (116)
 - MealMenuEditTests.swift (120)
 - MealMenuServiceTests.swift (168)
@@ -163,11 +167,13 @@
 - NutritionNormCalculatorTests.swift (75)
 - OpenFoodFactsTests.swift (104)
 - PantryConsumptionTests.swift (83)
+- PenaltyAlarmTests.swift (26)
 - ProgressPhotoServiceTests.swift (137)
 - ProgressReportTests.swift (99)
 - ProgressStreakTests.swift (118)
 - ProgressSummaryTests.swift (149)
 - ProgressionTipTests.swift (61)
+- ProteinReminderTests.swift (41)
 - RecipeCatalogTests.swift (62)
 - RecoveryLogTests.swift (80)
 - RestActivityTests.swift (24)
@@ -201,7 +207,7 @@
 - YogaFlowsTests.swift (35)
 
 ## UITests/
-- FitnessNavigationUITests.swift (262)
+- FitnessNavigationUITests.swift (276)
 
 ## ViewModels/
 - BackupsViewModel.swift (161)
@@ -236,12 +242,12 @@
 
 ## Views/More/
 - BackupsView.swift (264) — ExportToFilesPicker
-- DailyRemindersView.swift (109)
+- DailyRemindersView.swift (139)
 - HealthSettingsView.swift (135)
 - HomeAISettingsView.swift (91)
 - MoreView.swift (114)
 - NormQuestionnaireView.swift (139)
-- SettingsView.swift (208) — NutritionGoalsView
+- SettingsView.swift (210) — NutritionGoalsView
 - WeightReminderView.swift (68)
 
 ## Views/Nutrition/
@@ -288,7 +294,8 @@
 ## Views/System/
 - HeroAvatarViews.swift (135) — HeroPortraitView, HeroPickerView
 - HunterAvatarView.swift (208) — +Color, Triangle, Torso, HunterAvatarEditor
-- HunterSystemView.swift (564) — HunterTheme, HunterProfileReader, HunterCard, RankBadge
+- HunterSystemView.swift (589) — HunterTheme, HunterProfileReader, HunterCard, RankBadge
+- LeaderboardView.swift (323) — LeaderboardContent, LeaderboardRow, CompetitorEditor
 
 ## Views/Waist/
 - WaistChartView.swift (63)

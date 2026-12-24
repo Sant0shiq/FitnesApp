@@ -62,6 +62,7 @@ struct RootTabView: View {
                 await WeightReminder.setUpOnceIfNeeded()
             }
             WidgetBridge.update(in: context)
+            await ProteinReminder.refresh(in: context)
             // Apple Watch: подходы и вода с часов (если приложение FitLevel стоит на часах).
             PhoneWatchBridge.shared.activate(container: context.container)
         }
@@ -75,6 +76,7 @@ struct RootTabView: View {
             if newPhase == .background {
                 WidgetBridge.update(in: context)
                 PhoneWatchBridge.shared.push()
+                Task { await ProteinReminder.refresh(in: context) }
             }
         }
         .sheet(isPresented: $openSystem) {

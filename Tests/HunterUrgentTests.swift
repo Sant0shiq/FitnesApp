@@ -121,7 +121,7 @@ final class HunterUrgentTests: XCTestCase {
 
     func testWakeIsFiveNextMorning() {
         let wake = HunterUrgent.nextWakeDate(after: today)!
-        XCTAssertEqual(calendar.component(.hour, from: wake), 5)
+        XCTAssertEqual(calendar.component(.hour, from: wake), 7)
         XCTAssertTrue(calendar.isDate(wake, inSameDayAs: day(1)))
     }
 

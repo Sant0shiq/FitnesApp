@@ -9,6 +9,9 @@ struct DailyRemindersView: View {
     @AppStorage(DailyReminders.diaryEnabledKey) private var diaryEnabled = false
     @AppStorage(DailyReminders.diaryHourKey) private var diaryHour = DailyReminders.defaultDiaryHour
     @AppStorage(DailyReminders.diaryMinuteKey) private var diaryMinute = 0
+    @AppStorage(ProteinReminder.enabledKey) private var proteinEnabled = false
+    @AppStorage(ProteinReminder.hourKey) private var proteinHour = ProteinReminder.defaultHour
+    @Environment(\.modelContext) private var context
 
     @State private var denied = false
 
@@ -51,6 +54,20 @@ struct DailyRemindersView: View {
                 Text("Раз в день вечером: проверить, всё ли съеденное записано.")
             }
 
+            Section {
+                Toggle("Напоминать добрать белок", isOn: $proteinEnabled)
+                    .accessibilityIdentifier("protein-reminder-toggle")
+                if proteinEnabled {
+                    Picker("Время", selection: $proteinHour) {
+                        ForEach(17...22, id: \.self) { Text("\($0):00").tag($0) }
+                    }
+                }
+            } header: {
+                Text("Белок")
+            } footer: {
+                Text("Вечером, если до цели по белку осталось 20 г и больше. Если уже добрал — не придёт. Считается по записям еды.")
+            }
+
             if denied {
                 Section {
                     Label("Уведомления для FitLevel выключены. Включите их в Настройках iPhone → Уведомления → FitLevel.", systemImage: "bell.slash")
@@ -59,7 +76,7 @@ struct DailyRemindersView: View {
             }
         }
         .midnightList()
-        .navigationTitle("Вода и дневник")
+        .navigationTitle("Вода, дневник, белок")
         .onChange(of: waterEnabled) { _, _ in applyWater() }
         .onChange(of: waterStart) { _, newValue in
             if waterEnd < newValue { waterEnd = newValue }
@@ -70,6 +87,8 @@ struct DailyRemindersView: View {
         .onChange(of: diaryEnabled) { _, _ in applyDiary() }
         .onChange(of: diaryHour) { _, _ in applyDiary() }
         .onChange(of: diaryMinute) { _, _ in applyDiary() }
+        .onChange(of: proteinEnabled) { _, _ in applyProtein() }
+        .onChange(of: proteinHour) { _, _ in applyProtein() }
     }
 
     private var diaryTime: Binding<Date> {
@@ -91,6 +110,17 @@ struct DailyRemindersView: View {
             let ok = await DailyReminders.scheduleWater(start: waterStart, end: waterEnd, every: waterEvery)
             denied = !ok
             if !ok { waterEnabled = false }
+        }
+    }
+
+    private func applyProtein() {
+        Task { @MainActor in
+            if proteinEnabled {
+                let ok = await ProteinReminder.authorize()
+                denied = !ok
+                if !ok { proteinEnabled = false }
+            }
+            await ProteinReminder.refresh(in: context)
         }
     }
 

@@ -66,6 +66,8 @@ final class FitnessNavigationUITests: XCTestCase {
         XCTAssertTrue(supplements.waitForExistence(timeout: 10))
         supplements.tap()
         let history = app.buttons["История приёма"].firstMatch
+        // Строка внизу списка: на iOS 26 строки выше, и она может быть за экраном.
+        if !history.waitForExistence(timeout: 5) { app.swipeUp() }
         XCTAssertTrue(history.waitForExistence(timeout: 10))
         history.tap()
         XCTAssertTrue(app.navigationBars["История приёма"].waitForExistence(timeout: 10))
@@ -167,7 +169,7 @@ final class FitnessNavigationUITests: XCTestCase {
         swipeDelete.tap()
         XCTAssertTrue(dialog.waitForExistence(timeout: 5))
         XCTAssertTrue(dialog.staticTexts["Удалить запись воды?"].exists)
-        dialog.buttons["Отмена"].tap()
+        cancelDialog(dialog, in: app)
         XCTAssertTrue(entry.waitForExistence(timeout: 5), "после «Отмена» запись остаётся")
 
         if !swipeDelete.exists {
@@ -244,7 +246,7 @@ final class FitnessNavigationUITests: XCTestCase {
         swipeDelete.tap()
         XCTAssertTrue(dialog.waitForExistence(timeout: 5))
         XCTAssertTrue(dialog.staticTexts["Удалить тренировку?"].exists)
-        dialog.buttons["Отмена"].tap()
+        cancelDialog(dialog, in: app)
         XCTAssertTrue(historyRow().waitForExistence(timeout: 5), "после «Отмена» тренировка остаётся")
 
         // Повторный свайп после «Отмена» снова открывает кнопку (с `.onDelete` она пропадала).
@@ -257,5 +259,17 @@ final class FitnessNavigationUITests: XCTestCase {
         // и её название показывает карточка «Сегодня».
         XCTAssertTrue(app.staticTexts["Завершённые тренировки появятся здесь."].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Последняя тренировка"].exists)
+    }
+
+    /// «Отмена» в диалоге подтверждения. На iOS 26 у диалога на iPhone кнопки отмены нет —
+    /// он закрывается касанием вне его. Оба пути ничего не удаляют.
+    private func cancelDialog(_ dialog: XCUIElement, in app: XCUIApplication) {
+        let cancel = dialog.buttons["Отмена"]
+        if cancel.exists {
+            cancel.tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+        }
+        _ = dialog.waitForNonExistence(timeout: 5)
     }
 }
