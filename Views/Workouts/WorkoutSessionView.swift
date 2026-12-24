@@ -12,6 +12,8 @@ struct WorkoutSessionView: View {
     @State private var timer = RestTimerModel()
     /// Прошлые результаты по ключу упражнения. Загружаются один раз при открытии.
     @State private var previous: [String: PreviousResult] = [:]
+    /// Питание за последние дни против поддержания.
+    @State private var fuel: FuelCheck?
     @State private var confirmFinish = false
     @State private var confirmDelete = false
     /// Тренировка уже завершена или удалена и экран закрывается: её данные больше не читаем.
@@ -53,6 +55,20 @@ struct WorkoutSessionView: View {
                 }
             }
 
+            if !workout.isFinished, let fuel, let summary = fuel.summary {
+                Section {
+                    Label(summary, systemImage: fuel.state == .surplus ? "flame.fill" : (fuel.state == .deficit ? "leaf" : "equal.circle"))
+                        .font(.subheadline)
+                        .accessibilityIdentifier("training-fuel")
+                } header: {
+                    Text("Нагрузка и питание")
+                } footer: {
+                    Text(fuel.fromQuestionnaire
+                         ? "Сравнение с поддержанием по анкете: \(fuel.baselineKcal) ккал."
+                         : "Анкета нормы не заполнена — сравнение с целью калорий \(fuel.baselineKcal) ккал. Точнее будет после анкеты в настройках (Цели → Анкета и норма).")
+                }
+            }
+
             if !workout.isFinished, !activeLimitations.isEmpty {
                 Section {
                     ForEach(activeLimitations) { limitation in
@@ -88,7 +104,8 @@ struct WorkoutSessionView: View {
                     onReplace: workout.isFinished ? nil : { replacing = item },
                     limitationNotes: workout.isFinished ? [] : TrainingLimits
                         .matching(activeLimitations, muscleGroup: item.muscleGroup)
-                        .map(TrainingLimits.line)
+                        .map(TrainingLimits.line),
+                    fuel: workout.isFinished ? .unknown : (fuel?.state ?? .unknown)
                 )
             }
 
@@ -226,6 +243,7 @@ struct WorkoutSessionView: View {
             }
         }
         .task {
+            fuel = TrainingFuel.current(in: context)
             loadPrevious()
         }
         // Приложение уходит в фон: сохраняем введённые вес, повторения и заметку сразу,
@@ -358,6 +376,8 @@ struct WorkoutExerciseSection: View {
     var onReplace: (() -> Void)? = nil
     /// Заметки об ограничениях, которые может задеть это упражнение.
     var limitationNotes: [String] = []
+    /// Питание за последние дни — влияет на совет по весу.
+    var fuel: FuelState = .unknown
     @State private var setPendingDeletion: WorkoutSet?
     @State private var showDeleteConfirmation = false
 
@@ -371,7 +391,7 @@ struct WorkoutExerciseSection: View {
                     .foregroundStyle(.orange)
             }
             if let previous {
-                PreviousResultView(previous: previous, unit: item.unit, repMin: item.repMin, muscleGroup: item.muscleGroup)
+                PreviousResultView(previous: previous, unit: item.unit, repMin: item.repMin, muscleGroup: item.muscleGroup, fuel: fuel)
             }
 
             SetHeaderRow()
@@ -500,6 +520,7 @@ struct PreviousResultView: View {
     let unit: String
     var repMin: Int = 1
     var muscleGroup: String = ""
+    var fuel: FuelState = .unknown
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -510,10 +531,11 @@ struct PreviousResultView: View {
                 Text(Fmt.setLine(weight: set.weight, reps: set.reps, rir: set.rir, unit: unit))
                     .font(.subheadline.monospacedDigit())
             }
-            if let tip = ProgressionAdvisor.tip(for: previous, repMin: repMin, muscleGroup: muscleGroup, unit: unit) {
-                Label(tip, systemImage: previous.reachedTop ? "arrow.up.circle.fill" : "arrow.right.circle")
+            if let tip = ProgressionAdvisor.tip(for: previous, repMin: repMin, muscleGroup: muscleGroup, unit: unit, fuel: fuel) {
+                let up = ProgressionAdvisor.suggestsIncrease(previous, fuel: fuel)
+                Label(tip, systemImage: up ? "arrow.up.circle.fill" : "arrow.right.circle")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(previous.reachedTop ? Color.green : Color.secondary)
+                    .foregroundStyle(up ? Color.green : Color.secondary)
                     .padding(.top, 2)
             }
         }

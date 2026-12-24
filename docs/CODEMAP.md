@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 35615 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 36197 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (33)
@@ -85,6 +85,7 @@
 - OpenFoodFacts.swift (154) — Barcode, BarcodeProduct, OpenFoodFactsParser, OpenFoodFactsClient
 - PantryConsumption.swift (53)
 - PhoneWatchBridge.swift (65)
+- ProgramBuilder.swift (172) — TrainingExperience, BuiltWorkout, +ProgramExercise, BuiltProgram
 - ProgressInsights.swift (126) — ProgressInsight, ProgressInsightInput
 - ProgressPhotoService.swift (105) — ProgressPhotoError
 - ProgressReport.swift (181) — ReportWorkoutRow, ReportDayRow, ProgressReportInput, ProgressReportContent
@@ -106,6 +107,7 @@
 - SupplementCatalog.swift (121)
 - SupplementSeeder.swift (138) — +Supplement
 - SupplementService.swift (103)
+- TrainingFuel.swift (106) — FuelState, FuelCheck
 - TrainingLimits.swift (55) — LimitationArea
 - VoiceAssistantParser.swift (189) — VoiceCommand
 - VoiceFoodParser.swift (223) — VoiceFoodRef, VoiceFoodItem
@@ -119,7 +121,7 @@
 - WeightReminder.swift (76)
 - WidgetBridge.swift (42)
 - WorkoutExerciseEditing.swift (142) — WorkoutEditError, +WorkoutService
-- WorkoutHistory.swift (121) — SetSnapshot, PreviousResult, ProgressionAdvisor, +Fmt
+- WorkoutHistory.swift (140) — SetSnapshot, PreviousResult, ProgressionAdvisor, +Fmt
 - WorkoutPlanService.swift (155) — WorkoutPlanError, +WorkoutPrograms
 - WorkoutPrograms.swift (104) — ExerciseDefinition, ProgramExercise, WorkoutProgram
 - WorkoutService.swift (206)
@@ -183,6 +185,7 @@
 - TestStores.swift (42)
 - TrackingPersistenceTests.swift (79)
 - TrainingLimitsTests.swift (65)
+- TrainingPlanBuilderTests.swift (125)
 - VoiceAssistantParserTests.swift (115)
 - VoiceFoodParserTests.swift (54)
 - VoiceWorkoutParserTests.swift (122)
@@ -198,7 +201,7 @@
 - YogaFlowsTests.swift (35)
 
 ## UITests/
-- FitnessNavigationUITests.swift (259)
+- FitnessNavigationUITests.swift (262)
 
 ## ViewModels/
 - BackupsViewModel.swift (161)
@@ -308,10 +311,11 @@
 - ExerciseHistoryView.swift (162) — ChartPoint, ExerciseHistoryLink
 - ExercisePickerView.swift (162) — ExerciseGroup, NewExerciseView
 - PlanEditorView.swift (185) — PlanExerciseRow
+- ProgramBuilderView.swift (127)
 - VoiceWorkoutView.swift (198)
 - WorkoutDetailView.swift (84)
-- WorkoutSessionView.swift (643) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
-- WorkoutsView.swift (372) — WorkoutRoute, WorkoutHistoryRow
+- WorkoutSessionView.swift (665) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
+- WorkoutsView.swift (380) — WorkoutRoute, WorkoutHistoryRow
 - YogaViews.swift (132) — YogaListView, YogaSessionView
 
 ## WatchApp/
