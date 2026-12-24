@@ -87,7 +87,10 @@ enum HunterUrgent {
     static func slots(for day: Date, window: ClosedRange<Int>, calendar: Calendar = .current) -> [UrgentSlot] {
         let start = calendar.startOfDay(for: day)
         let parts = calendar.dateComponents([.year, .month, .day], from: start)
-        let seed = UInt64((parts.year ?? 0) * 10_000 + (parts.month ?? 0) * 100 + (parts.day ?? 0))
+        let year: Int = parts.year ?? 0
+        let month: Int = parts.month ?? 0
+        let dayOfMonth: Int = parts.day ?? 0
+        let seed = UInt64(year * 10_000 + month * 100 + dayOfMonth)
         var rng = SeededGenerator(state: seed &* 2_654_435_761)
 
         let first = window.lowerBound * 60
