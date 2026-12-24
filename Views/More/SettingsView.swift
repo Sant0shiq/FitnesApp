@@ -10,13 +10,15 @@ struct SettingsView: View {
     @AppStorage(DailyReminders.waterEnabledKey) private var waterReminderEnabled = false
     @AppStorage(DailyReminders.diaryEnabledKey) private var diaryReminderEnabled = false
 
+    @AppStorage(ProteinReminder.enabledKey) private var proteinReminderEnabled = false
+
     private var dailyRemindersText: String {
-        switch (waterReminderEnabled, diaryReminderEnabled) {
-        case (true, true): return "Вода и вечерняя запись еды"
-        case (true, false): return "Вода в течение дня"
-        case (false, true): return "Вечерняя запись еды"
-        case (false, false): return "Выключено"
-        }
+        var parts: [String] = []
+        if waterReminderEnabled { parts.append("вода") }
+        if diaryReminderEnabled { parts.append("запись еды") }
+        if proteinReminderEnabled { parts.append("белок") }
+        guard !parts.isEmpty else { return "Выключено" }
+        return parts.joined(separator: ", ").prefix(1).uppercased() + parts.joined(separator: ", ").dropFirst()
     }
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.dark.rawValue
 
@@ -78,7 +80,7 @@ struct SettingsView: View {
                     DailyRemindersView()
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Вода и дневник")
+                        Text("Вода, дневник, белок")
                         Text(dailyRemindersText)
                             .font(.caption)
                             .foregroundStyle(.secondary)

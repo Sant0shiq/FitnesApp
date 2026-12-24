@@ -1,7 +1,7 @@
 import Foundation
 import UserNotifications
 
-/// Уведомления «Системы»: срочные задания днём и штрафной подъём в 5:00.
+/// Уведомления «Системы»: срочные задания днём и штрафной подъём в 7:00.
 /// Всё локально на телефоне, без сервера.
 enum HunterAlerts {
     static let urgentPrefix = "hunter.urgent."
@@ -49,7 +49,7 @@ enum HunterAlerts {
     static func warningContent() -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = "Квест дня не выполнен"
-        content.body = "До полуночи ещё можно успеть. Иначе — штраф и подъём в 5:00 со штрафным заданием."
+        content.body = "До полуночи ещё можно успеть. Иначе — штраф и подъём в 7:00 со штрафным заданием."
         content.sound = .default
         return content
     }
