@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 31304 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 31527 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -18,7 +18,7 @@
 - Theme.swift (223) — MidnightBackground, GlassBackground, CardModifier, FormaPrimaryButtonStyle, FormaGlassButtonStyle, +ButtonStyle, AppAppearance, FormaColorScheme, +View
 
 ## Models/
-- AppSchema.swift (112) — SchemaV1, SchemaV2, SchemaV3, AppMigrationPlan
+- AppSchema.swift (149) — SchemaV1, SchemaV2, SchemaV3, SchemaV4, AppMigrationPlan
 - DailyActivity.swift (20)
 - Exercise.swift (32)
 - Food.swift (61)
@@ -28,6 +28,7 @@
 - NutritionValues.swift (21)
 - Pantry.swift (36) — PantryItem, ShoppingItem
 - ProgressPhoto.swift (42) — PhotoAngle
+- Recovery.swift (79) — SleepEntry, MoodCheckIn, TrainingLimitation
 - SchemaV1Models.swift (205) — +SchemaV1
 - Supplement.swift (85) — SupplementIntake
 - UserSettings.swift (34)
@@ -121,7 +122,7 @@
 - AICoachTests.swift (133)
 - ActivityWeekTests.swift (63)
 - AppAppearanceTests.swift (26)
-- AppDatabaseTests.swift (91)
+- AppDatabaseTests.swift (94)
 - BackupArchiveTests.swift (349)
 - BackupImportTests.swift (267)
 - BodyFatEstimatorTests.swift (42)
@@ -154,6 +155,7 @@
 - RestActivityTests.swift (24)
 - SchemaV2MigrationTests.swift (109)
 - SchemaV3MigrationTests.swift (69)
+- SchemaV4MigrationTests.swift (104)
 - SetQuickEntryTests.swift (99)
 - ShoppingPlannerTests.swift (102)
 - ShortcutTextsTests.swift (22)
