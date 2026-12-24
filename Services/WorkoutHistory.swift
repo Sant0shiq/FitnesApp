@@ -78,7 +78,8 @@ enum ProgressionAdvisor {
 
     /// Конкретный совет на сегодня по прошлому результату (двойная прогрессия:
     /// сначала повторения до верхней границы, потом вес). Ничего не подставляет само.
-    static func tip(for previous: PreviousResult, repMin: Int, muscleGroup: String, unit: String) -> String? {
+    static func tip(for previous: PreviousResult, repMin: Int, muscleGroup: String, unit: String,
+                    fuel: FuelState = .unknown) -> String? {
         let reps = previous.sets.map(\.reps)
         guard !reps.isEmpty else { return nil }
         let top = previous.sets.map(\.weight).max() ?? 0
@@ -89,14 +90,32 @@ enum ProgressionAdvisor {
                 : "Сегодня цель — \(previous.repMax) повторений во всех подходах"
         }
         let weight = "\(Fmt.compact(top)) \(unit)"
+        let next = top + weightStep(topWeight: top, muscleGroup: muscleGroup)
         if previous.reachedTop {
-            let next = top + weightStep(topWeight: top, muscleGroup: muscleGroup)
+            if fuel == .deficit {
+                return "Попробуй \(Fmt.compact(next)) \(unit) × \(lower). Ты в дефиците: если тяжело, оставь \(weight)"
+            }
             return "Сегодня попробуй \(Fmt.compact(next)) \(unit) × \(lower)"
+        }
+        if fuel == .surplus, nearTop(previous) {
+            return "Ты в профиците и почти у верхней границы — попробуй \(Fmt.compact(next)) \(unit) × \(lower)"
         }
         if reps.contains(where: { $0 < lower }) {
             return "Оставь \(weight) и добери до \(lower)–\(previous.repMax) повторений"
         }
         return "Оставь \(weight) и добавь по повторению, цель — \(previous.repMax) во всех подходах"
+    }
+
+    /// Все плановые подходы сделаны, и в каждом не больше чем на 1 повтор ниже верхней границы.
+    static func nearTop(_ previous: PreviousResult) -> Bool {
+        let reps = previous.sets.map(\.reps)
+        guard previous.targetSets > 0, previous.repMax > 1, reps.count >= previous.targetSets else { return false }
+        return reps.allSatisfy { $0 >= previous.repMax - 1 }
+    }
+
+    /// Совет на сегодня — прибавить вес (для цвета подсказки).
+    static func suggestsIncrease(_ previous: PreviousResult, fuel: FuelState) -> Bool {
+        previous.reachedTop || (fuel == .surplus && nearTop(previous) && (previous.sets.map(\.weight).max() ?? 0) > 0)
     }
 
     static func reachedTop(_ workoutExercise: WorkoutExercise) -> Bool {

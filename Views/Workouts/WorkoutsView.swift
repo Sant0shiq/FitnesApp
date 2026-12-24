@@ -31,6 +31,7 @@ struct WorkoutsView: View {
     @State private var newPlanTitle = ""
     /// Только что созданная программа — сразу открывается конструктор.
     @State private var createdPlan: WorkoutPlan?
+    @State private var showBuilder = false
 
     var body: some View {
         let model = WorkoutsOverviewViewModel(finished: finished, active: active)
@@ -166,6 +167,13 @@ struct WorkoutsView: View {
                     }
                 }
             }
+            Button {
+                showBuilder = true
+            } label: {
+                Label("Собрать программу под меня", systemImage: "wand.and.stars")
+            }
+            .accessibilityIdentifier("build-program")
+            .sheet(isPresented: $showBuilder) { ProgramBuilderView() }
             Button {
                 newPlanTitle = ""
                 showNewPlan = true
