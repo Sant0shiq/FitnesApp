@@ -17,8 +17,15 @@ struct FitnessAppApp: App {
             Group {
                 switch database {
                 case .success(let container):
-                    RootTabView()
-                        .modelContainer(container)
+                    if ProcessInfo.processInfo.arguments.contains("-ui-open-supplement-catalog") {
+                        // Только для UI-теста: экран выбора добавок без вкладок и родительских экранов.
+                        NavigationStack { SupplementCatalogView() }
+                            .modelContainer(container)
+                            .task { SupplementSeeder.seedIfNeeded(in: container.mainContext) }
+                    } else {
+                        RootTabView()
+                            .modelContainer(container)
+                    }
                 case .failure(let error):
                     DatabaseErrorView(error: error)
                 }

@@ -55,6 +55,31 @@ final class FitnessNavigationUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Система"].waitForExistence(timeout: 10))
     }
 
+    /// Экран выбора добавок сам по себе, без экрана «Добавки» под ним.
+    func testSupplementCatalogOpensAsRoot() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing", "-ui-open-supplement-catalog"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Выбрать добавки"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.cells.containing(.button, identifier: "Креатин").firstMatch.waitForExistence(timeout: 10))
+    }
+
+    /// Другой экран из «Добавок»: история приёма.
+    func testSupplementHistoryOpens() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Ещё"].waitForExistence(timeout: 20))
+        app.tabBars.buttons["Ещё"].tap()
+        let supplements = app.cells.containing(.staticText, identifier: "Добавки").firstMatch
+        XCTAssertTrue(supplements.waitForExistence(timeout: 10))
+        supplements.tap()
+        let history = app.buttons["История приёма"].firstMatch
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        history.tap()
+        XCTAssertTrue(app.navigationBars["История приёма"].waitForExistence(timeout: 10))
+    }
+
     /// Владелец: «при входе в настройки добавок зависает». Экран выбора добавок и настройки
     /// одной добавки должны открываться и закрываться.
     func testSupplementPickerAndEditorOpen() throws {
