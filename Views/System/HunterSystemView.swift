@@ -141,6 +141,8 @@ struct HunterSystemView: View {
     @State private var enabled = HunterSettings.isEnabled()
     @State private var weekdays = HunterSettings.trainingWeekdays()
     @State private var confirmPause = false
+    @State private var avatar = HunterAvatar.load()
+    @State private var editingAvatar = false
 
     private let weekdayOrder = [2, 3, 4, 5, 6, 7, 1]
     private let weekdayNames = [2: "Пн", 3: "Вт", 4: "Ср", 5: "Чт", 6: "Пт", 7: "Сб", 1: "Вс"]
@@ -169,7 +171,20 @@ struct HunterSystemView: View {
     private func statusSection(_ profile: HunterProfile) -> some View {
         Section {
             HStack(spacing: 16) {
-                RankBadge(rank: profile.rank, size: 64)
+                Button { editingAvatar = true } label: {
+                    HunterAvatarView(style: avatar ?? AvatarStyle(), rank: profile.rank, size: 84)
+                        .overlay(alignment: .bottomTrailing) {
+                            RankBadge(rank: profile.rank, size: 30)
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("hunter-avatar")
+                .sheet(isPresented: $editingAvatar) {
+                    HunterAvatarEditor(style: avatar, rank: profile.rank) { style in
+                        HunterAvatar.save(style)
+                        avatar = style
+                    }
+                }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Уровень \(profile.level)")
                         .font(.title.weight(.bold))
@@ -180,6 +195,10 @@ struct HunterSystemView: View {
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
+            }
+            if avatar == nil {
+                Button("Создать своего аватара") { editingAvatar = true }
+                    .buttonStyle(.formaGlass)
             }
             VStack(alignment: .leading, spacing: 6) {
                 ProgressBar(value: profile.levelFraction, tint: HunterTheme.glow)
