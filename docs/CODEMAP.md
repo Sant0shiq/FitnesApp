@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 33639 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 34215 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -65,10 +65,12 @@
 - HandPortions.swift (77) — HandPortion, HandAmount
 - HealthSync.swift (260) — HealthDayTotals, HealthVitals, HealthDataSource, HealthSyncError, HealthKitSource, HealthMath
 - HomeAIService.swift (223) — HomeAIConfig, AIFoodGuess, HomeAIError, HomeAIClient
+- HunterAlerts.swift (105)
 - HunterAvatar.swift (107) — AvatarStyle
 - HunterInputBuilder.swift (88)
-- HunterSettings.swift (88)
-- HunterSystem.swift (426) — HunterDayInput, HunterConfig, HunterQuestKind, HunterQuest, HunterRank, HunterEvent, HunterAchievement, HunterStats, HunterProfile
+- HunterSettings.swift (92)
+- HunterSystem.swift (461) — HunterDayInput, HunterConfig, HunterQuestKind, HunterQuest, HunterRank, HunterEvent, HunterAchievement, HunterStats, HunterProfile
+- HunterUrgent.swift (175) — UrgentTask, UrgentSlot
 - HunterWeekly.swift (180) — HunterSideQuest, HunterBoss, HunterWeek
 - KeychainStore.swift (48)
 - MealCopyService.swift (85) — MealRepeatSuggestion
@@ -145,6 +147,7 @@
 - HomeAIServiceTests.swift (228) — StubURLProtocol
 - HunterAvatarTests.swift (36)
 - HunterSystemTests.swift (234)
+- HunterUrgentTests.swift (138)
 - MealCopyServiceTests.swift (116)
 - MealMenuEditTests.swift (120)
 - MealMenuServiceTests.swift (168)
@@ -272,7 +275,7 @@
 
 ## Views/System/
 - HunterAvatarView.swift (208) — +Color, Triangle, Torso, HunterAvatarEditor
-- HunterSystemView.swift (421) — HunterTheme, HunterProfileReader, HunterCard, RankBadge
+- HunterSystemView.swift (540) — HunterTheme, HunterProfileReader, HunterCard, RankBadge
 
 ## Views/Waist/
 - WaistChartView.swift (63)

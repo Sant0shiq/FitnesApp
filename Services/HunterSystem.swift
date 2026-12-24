@@ -34,6 +34,12 @@ struct HunterConfig: Equatable {
     var waterGoalMl = 3000
     var proteinGoal = 200
     var stepsGoal = 8000
+    /// Опыт за срочные задания по дням (начала дней).
+    var urgentXP: [Date: Int] = [:]
+    /// Штрафное задание на следующий день после штрафа.
+    var penaltyTasks = false
+    /// Дни, когда штрафное задание выполнено.
+    var penaltyTasksDone: Set<Date> = []
 }
 
 enum HunterQuestKind: String, CaseIterable, Identifiable {
@@ -150,6 +156,8 @@ struct HunterProfile: Equatable {
     /// Побочные квесты и босс текущей недели.
     let weekQuests: [HunterSideQuest]
     let weekBoss: HunterBoss?
+    /// Сегодня висит штрафное задание (вчера был штраф).
+    var penaltyTaskToday = false
 
     var levelFraction: Double { xpForLevel > 0 ? Double(xpIntoLevel) / Double(xpForLevel) : 0 }
     var todayCleared: Bool { !todayPaused && !todayQuests.isEmpty && todayQuests.allSatisfy(\.isDone) }
@@ -274,6 +282,11 @@ enum HunterSystem {
         var clearedDays = 0, proteinDays = 0, waterDays = 0
         var workouts = 0, records = 0, workoutMinutes = 0, cardioMinutes = 0, totalSteps = 0
         var maxLevel = 1
+        var penaltyTaskDue = false
+        var penaltyTaskToday = false
+        let penaltyDone = Set(config.penaltyTasksDone.map { calendar.startOfDay(for: $0) })
+        let urgentXP = Dictionary(config.urgentXP.map { (calendar.startOfDay(for: $0.key), $0.value) },
+                                  uniquingKeysWith: +)
 
         var day = firstDay
         while day <= todayStart {
@@ -281,6 +294,13 @@ enum HunterSystem {
             let isToday = day == todayStart
             let enforced = day >= startDay
             xp += Self.activityXP(input, config: config)
+            if let urgent = urgentXP[day], urgent > 0 {
+                xp += urgent
+                events.append(HunterEvent(day: day, kind: .sideQuest("urgent"), xp: urgent, text: "Срочные задания"))
+            }
+            // Штрафное задание за вчерашний штраф проверяется в конце этого дня.
+            let taskDue = penaltyTaskDue
+            penaltyTaskDue = false
             for event in weeklyByDay[day] ?? [] {
                 xp += event.xp
                 events.append(event)
@@ -332,6 +352,7 @@ enum HunterSystem {
                         let applied = min(penalty, xp)
                         xp -= applied
                         streak = 0
+                        penaltyTaskDue = true
                         events.append(HunterEvent(day: day, kind: .penalty, xp: -applied,
                                                   text: input.isEmpty ? "Штраф: день без записей"
                                                       : "Штраф: не выполнено \(failed) из \(quests.count)"))
@@ -342,6 +363,19 @@ enum HunterSystem {
                     xp += dayXP
                     streak = 0
                     cleanRun = 0
+                }
+            }
+            if taskDue && config.penaltyTasks && enforced && !paused.contains(day) {
+                if penaltyDone.contains(day) {
+                    events.append(HunterEvent(day: day, kind: .sideQuest("penaltyTask"), xp: 0,
+                                              text: "Штрафное задание выполнено"))
+                } else if isToday {
+                    penaltyTaskToday = true
+                } else {
+                    let applied = min(HunterUrgent.penaltyTaskMissXP, xp)
+                    xp -= applied
+                    events.append(HunterEvent(day: day, kind: .sideQuest("penaltyTaskMissed"), xp: -applied,
+                                              text: "Штраф: не выполнено штрафное задание"))
                 }
             }
             maxLevel = max(maxLevel, Self.level(forXP: xp))
@@ -377,7 +411,8 @@ enum HunterSystem {
                                        clearedDays: clearedDays, waterDays: waterDays, level: maxLevel,
                                        bosses: bossesDefeated, sideQuests: sideQuestsDone),
             weekQuests: weeks.last?.sideQuests ?? [],
-            weekBoss: weeks.last?.boss
+            weekBoss: weeks.last?.boss,
+            penaltyTaskToday: penaltyTaskToday
         )
     }
 
