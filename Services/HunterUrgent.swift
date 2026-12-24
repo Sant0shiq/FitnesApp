@@ -30,7 +30,7 @@ enum HunterUrgent {
     static let minGapMinutes = 90
     /// Штраф, если штрафное задание не выполнено до конца дня.
     static let penaltyTaskMissXP = 50
-    static let wakeHour = 5
+    static let wakeHour = 7
 
     static let catalog: [UrgentTask] = [
         UrgentTask(id: "pushups30", title: "30 отжиманий", detail: "Можно в 2–3 подхода. От стола или стены — тоже засчитывается.", xp: 20),
@@ -153,7 +153,7 @@ enum HunterUrgent {
 
     static let penaltyTaskTitle = "Штрафное задание"
     static let penaltyTaskSteps = [
-        "Подъём в 5:00",
+        "Подъём в 7:00",
         "Йога «Утренняя» (около 10 минут)",
         "20 приседаний и 10 отжиманий",
     ]
@@ -169,7 +169,7 @@ enum HunterUrgent {
         defaults.set(days.map(\.timeIntervalSinceReferenceDate).sorted(), forKey: penaltyDoneKey)
     }
 
-    /// Когда звонить штрафному будильнику: 5:00 следующего дня.
+    /// Когда звонить штрафному будильнику: 7:00 следующего дня.
     static func nextWakeDate(after now: Date, calendar: Calendar = .current) -> Date? {
         guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) else { return nil }
         return calendar.date(bySettingHour: wakeHour, minute: 0, second: 0, of: tomorrow)
