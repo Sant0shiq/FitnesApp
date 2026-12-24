@@ -98,6 +98,7 @@ final class LeaderboardTests: XCTestCase {
         XCTAssertNil(LeaderboardConfig.url(from: ""))
         XCTAssertNil(LeaderboardConfig.url(from: "http://insecure.example"))
         XCTAssertEqual(LeaderboardConfig.url(from: "https://a.workers.dev")?.host, "a.workers.dev")
+        XCTAssertEqual(LeaderboardConfig.baseURL()?.host, "fitlevel.logiflow.uz")
     }
 
     func testDecodesServerPage() throws {

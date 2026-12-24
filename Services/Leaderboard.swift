@@ -129,8 +129,8 @@ enum LeaderboardError: LocalizedError, Equatable {
 
 /// Адрес сервера рейтинга (Cloudflare Worker, код в server/leaderboard).
 enum LeaderboardConfig {
-    /// Адрес по умолчанию. Пустая строка — рейтинг выключен, ничего не отправляется.
-    static let defaultURL = ""
+    /// Адрес по умолчанию (поддомен владельца). Пустая строка — рейтинг выключен.
+    static let defaultURL = "https://fitlevel.logiflow.uz"
     /// Ключ в Info.plist, которым можно переопределить адрес.
     static let infoKey = "FitLevelLeaderboardURL"
 

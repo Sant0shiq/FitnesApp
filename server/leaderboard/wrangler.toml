@@ -1,4 +1,4 @@
-# Сервер рейтинга FitLevel. Не запущен: ждёт согласия владельца.
+# Сервер рейтинга FitLevel.
 name = "fitlevel-leaderboard"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
@@ -6,4 +6,6 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "fitlevel-leaderboard"
-database_id = "REPLACE_AFTER_wrangler_d1_create"
+database_id = "4496062e-48d4-40f2-aee1-e71defbef9c2"
+
+routes = [{ pattern = "fitlevel.logiflow.uz", custom_domain = true }]
