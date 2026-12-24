@@ -86,7 +86,10 @@ struct HunterCard: View {
     private func content(_ profile: HunterProfile) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                RankBadge(rank: profile.rank, size: 44)
+                HeroPortraitView(choice: HeroAvatars.load() ?? HeroChoice(heroID: HeroAvatars.all[0].id), rank: profile.rank, size: 56)
+                    .overlay(alignment: .bottomTrailing) {
+                        RankBadge(rank: profile.rank, size: 22)
+                    }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Уровень \(profile.level) · \(profile.title)")
                         .font(.headline)
@@ -95,6 +98,11 @@ struct HunterCard: View {
                     Text("\(Fmt.int(profile.xpIntoLevel)) / \(Fmt.int(profile.xpForLevel)) опыта")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
+                    if HeroAvatars.load() == nil {
+                        Text("Нажмите, чтобы выбрать героя")
+                            .font(.caption2)
+                            .foregroundStyle(HunterTheme.glow)
+                    }
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
@@ -155,7 +163,7 @@ struct HunterSystemView: View {
     @State private var enabled = HunterSettings.isEnabled()
     @State private var weekdays = HunterSettings.trainingWeekdays()
     @State private var confirmPause = false
-    @State private var avatar = HunterAvatar.load()
+    @State private var hero = HeroAvatars.load()
     @State private var editingAvatar = false
     @State private var urgentOn = HunterUrgent.isEnabled()
     @State private var penaltyOn = HunterUrgent.penaltyTaskEnabled()
@@ -170,8 +178,8 @@ struct HunterSystemView: View {
                 if enabled {
                     statusSection(profile)
                     if profile.penaltyTaskToday { penaltyTaskSection }
-                    questSection(profile)
                     if urgentOn { urgentSection(profile) }
+                    questSection(profile)
                     weekSection(profile)
                     statsSection(profile.stats)
                     rewardsSection(profile)
@@ -266,7 +274,7 @@ struct HunterSystemView: View {
         Section {
             HStack(spacing: 16) {
                 Button { editingAvatar = true } label: {
-                    HunterAvatarView(style: avatar ?? AvatarStyle(), rank: profile.rank, size: 84)
+                    HeroPortraitView(choice: hero ?? HeroChoice(heroID: HeroAvatars.all[0].id), rank: profile.rank, size: 84)
                         .overlay(alignment: .bottomTrailing) {
                             RankBadge(rank: profile.rank, size: 30)
                         }
@@ -274,9 +282,9 @@ struct HunterSystemView: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("hunter-avatar")
                 .sheet(isPresented: $editingAvatar) {
-                    HunterAvatarEditor(style: avatar, rank: profile.rank) { style in
-                        HunterAvatar.save(style)
-                        avatar = style
+                    HeroPickerView(choice: hero, rank: profile.rank) { choice in
+                        HeroAvatars.save(choice)
+                        hero = choice
                     }
                 }
                 VStack(alignment: .leading, spacing: 4) {
@@ -290,8 +298,8 @@ struct HunterSystemView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            if avatar == nil {
-                Button("Создать своего аватара") { editingAvatar = true }
+            if hero == nil {
+                Button("Выбрать героя") { editingAvatar = true }
                     .buttonStyle(.formaGlass)
             }
             VStack(alignment: .leading, spacing: 6) {

@@ -18,6 +18,8 @@ struct RootTabView: View {
     @State private var selection: AppTab = .home
     /// Siri: «Голосовой помощник в FitnessApp» — переходим на главную, она откроет помощника.
     @AppStorage(VoiceAssistantLauncher.pendingKey) private var assistantPending = false
+    /// Нажали на уведомление со срочным заданием или штрафом — открываем «Систему».
+    @AppStorage(NotificationRouter.openSystemKey) private var openSystem = false
     /// Начало текущего календарного дня. Меняется после полуночи.
     @State private var today: Date = DayRange.start(of: .now)
 
@@ -60,7 +62,7 @@ struct RootTabView: View {
                 await WeightReminder.setUpOnceIfNeeded()
             }
             WidgetBridge.update(in: context)
-            // Apple Watch: подходы и вода с часов (если приложение Forma стоит на часах).
+            // Apple Watch: подходы и вода с часов (если приложение FitLevel стоит на часах).
             PhoneWatchBridge.shared.activate(container: context.container)
         }
         // Приложение вернулось на экран (например, утром) — проверяем, не сменился ли день.
@@ -73,6 +75,16 @@ struct RootTabView: View {
             if newPhase == .background {
                 WidgetBridge.update(in: context)
                 PhoneWatchBridge.shared.push()
+            }
+        }
+        .sheet(isPresented: $openSystem) {
+            NavigationStack {
+                HunterSystemView()
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Закрыть") { openSystem = false }
+                        }
+                    }
             }
         }
         .onChange(of: assistantPending) { _, pending in

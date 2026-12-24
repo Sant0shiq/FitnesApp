@@ -131,4 +131,33 @@ final class WeeklyMenuPlannerTests: XCTestCase {
         let names = Set(try context.fetch(FetchDescriptor<ShoppingItem>()).map(\.name))
         XCTAssertEqual(names, ["Хлеб", "Яблоко", "Арахисовая паста"])
     }
+
+    // MARK: - Свой выбор по дням
+
+    func testManualWeekAddRemoveAndServings() {
+        var menu = WeeklyMenuPlanner.empty(goal: .lose, startDay: start)
+        XCTAssertEqual(menu.days.count, 7)
+        XCTAssertTrue(menu.days.allSatisfy(\.isEmpty))
+        XCTAssertTrue(WeeklyMenuPlanner.needs(menu).isEmpty)
+
+        menu = WeeklyMenuPlanner.add(to: menu, day: 0, recipeID: "chicken-rice", mealType: .dinner)
+        menu = WeeklyMenuPlanner.add(to: menu, day: 0, recipeID: "omelet-veg", mealType: .breakfast, servings: 2)
+        menu = WeeklyMenuPlanner.add(to: menu, day: 0, recipeID: "нет-такого", mealType: .lunch)
+        XCTAssertEqual(menu.days[0].map(\.recipeID), ["omelet-veg", "chicken-rice"], "Завтрак встаёт перед ужином, неизвестное блюдо не добавляется")
+        XCTAssertEqual(menu.days[0][0].servings, 2)
+
+        menu = WeeklyMenuPlanner.setServings(in: menu, day: 0, index: 1, servings: 10)
+        XCTAssertEqual(menu.days[0][1].servings, 3)
+        menu = WeeklyMenuPlanner.setServings(in: menu, day: 0, index: 1, servings: 0)
+        XCTAssertEqual(menu.days[0][1].servings, 0.5)
+
+        menu = WeeklyMenuPlanner.copyDay(in: menu, from: 0, to: 1)
+        XCTAssertEqual(menu.days[1], menu.days[0])
+        menu = WeeklyMenuPlanner.remove(from: menu, day: 0, index: 0)
+        XCTAssertEqual(menu.days[0].map(\.recipeID), ["chicken-rice"])
+        XCTAssertEqual(menu.days[1].count, 2)
+
+        // Закуп считается и по своему выбору.
+        XCTAssertEqual(WeeklyMenuPlanner.needs(menu).first { $0.name == "Яйца" }?.grams, 330)
+    }
 }

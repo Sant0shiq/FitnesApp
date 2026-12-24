@@ -53,7 +53,7 @@ struct DailyRemindersView: View {
 
             if denied {
                 Section {
-                    Label("Уведомления для Forma выключены. Включите их в Настройках iPhone → Уведомления → Forma.", systemImage: "bell.slash")
+                    Label("Уведомления для FitLevel выключены. Включите их в Настройках iPhone → Уведомления → FitLevel.", systemImage: "bell.slash")
                         .foregroundStyle(.orange)
                 }
             }

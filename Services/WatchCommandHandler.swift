@@ -91,7 +91,7 @@ enum WatchCommandHandler {
                 return WatchReply(snapshot: try snapshot(in: context, now: now), message: "Добавлено \(ml) мл воды.")
             }
         } catch {
-            return WatchReply(snapshot: .empty, message: "Не удалось прочитать данные на iPhone. Откройте Forma.", ok: false)
+            return WatchReply(snapshot: .empty, message: "Не удалось прочитать данные на iPhone. Откройте FitLevel.", ok: false)
         }
     }
 }
