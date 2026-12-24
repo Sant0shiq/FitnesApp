@@ -1,7 +1,8 @@
 import Foundation
 import SwiftData
 
-/// Действия с приёмами добавок. Это журнал: никаких рекомендаций и назначений.
+/// Действия с добавками и приёмами. Это журнал: приложение ничего не назначает,
+/// подсказки под цель (SupplementCatalog) только предлагают добавить добавку в свой список.
 enum SupplementService {
     /// Единицы для выбора в настройках и при приёме.
     static let units = ["г", "мг", "мкг", "МЕ", "мл", "порция", "капс.", "табл.", "шт"]
@@ -50,5 +51,52 @@ enum SupplementService {
         DataStore.perform(context, action: "delete intake", failure: "Запись о приёме не удалена.") {
             context.delete(intake)
         }
+    }
+
+    /// Добавить в «Мои добавки» или убрать оттуда. Убранная добавка не удаляется:
+    /// её настройки и история приёма остаются, её можно вернуть из справочника.
+    @discardableResult
+    static func setActive(_ supplement: Supplement, _ isActive: Bool, in context: ModelContext) -> Bool {
+        guard supplement.isActive != isActive else { return true }
+        return DataStore.perform(
+            context,
+            action: isActive ? "add supplement to mine" : "remove supplement from mine",
+            failure: isActive ? "Добавка не добавлена." : "Добавка не убрана."
+        ) {
+            supplement.isActive = isActive
+        }
+    }
+
+    /// Своя добавка, которой нет в справочнике. Сразу попадает в «Мои добавки», в конец списка.
+    /// nil — пустое название или доза, либо не сохранилось.
+    @discardableResult
+    static func addCustom(
+        name: String,
+        dose: String,
+        unit: String,
+        isDaily: Bool,
+        timeOfDay: String = "",
+        note: String = "",
+        in context: ModelContext
+    ) -> Supplement? {
+        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanDose = dose.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanName.isEmpty, !cleanDose.isEmpty else { return nil }
+        let existing = (try? context.fetch(FetchDescriptor<Supplement>())) ?? []
+        let position = (existing.map(\.position).max() ?? -1) + 1
+        let supplement = Supplement(
+            key: SupplementCatalog.customKeyPrefix + UUID().uuidString.lowercased(),
+            name: cleanName,
+            dose: cleanDose,
+            unit: unit,
+            isDaily: isDaily,
+            position: position,
+            note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+            timeOfDay: timeOfDay.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
+        let saved = DataStore.perform(context, action: "add custom supplement", failure: "Своя добавка не сохранена.") {
+            context.insert(supplement)
+        }
+        return saved ? supplement : nil
     }
 }
