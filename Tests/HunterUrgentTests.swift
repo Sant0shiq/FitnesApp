@@ -134,4 +134,11 @@ final class HunterUrgentTests: XCTestCase {
         XCTAssertFalse(paused.contains { calendar.isDate($0.day, inSameDayAs: today) })
         XCTAssertLessThanOrEqual(upcoming.count, HunterUrgent.perDay * HunterAlerts.daysAhead)
     }
+
+    func testNotificationsThatOpenSystem() {
+        XCTAssertTrue(NotificationRouter.opensSystem(HunterAlerts.urgentPrefix + "abc"))
+        XCTAssertTrue(NotificationRouter.opensSystem(HunterAlerts.wakeID))
+        XCTAssertTrue(NotificationRouter.opensSystem(HunterAlerts.warningID))
+        XCTAssertFalse(NotificationRouter.opensSystem("water-reminder-10"))
+    }
 }
