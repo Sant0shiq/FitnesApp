@@ -39,7 +39,7 @@ enum DailyReminders {
     static func waterContent() -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = "Стакан воды"
-        content.body = "Выпейте воды и отметьте в Forma: «+» на главной или «Добавь воду в FitnessApp»."
+        content.body = "Выпейте воды и отметьте в FitLevel: «+» на главной или «Добавь воду в FitLevel»."
         content.sound = .default
         return content
     }

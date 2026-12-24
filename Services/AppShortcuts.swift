@@ -13,7 +13,7 @@ enum ShortcutError: Error, CustomLocalizedStringResourceConvertible {
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
-        case .database: return "Не удалось открыть данные Forma. Откройте приложение."
+        case .database: return "Не удалось открыть данные FitLevel. Откройте приложение."
         case .invalidAmount: return "Объём воды должен быть от 1 до 5000 мл."
         case .invalidWeight: return "Вес должен быть от 30 до 300 кг."
         case .notSaved: return "Не удалось сохранить. Откройте приложение и попробуйте ещё раз."
@@ -51,7 +51,7 @@ enum ShortcutTexts {
 
 struct AddWaterIntent: AppIntent {
     static let title: LocalizedStringResource = "Добавить воду"
-    static let description: IntentDescription? = IntentDescription("Записывает выпитую воду в дневник Forma за сегодня.")
+    static let description: IntentDescription? = IntentDescription("Записывает выпитую воду в дневник FitLevel за сегодня.")
 
     @Parameter(title: "Объём, мл", default: 250, inclusiveRange: (1, 5000))
     var milliliters: Int
@@ -115,11 +115,11 @@ struct CaloriesLeftIntent: AppIntent {
     }
 }
 
-/// Открывает голосового помощника на главной: «Голосовой помощник в FitnessApp».
+/// Открывает голосового помощника на главной: «Голосовой помощник в FitLevel».
 /// Сам ничего не записывает: запись — на экране помощника после подтверждения.
 struct OpenVoiceAssistantIntent: AppIntent {
     static let title: LocalizedStringResource = "Голосовой помощник"
-    static let description: IntentDescription? = IntentDescription("Открывает Forma с микрофоном: еда, вода, вес и подходы одной фразой.")
+    static let description: IntentDescription? = IntentDescription("Открывает FitLevel с микрофоном: еда, вода, вес и подходы одной фразой.")
     static let openAppWhenRun = true
 
     @MainActor

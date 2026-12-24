@@ -60,7 +60,7 @@ struct ProgressReportContent: Equatable {
 /// Отчёт за 7/30/90 дней, который можно сохранить или отправить тренеру. Только чтение.
 /// Имя, фото и заметки в отчёт не попадают.
 enum ProgressReport {
-    static let footer = "Отчёт собран по записям дневника Forma. Значения приблизительные; это не медицинское заключение."
+    static let footer = "Отчёт собран по записям дневника FitLevel. Значения приблизительные; это не медицинское заключение."
 
     static func content(_ input: ProgressReportInput) -> ProgressReportContent {
         let range = "\(date(input.start)) – \(date(input.now))"
@@ -95,13 +95,13 @@ enum ProgressReport {
         )
     }
 
-    /// Имя файла: «Forma-отчёт-30дн-2026-12-04.pdf».
+    /// Имя файла: «FitLevel-отчёт-30дн-2026-12-04.pdf».
     static func fileName(periodDays: Int, now: Date = .now) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.dateFormat = "yyyy-MM-dd"
-        return "Forma-отчёт-\(periodDays)дн-\(formatter.string(from: now)).pdf"
+        return "FitLevel-отчёт-\(periodDays)дн-\(formatter.string(from: now)).pdf"
     }
 
     /// Питание по дням с записями, от старых к новым.
