@@ -6,6 +6,8 @@ struct SupplementEditorView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: SupplementEditorViewModel
+    @State private var found: SupplementBarcode.Result?
+    @State private var saveAsFood = true
 
     init(supplement: Supplement) {
         _viewModel = State(initialValue: SupplementEditorViewModel(supplement: supplement))
@@ -17,6 +19,12 @@ struct SupplementEditorView: View {
                 TextField("Название", text: $viewModel.name)
                     .textInputAutocapitalization(.sentences)
             }
+
+            SupplementBarcodeSection(
+                name: $viewModel.name, note: $viewModel.note,
+                dose: viewModel.dose, unit: viewModel.unit,
+                found: $found, saveAsFood: $saveAsFood
+            )
 
             Section {
                 HStack {
@@ -53,6 +61,9 @@ struct SupplementEditorView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Сохранить") {
                     if viewModel.save(in: context) {
+                        if let found, saveAsFood, !found.isLocal {
+                            SupplementBarcode.saveAsFood(found, in: context)
+                        }
                         dismiss()
                     }
                 }

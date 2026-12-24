@@ -141,6 +141,8 @@ struct CustomSupplementView: View {
     @State private var isDaily = false
     @State private var timeOfDay = ""
     @State private var note = ""
+    @State private var found: SupplementBarcode.Result?
+    @State private var saveAsFood = true
 
     private var canSave: Bool {
         !name.trimmingCharacters(in: .whitespaces).isEmpty && !dose.trimmingCharacters(in: .whitespaces).isEmpty
@@ -152,6 +154,9 @@ struct CustomSupplementView: View {
                 TextField("Название, например «Омега-3 Now Foods»", text: $name)
                     .textInputAutocapitalization(.sentences)
             }
+            SupplementBarcodeSection(
+                name: $name, note: $note, dose: dose, unit: unit, found: $found, saveAsFood: $saveAsFood
+            )
             Section {
                 HStack {
                     Text("Доза")
@@ -189,6 +194,9 @@ struct CustomSupplementView: View {
                         name: name, dose: dose, unit: unit, isDaily: isDaily,
                         timeOfDay: timeOfDay, note: note, in: context
                     ) != nil {
+                        if let found, saveAsFood, !found.isLocal {
+                            SupplementBarcode.saveAsFood(found, in: context)
+                        }
                         dismiss()
                     }
                 }

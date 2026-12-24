@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 32952 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 33408 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -97,6 +97,7 @@
 - StoreBackup.swift (441)
 - StoreValidator.swift (167)
 - StrengthProgress.swift (114) — StrengthPoint, StrengthRow
+- SupplementCatalog.swift (121)
 - SupplementSeeder.swift (138) — +Supplement
 - SupplementService.swift (103)
 - TrainingLimits.swift (55) — LimitationArea
@@ -168,6 +169,7 @@
 - StoreBackupTests.swift (317)
 - StoreRestoreTests.swift (431) — ForeignRecord
 - StrengthProgressTests.swift (66)
+- SupplementCatalogTests.swift (115)
 - TestStores.swift (42)
 - TrackingPersistenceTests.swift (79)
 - TrainingLimitsTests.swift (65)
@@ -261,7 +263,8 @@
 
 ## Views/Supplements/
 - IntakeEditorView.swift (76)
-- SupplementEditorView.swift (65)
+- SupplementCatalogView.swift (209) — SupplementSuggestionRow, CustomSupplementView
+- SupplementEditorView.swift (76)
 - SupplementHistoryView.swift (91) — IntakeDayGroup, IntakeRow
 - SupplementsTodayCard.swift (45)
 - SupplementsView.swift (210) — IntakeSheetRequest, SupplementTodayRow
