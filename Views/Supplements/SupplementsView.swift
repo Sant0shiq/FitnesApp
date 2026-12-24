@@ -12,78 +12,34 @@ struct IntakeSheetRequest: Identifiable {
 struct SupplementsView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Supplement.position) private var supplements: [Supplement]
-    @Query private var intakesToday: [SupplementIntake]
     @Query private var settings: [UserSettings]
     @State private var intakeSheet: IntakeSheetRequest?
 
     private let today: Date
 
     /// - today: день, за который показываются отметки (по умолчанию — сегодня).
+    /// Запрос приёмов за день живёт во вложенном SupplementsTodaySections, а не здесь, как в
+    /// WaterView/DayWaterView. Раньше экран с переходами сам создавал запрос в init, и любой
+    /// переход отсюда («Выбрать добавки», «История приёма») подвешивал приложение (UI-тесты).
     init(today: Date = DayRange.start(of: .now)) {
-        let start = DayRange.start(of: today)
-        let end = DayRange.nextDayStart(after: today)
-        self.today = start
-        _intakesToday = Query(
-            filter: #Predicate<SupplementIntake> { $0.date >= start && $0.date < end },
-            sort: \SupplementIntake.date
-        )
+        self.today = DayRange.start(of: today)
     }
 
     var body: some View {
-        let model = SupplementsTodayViewModel(supplements: supplements, intakesToday: intakesToday)
-
         List {
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("\(model.takenCount) / \(model.totalCount)")
-                            .font(.system(size: 34, weight: .bold, design: .rounded))
-                            .monospacedDigit()
-                        Text("приняты")
-                            .font(.headline)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Text(Fmt.longDay(today).capitalized)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    ProgressBar(
-                        value: model.totalCount > 0 ? Double(model.takenCount) / Double(model.totalCount) : 0,
-                        tint: .purple
-                    )
-                }
-                .padding(.vertical, 4)
-            }
+            SupplementsTodaySections(
+                today: today,
+                supplements: supplements,
+                entryDate: entryDate,
+                onAddWithDose: { intakeSheet = IntakeSheetRequest(supplement: $0) }
+            )
 
             Section {
-                if model.rows.isEmpty {
-                    Text("Список пуст. Выбери свои добавки из справочника или добавь свою.")
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(model.rows) { row in
-                        SupplementTodayRow(
-                            row: row,
-                            onTake: { _ = SupplementService.markTaken(row.supplement, in: context, now: entryDate) },
-                            onAddWithDose: { intakeSheet = IntakeSheetRequest(supplement: row.supplement) },
-                            onUndo: { SupplementService.undoLastIntake(of: row.supplement, on: today, in: context) }
-                        )
-                        .swipeActions(edge: .trailing) {
-                            Button("Убрать", systemImage: "minus.circle") {
-                                SupplementService.setActive(row.supplement, false, in: context)
-                            }
-                            .tint(.gray)
-                        }
-                    }
-                }
                 NavigationLink {
                     SupplementCatalogView()
                 } label: {
                     Label("Выбрать добавки", systemImage: "plus.circle")
                 }
-            } header: {
-                Text("Мои добавки на сегодня")
-            } footer: {
-                Text("«Принял» записывает стандартную дозу один раз. Второй приём за день — через «…» → «Ещё один приём». Смахни влево, чтобы убрать добавку из списка: история приёма останется.")
             }
 
             let suggestions = SupplementCatalog.suggestions(
@@ -127,6 +83,82 @@ struct SupplementsView: View {
     /// Время для новой отметки: сейчас, если экран открыт за сегодня.
     private var entryDate: Date {
         DayRange.entryDate(for: today)
+    }
+}
+
+/// Счётчик «3 / 6 приняты» и «Мои добавки на сегодня». Приёмы за день загружаются здесь.
+struct SupplementsTodaySections: View {
+    @Environment(\.modelContext) private var context
+    @Query private var intakesToday: [SupplementIntake]
+
+    let today: Date
+    let supplements: [Supplement]
+    let entryDate: Date
+    let onAddWithDose: (Supplement) -> Void
+
+    init(today: Date, supplements: [Supplement], entryDate: Date, onAddWithDose: @escaping (Supplement) -> Void) {
+        let start = DayRange.start(of: today)
+        let end = DayRange.nextDayStart(after: today)
+        self.today = start
+        self.supplements = supplements
+        self.entryDate = entryDate
+        self.onAddWithDose = onAddWithDose
+        _intakesToday = Query(
+            filter: #Predicate<SupplementIntake> { $0.date >= start && $0.date < end },
+            sort: \SupplementIntake.date
+        )
+    }
+
+    var body: some View {
+        let model = SupplementsTodayViewModel(supplements: supplements, intakesToday: intakesToday)
+
+        Section {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("\(model.takenCount) / \(model.totalCount)")
+                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                    Text("приняты")
+                        .font(.headline)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(Fmt.longDay(today).capitalized)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                ProgressBar(
+                    value: model.totalCount > 0 ? Double(model.takenCount) / Double(model.totalCount) : 0,
+                    tint: .purple
+                )
+            }
+            .padding(.vertical, 4)
+        }
+
+        Section {
+            if model.rows.isEmpty {
+                Text("Список пуст. Выбери свои добавки из справочника или добавь свою.")
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(model.rows) { row in
+                    SupplementTodayRow(
+                        row: row,
+                        onTake: { _ = SupplementService.markTaken(row.supplement, in: context, now: entryDate) },
+                        onAddWithDose: { onAddWithDose(row.supplement) },
+                        onUndo: { SupplementService.undoLastIntake(of: row.supplement, on: today, in: context) }
+                    )
+                    .swipeActions(edge: .trailing) {
+                        Button("Убрать", systemImage: "minus.circle") {
+                            SupplementService.setActive(row.supplement, false, in: context)
+                        }
+                        .tint(.gray)
+                    }
+                }
+            }
+        } header: {
+            Text("Мои добавки на сегодня")
+        } footer: {
+            Text("«Принял» записывает стандартную дозу один раз. Второй приём за день — через «…» → «Ещё один приём». Смахни влево, чтобы убрать добавку из списка: история приёма останется.")
+        }
     }
 }
 

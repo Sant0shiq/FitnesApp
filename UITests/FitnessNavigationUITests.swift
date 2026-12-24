@@ -55,15 +55,6 @@ final class FitnessNavigationUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Система"].waitForExistence(timeout: 10))
     }
 
-    /// Экран выбора добавок сам по себе, без экрана «Добавки» под ним.
-    func testSupplementCatalogOpensAsRoot() throws {
-        let app = XCUIApplication()
-        app.launchArguments += ["-ui-testing", "-ui-open-supplement-catalog"]
-        app.launch()
-        XCTAssertTrue(app.navigationBars["Выбрать добавки"].waitForExistence(timeout: 20))
-        XCTAssertTrue(app.cells.containing(.button, identifier: "Креатин").firstMatch.waitForExistence(timeout: 10))
-    }
-
     /// Другой экран из «Добавок»: история приёма.
     func testSupplementHistoryOpens() throws {
         let app = XCUIApplication()
