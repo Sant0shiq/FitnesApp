@@ -24,7 +24,7 @@ struct ShoppingView: View {
     private var bought: [ShoppingItem] { items.filter(\.isBought) }
 
     private var piecesByName: [String: Double] {
-        var result: [String: Double] = [:]
+        var result: [String: Double] = RecipeShopping.pieceGrams
         for food in foods {
             if let piece = food.gramsPerPiece, piece > 0 { result[ShoppingPlanner.key(food.name)] = piece }
         }
@@ -79,14 +79,20 @@ struct ShoppingView: View {
     @ViewBuilder
     private var buySections: some View {
         Section {
+            NavigationLink {
+                WeeklyMenuView()
+            } label: {
+                Label("Готовое меню на неделю", systemImage: "fork.knife")
+            }
+            .accessibilityIdentifier("shopping-weekly-menu")
             Button {
                 showPlan = true
             } label: {
-                Label("Собрать закуп из меню на неделю", systemImage: "wand.and.stars")
+                Label("Из своих блюд («Моё меню»)", systemImage: "wand.and.stars")
             }
             .accessibilityIdentifier("shopping-plan")
         } footer: {
-            Text("Выберите блюда из «Моего меню». Приложение посчитает продукты и вычтет то, что есть дома.")
+            Text("Готовое меню подберёт блюда под цель на 7 дней. Потом отметите, что есть дома, и получите список покупок.")
         }
 
         Section(toBuy.isEmpty ? "Купить" : "Купить · \(toBuy.count)") {

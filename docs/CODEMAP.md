@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 33495 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 34215 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -90,11 +90,12 @@
 - ProgressStreak.swift (89)
 - ProgressSummary.swift (103) — WorkoutPeriodStats, WeekVolume, NutritionPeriodStats
 - RecipeCatalog.swift (227) — Recipe, RecipeCalorieRange
+- RecipeShopping.swift (73) — RecipeGroceries
 - RecoveryLog.swift (114)
 - RestLiveActivity.swift (34)
 - SetQuickEntry.swift (40) — +WorkoutService
 - SettingsService.swift (29)
-- ShoppingPlanner.swift (142) — MenuSelection, ShoppingNeed, ShoppingError
+- ShoppingPlanner.swift (146) — MenuSelection, ShoppingNeed, ShoppingError
 - SpeechRecognizer.swift (87)
 - StoreBackup.swift (441)
 - StoreValidator.swift (167)
@@ -109,6 +110,7 @@
 - WatchCommandHandler.swift (98)
 - WaterService.swift (47)
 - WeekSummary.swift (130) — WeekDayStat
+- WeeklyMenuPlanner.swift (237) — PlannedMeal, WeeklyMenu, BatchCooking
 - WeightAnalytics.swift (156) — DailyWeight, TrendPoint, PaceStatus, ChartPeriod
 - WeightReminder.swift (76)
 - WidgetBridge.swift (42)
@@ -179,6 +181,7 @@
 - VoiceWorkoutParserTests.swift (122)
 - WatchCommandHandlerTests.swift (95)
 - WeekSummaryTests.swift (72)
+- WeeklyMenuPlannerTests.swift (135)
 - WeightSameDayTests.swift (125)
 - WidgetSnapshotTests.swift (59)
 - WorkoutExerciseEditingTests.swift (196)
@@ -226,7 +229,7 @@
 - DailyRemindersView.swift (109)
 - HealthSettingsView.swift (135)
 - HomeAISettingsView.swift (91)
-- MoreView.swift (103)
+- MoreView.swift (109)
 - NormQuestionnaireView.swift (139)
 - SettingsView.swift (208) — NutritionGoalsView
 - WeightReminderView.swift (68)
@@ -241,7 +244,7 @@
 - MyMenuView.swift (414) — MealPortionView, MealEditorView, MealIngredientPicker
 - NutritionRows.swift (49) — MealEntryRow, FoodRow
 - NutritionView.swift (323) — AddFoodRequest, DayNutritionView, RepeatRequest
-- RecipesView.swift (214) — RecipeRow, RecipeDetailView
+- RecipesView.swift (221) — RecipeRow, RecipeDetailView
 - VoiceFoodView.swift (169)
 
 ## Views/Photos/
@@ -260,7 +263,8 @@
 - RecoveryView.swift (219)
 
 ## Views/Shopping/
-- ShoppingView.swift (368) — AmountEditorRequest, AmountEditorView, WeekMenuPlanView
+- ShoppingView.swift (374) — AmountEditorRequest, AmountEditorView, WeekMenuPlanView
+- WeeklyMenuView.swift (252) — MenuPantryCheckView, +String
 
 ## Views/Supplements/
 - IntakeEditorView.swift (76)
