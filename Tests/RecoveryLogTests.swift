@@ -57,4 +57,23 @@ final class RecoveryLogTests: XCTestCase {
         let old = (10..<16).map { SleepEntry(day: day(-$0), hours: 4) }
         XCTAssertNil(RecoveryLog.averageSleep(old, now: now))
     }
+
+    func testHealthSleepDoesNotOverrideManualEntry() throws {
+        let context = try makeContext()
+        XCTAssertFalse(try RecoveryLog.importHealthSleep(minutes: 40, day: now, in: context), "меньше часа — не пишем")
+        XCTAssertTrue(try RecoveryLog.importHealthSleep(minutes: 445, day: now, in: context))
+        var all = try context.fetch(FetchDescriptor<SleepEntry>())
+        XCTAssertEqual(all.first?.hours, 7.5)
+        XCTAssertTrue(RecoveryLog.isFromHealth(try XCTUnwrap(all.first)))
+        // Повторная синхронизация обновляет запись из Здоровья.
+        XCTAssertTrue(try RecoveryLog.importHealthSleep(minutes: 480, day: now, in: context))
+        XCTAssertEqual(try context.fetch(FetchDescriptor<SleepEntry>()).first?.hours, 8)
+        // Ручная правка важнее: Здоровье её больше не трогает.
+        try RecoveryLog.saveSleep(day: now, hours: 6, quality: 3, awakenings: 1, in: context)
+        XCTAssertFalse(try RecoveryLog.importHealthSleep(minutes: 500, day: now, in: context))
+        all = try context.fetch(FetchDescriptor<SleepEntry>())
+        XCTAssertEqual(all.count, 1)
+        XCTAssertEqual(all.first?.hours, 6)
+        XCTAssertFalse(RecoveryLog.isFromHealth(try XCTUnwrap(all.first)))
+    }
 }

@@ -72,6 +72,10 @@ enum HealthSync {
             throw HealthSyncError.failed
         }
         let changed = try apply(totals, in: context)
+        // Сон с часов или iPhone: только если за сегодня нет своей записи (ручной ввод важнее).
+        if let minutes = try? await source.vitals(now: now).sleepMinutes {
+            try? RecoveryLog.importHealthSleep(minutes: minutes, day: now, in: context)
+        }
         UserDefaults.standard.set(now.timeIntervalSinceReferenceDate, forKey: lastSyncKey)
         return changed
     }
