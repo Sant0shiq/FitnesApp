@@ -52,6 +52,11 @@ struct MoreView: View {
                     } label: {
                         row("Фото", "camera.fill", .blue)
                     }
+                    NavigationLink {
+                        RecoveryView()
+                    } label: {
+                        row("Сон и самочувствие", "moon.zzz.fill", .indigo)
+                    }
                 }
 
                 Section {

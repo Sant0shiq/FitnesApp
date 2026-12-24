@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 31527 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 31893 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -87,6 +87,7 @@
 - ProgressStreak.swift (89)
 - ProgressSummary.swift (103) — WorkoutPeriodStats, WeekVolume, NutritionPeriodStats
 - RecipeCatalog.swift (227) — Recipe, RecipeCalorieRange
+- RecoveryLog.swift (86)
 - RestLiveActivity.swift (34)
 - SetQuickEntry.swift (40) — +WorkoutService
 - SettingsService.swift (29)
@@ -152,6 +153,7 @@
 - ProgressSummaryTests.swift (149)
 - ProgressionTipTests.swift (61)
 - RecipeCatalogTests.swift (62)
+- RecoveryLogTests.swift (61)
 - RestActivityTests.swift (24)
 - SchemaV2MigrationTests.swift (109)
 - SchemaV3MigrationTests.swift (69)
@@ -215,7 +217,7 @@
 - DailyRemindersView.swift (109)
 - HealthSettingsView.swift (135)
 - HomeAISettingsView.swift (91)
-- MoreView.swift (93)
+- MoreView.swift (98)
 - NormQuestionnaireView.swift (139)
 - SettingsView.swift (208) — NutritionGoalsView
 - WeightReminderView.swift (68)
@@ -243,6 +245,9 @@
 - StreakSection.swift (89)
 - StrengthSection.swift (77)
 - WeekSummarySection.swift (112)
+
+## Views/Recovery/
+- RecoveryView.swift (214)
 
 ## Views/Shopping/
 - ShoppingView.swift (368) — AmountEditorRequest, AmountEditorView, WeekMenuPlanView
