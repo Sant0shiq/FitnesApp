@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 31893 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 32263 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -65,6 +65,7 @@
 - HandPortions.swift (77) — HandPortion, HandAmount
 - HealthSync.swift (256) — HealthDayTotals, HealthVitals, HealthDataSource, HealthSyncError, HealthKitSource, HealthMath
 - HomeAIService.swift (223) — HomeAIConfig, AIFoodGuess, HomeAIError, HomeAIClient
+- HunterAvatar.swift (107) — AvatarStyle
 - HunterInputBuilder.swift (88)
 - HunterSettings.swift (88)
 - HunterSystem.swift (426) — HunterDayInput, HunterConfig, HunterQuestKind, HunterQuest, HunterRank, HunterEvent, HunterAchievement, HunterStats, HunterProfile
@@ -138,6 +139,7 @@
 - HandPortionsTests.swift (49)
 - HealthSyncTests.swift (135)
 - HomeAIServiceTests.swift (228) — StubURLProtocol
+- HunterAvatarTests.swift (36)
 - HunterSystemTests.swift (234)
 - MealCopyServiceTests.swift (116)
 - MealMenuEditTests.swift (120)
@@ -260,7 +262,8 @@
 - SupplementsView.swift (184) — IntakeSheetRequest, SupplementTodayRow
 
 ## Views/System/
-- HunterSystemView.swift (402) — HunterTheme, HunterProfileReader, HunterCard, RankBadge
+- HunterAvatarView.swift (208) — +Color, Triangle, Torso, HunterAvatarEditor
+- HunterSystemView.swift (421) — HunterTheme, HunterProfileReader, HunterCard, RankBadge
 
 ## Views/Waist/
 - WaistChartView.swift (63)
