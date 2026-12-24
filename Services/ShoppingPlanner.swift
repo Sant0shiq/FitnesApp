@@ -55,8 +55,12 @@ enum ShoppingPlanner {
     /// Строки, добавленные вручную, и уже купленное не трогаются.
     static func rebuild(from selections: [MenuSelection], in context: ModelContext, now: Date = .now) throws {
         let pantry = try context.fetch(FetchDescriptor<PantryItem>())
+        try replaceMenuItems(with: missing(needs(selections), pantry: pantry), in: context, now: now)
+    }
+
+    /// Ставит в список новые строки «из меню» вместо прежних некупленных.
+    static func replaceMenuItems(with lack: [ShoppingNeed], in context: ModelContext, now: Date = .now) throws {
         let items = try context.fetch(FetchDescriptor<ShoppingItem>())
-        let lack = missing(needs(selections), pantry: pantry)
         try DataStore.commit(context, action: "rebuild shopping list") {
             for item in items where item.fromMenu && !item.isBought {
                 context.delete(item)
