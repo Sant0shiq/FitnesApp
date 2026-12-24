@@ -73,6 +73,8 @@ struct HunterCard: View {
             .accessibilityIdentifier("hunter-card")
             .task(id: HunterCard.alertKey(profile)) {
                 await HunterAlerts.sync(profile: profile)
+                // Свой результат в общий рейтинг — только с согласия и если сервер подключён.
+                await LeaderboardSync.syncIfNeeded(hunter: profile)
             }
         }
     }
@@ -183,6 +185,7 @@ struct HunterSystemView: View {
                     weekSection(profile)
                     statsSection(profile.stats)
                     rewardsSection(profile)
+                    leaderboardSection
                     logSection(profile.events)
                 }
                 settingsSection(profile)
@@ -194,6 +197,19 @@ struct HunterSystemView: View {
             }
         }
         .navigationTitle("Система")
+    }
+
+    private var leaderboardSection: some View {
+        Section {
+            NavigationLink {
+                LeaderboardView()
+            } label: {
+                Label("Рейтинг охотников", systemImage: "trophy.fill")
+            }
+            .accessibilityIdentifier("hunter-leaderboard")
+        } footer: {
+            Text("Профиль игрока и таблица: все или по стране.")
+        }
     }
 
     // MARK: - Штрафное и срочные задания

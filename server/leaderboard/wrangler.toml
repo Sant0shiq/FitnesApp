@@ -1,0 +1,9 @@
+# Сервер рейтинга FitLevel. Не запущен: ждёт согласия владельца.
+name = "fitlevel-leaderboard"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "fitlevel-leaderboard"
+database_id = "REPLACE_AFTER_wrangler_d1_create"

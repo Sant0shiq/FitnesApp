@@ -25,6 +25,11 @@ struct MoreView: View {
                         row("Система", "bolt.shield.fill", HunterTheme.glow)
                     }
                     NavigationLink {
+                        LeaderboardView()
+                    } label: {
+                        row("Рейтинг", "trophy.fill", .orange)
+                    }
+                    NavigationLink {
                         CoachChatView()
                     } label: {
                         row("AI-тренер", "sparkles", .indigo)
