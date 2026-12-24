@@ -7,12 +7,13 @@ struct IntakeSheetRequest: Identifiable {
     let supplement: Supplement
 }
 
-/// Раздел «Добавки»: что принято сегодня, история, настройки.
-/// Это журнал приёма, а не рекомендации.
+/// Раздел «Добавки»: свой список добавок на сегодня, подсказки под цель, история.
+/// Список собирает сам пользователь; подсказки только предлагают добавить.
 struct SupplementsView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Supplement.position) private var supplements: [Supplement]
     @Query private var intakesToday: [SupplementIntake]
+    @Query private var settings: [UserSettings]
     @State private var intakeSheet: IntakeSheetRequest?
 
     private let today: Date
@@ -56,7 +57,7 @@ struct SupplementsView: View {
 
             Section {
                 if model.rows.isEmpty {
-                    Text("Все добавки выключены. Включи нужные в «Настройках добавок».")
+                    Text("Список пуст. Выбери свои добавки из справочника или добавь свою.")
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(model.rows) { row in
@@ -66,12 +67,42 @@ struct SupplementsView: View {
                             onAddWithDose: { intakeSheet = IntakeSheetRequest(supplement: row.supplement) },
                             onUndo: { SupplementService.undoLastIntake(of: row.supplement, on: today, in: context) }
                         )
+                        .swipeActions(edge: .trailing) {
+                            Button("Убрать", systemImage: "minus.circle") {
+                                SupplementService.setActive(row.supplement, false, in: context)
+                            }
+                            .tint(.gray)
+                        }
                     }
                 }
+                NavigationLink {
+                    SupplementCatalogView()
+                } label: {
+                    Label("Выбрать добавки", systemImage: "plus.circle")
+                }
             } header: {
-                Text("Сегодня")
+                Text("Мои добавки на сегодня")
             } footer: {
-                Text("«Принял» записывает стандартную дозу один раз. Второй приём за день — через «…» → «Ещё один приём».")
+                Text("«Принял» записывает стандартную дозу один раз. Второй приём за день — через «…» → «Ещё один приём». Смахни влево, чтобы убрать добавку из списка: история приёма останется.")
+            }
+
+            let suggestions = SupplementCatalog.suggestions(
+                for: BodyGoal(rawValue: settings.first?.goalRaw ?? ""),
+                supplements: supplements,
+                limit: 3
+            )
+            if !suggestions.isEmpty {
+                Section {
+                    ForEach(suggestions) { item in
+                        SupplementSuggestionRow(supplement: item.supplement, reason: item.reason) {
+                            SupplementService.setActive(item.supplement, true, in: context)
+                        }
+                    }
+                } header: {
+                    Text("Может пригодиться под твою цель")
+                } footer: {
+                    Text(SupplementCatalog.disclaimer)
+                }
             }
 
             Section {
@@ -79,11 +110,6 @@ struct SupplementsView: View {
                     SupplementHistoryView()
                 } label: {
                     Label("История приёма", systemImage: "clock.arrow.circlepath")
-                }
-                NavigationLink {
-                    SupplementSettingsView()
-                } label: {
-                    Label("Настройки добавок", systemImage: "slider.horizontal.3")
                 }
             } footer: {
                 Text("Это журнал приёма. Дозы — твои собственные настройки, приложение ничего не назначает.")
