@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 31893 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 32549 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -63,7 +63,7 @@
 - FoodSeeder.swift (103)
 - Formatters.swift (71) — Fmt
 - HandPortions.swift (77) — HandPortion, HandAmount
-- HealthSync.swift (256) — HealthDayTotals, HealthVitals, HealthDataSource, HealthSyncError, HealthKitSource, HealthMath
+- HealthSync.swift (260) — HealthDayTotals, HealthVitals, HealthDataSource, HealthSyncError, HealthKitSource, HealthMath
 - HomeAIService.swift (223) — HomeAIConfig, AIFoodGuess, HomeAIError, HomeAIClient
 - HunterInputBuilder.swift (88)
 - HunterSettings.swift (88)
@@ -87,7 +87,7 @@
 - ProgressStreak.swift (89)
 - ProgressSummary.swift (103) — WorkoutPeriodStats, WeekVolume, NutritionPeriodStats
 - RecipeCatalog.swift (227) — Recipe, RecipeCalorieRange
-- RecoveryLog.swift (86)
+- RecoveryLog.swift (114)
 - RestLiveActivity.swift (34)
 - SetQuickEntry.swift (40) — +WorkoutService
 - SettingsService.swift (29)
@@ -98,6 +98,7 @@
 - StrengthProgress.swift (114) — StrengthPoint, StrengthRow
 - SupplementSeeder.swift (138) — +Supplement
 - SupplementService.swift (55)
+- TrainingLimits.swift (55) — LimitationArea
 - VoiceAssistantParser.swift (189) — VoiceCommand
 - VoiceFoodParser.swift (223) — VoiceFoodRef, VoiceFoodItem
 - VoiceWorkoutParser.swift (243) — VoiceExerciseRef, VoiceSetDraft, +WorkoutService
@@ -112,7 +113,8 @@
 - WorkoutHistory.swift (121) — SetSnapshot, PreviousResult, ProgressionAdvisor, +Fmt
 - WorkoutPlanService.swift (155) — WorkoutPlanError, +WorkoutPrograms
 - WorkoutPrograms.swift (104) — ExerciseDefinition, ProgramExercise, WorkoutProgram
-- WorkoutService.swift (166)
+- WorkoutService.swift (206)
+- YogaFlows.swift (94) — YogaPose, YogaFlow, YogaStep
 
 ## Shared/
 - RestActivityAttributes.swift (17)
@@ -153,7 +155,7 @@
 - ProgressSummaryTests.swift (149)
 - ProgressionTipTests.swift (61)
 - RecipeCatalogTests.swift (62)
-- RecoveryLogTests.swift (61)
+- RecoveryLogTests.swift (80)
 - RestActivityTests.swift (24)
 - SchemaV2MigrationTests.swift (109)
 - SchemaV3MigrationTests.swift (69)
@@ -166,6 +168,7 @@
 - StrengthProgressTests.swift (66)
 - TestStores.swift (42)
 - TrackingPersistenceTests.swift (79)
+- TrainingLimitsTests.swift (65)
 - VoiceAssistantParserTests.swift (115)
 - VoiceFoodParserTests.swift (54)
 - VoiceWorkoutParserTests.swift (122)
@@ -177,6 +180,7 @@
 - WorkoutPlanServiceTests.swift (179)
 - WorkoutReliabilityTests.swift (326)
 - WorkoutServiceTests.swift (561)
+- YogaFlowsTests.swift (35)
 
 ## UITests/
 - FitnessNavigationUITests.swift (208)
@@ -217,7 +221,7 @@
 - DailyRemindersView.swift (109)
 - HealthSettingsView.swift (135)
 - HomeAISettingsView.swift (91)
-- MoreView.swift (98)
+- MoreView.swift (103)
 - NormQuestionnaireView.swift (139)
 - SettingsView.swift (208) — NutritionGoalsView
 - WeightReminderView.swift (68)
@@ -247,7 +251,8 @@
 - WeekSummarySection.swift (112)
 
 ## Views/Recovery/
-- RecoveryView.swift (214)
+- LimitationsView.swift (116) — LimitationEditor
+- RecoveryView.swift (219)
 
 ## Views/Shopping/
 - ShoppingView.swift (368) — AmountEditorRequest, AmountEditorView, WeekMenuPlanView
@@ -285,8 +290,9 @@
 - PlanEditorView.swift (185) — PlanExerciseRow
 - VoiceWorkoutView.swift (198)
 - WorkoutDetailView.swift (84)
-- WorkoutSessionView.swift (594) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
-- WorkoutsView.swift (363) — WorkoutRoute, WorkoutHistoryRow
+- WorkoutSessionView.swift (643) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
+- WorkoutsView.swift (372) — WorkoutRoute, WorkoutHistoryRow
+- YogaViews.swift (132) — YogaListView, YogaSessionView
 
 ## WatchApp/
 - FormaWatchApp.swift (17)

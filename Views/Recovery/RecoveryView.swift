@@ -81,7 +81,11 @@ struct RecoveryView: View {
         } header: {
             Text("Сон прошлой ночью")
         } footer: {
-            Text("Одна запись на день: повторное сохранение заменит сегодняшнюю.")
+            if let today = sleep.first, DayRange.isToday(today.day), RecoveryLog.isFromHealth(today) {
+                Text("Сегодняшний сон пришёл из Здоровья (часы или iPhone). Можно поправить и сохранить вручную — тогда Здоровье его не перезапишет.")
+            } else {
+                Text("Если включено чтение Здоровья (Настройки → Apple Health), сон с часов подставится сам. Иначе — вручную, одна запись на день.")
+            }
         }
     }
 
@@ -110,7 +114,8 @@ struct RecoveryView: View {
             ForEach(sleep.prefix(14)) { entry in
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Сон · \(Fmt.shortDate(entry.day))").font(.subheadline.weight(.semibold))
-                    Text(sleepLine(entry)).font(.footnote).foregroundStyle(.secondary)
+                    Text(sleepLine(entry) + (RecoveryLog.isFromHealth(entry) ? " · из Здоровья" : ""))
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
             }
             .onDelete { offsets in pendingSleep = offsets.map { Array(sleep.prefix(14))[$0] } }

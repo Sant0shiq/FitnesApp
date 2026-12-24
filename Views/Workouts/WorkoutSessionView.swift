@@ -22,6 +22,8 @@ struct WorkoutSessionView: View {
     @State private var replacing: WorkoutExercise?
     @State private var showAddExercise = false
     @State private var showVoice = false
+    @State private var confirmShorten = false
+    @Query private var limitations: [TrainingLimitation]
 
     var body: some View {
         if isClosing {
@@ -51,6 +53,19 @@ struct WorkoutSessionView: View {
                 }
             }
 
+            if !workout.isFinished, !activeLimitations.isEmpty {
+                Section {
+                    ForEach(activeLimitations) { limitation in
+                        Label(TrainingLimits.line(limitation), systemImage: "bandage")
+                            .font(.subheadline)
+                    }
+                } header: {
+                    Text("Твои ограничения")
+                } footer: {
+                    Text(TrainingLimits.safetyNote)
+                }
+            }
+
             ForEach(workout.orderedExercises) { item in
                 WorkoutExerciseSection(
                     item: item,
@@ -70,7 +85,10 @@ struct WorkoutSessionView: View {
                             try WorkoutService.deleteSet(set, in: context)
                         }
                     },
-                    onReplace: workout.isFinished ? nil : { replacing = item }
+                    onReplace: workout.isFinished ? nil : { replacing = item },
+                    limitationNotes: workout.isFinished ? [] : TrainingLimits
+                        .matching(activeLimitations, muscleGroup: item.muscleGroup)
+                        .map(TrainingLimits.line)
                 )
             }
 
@@ -136,6 +154,16 @@ struct WorkoutSessionView: View {
                     }
                     .accessibilityIdentifier("voice-workout")
                 }
+                ToolbarItem(placement: .secondaryAction) {
+                    Button {
+                        saveEdits(reason: "before shorten")
+                        confirmShorten = true
+                    } label: {
+                        Label("Мало времени или устал", systemImage: "tortoise")
+                    }
+                    .disabled(WorkoutService.setsRemovedByShortening(workout) == 0)
+                    .accessibilityIdentifier("shorten-workout")
+                }
             }
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -156,6 +184,16 @@ struct WorkoutSessionView: View {
             }
         } message: {
             Text(finishMessage)
+        }
+        .confirmationDialog("Облегчить эту тренировку?", isPresented: $confirmShorten, titleVisibility: .visible) {
+            Button("Оставить по \(WorkoutService.shortSets) подхода") {
+                perform("Тренировка не изменилась: не удалось сохранить. Попробуйте ещё раз.") {
+                    try WorkoutService.shorten(workout, in: context)
+                }
+            }
+            Button("Отмена", role: .cancel) {}
+        } message: {
+            Text("Уберутся пустые подходы с конца (\(WorkoutService.setsRemovedByShortening(workout))). Выполненные и заполненные останутся, программа не меняется. Если устал — можно взять вес чуть меньше прошлого.")
         }
         .confirmationDialog("Удалить тренировку?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Удалить", role: .destructive) { deleteWorkout() }
@@ -204,6 +242,10 @@ struct WorkoutSessionView: View {
     }
 
     // MARK: - Действия
+
+    private var activeLimitations: [TrainingLimitation] {
+        limitations.filter(\.isActive)
+    }
 
     private func loadPrevious() {
         var result: [String: PreviousResult] = [:]
@@ -314,6 +356,8 @@ struct WorkoutExerciseSection: View {
     let onDeleteSet: (WorkoutSet) -> Void
     /// nil — замена недоступна (завершённая тренировка).
     var onReplace: (() -> Void)? = nil
+    /// Заметки об ограничениях, которые может задеть это упражнение.
+    var limitationNotes: [String] = []
     @State private var setPendingDeletion: WorkoutSet?
     @State private var showDeleteConfirmation = false
 
@@ -321,6 +365,11 @@ struct WorkoutExerciseSection: View {
         let sets = item.orderedSets
 
         Section {
+            ForEach(limitationNotes, id: \.self) { note in
+                Label("Учти: \(note)", systemImage: "exclamationmark.triangle")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.orange)
+            }
             if let previous {
                 PreviousResultView(previous: previous, unit: item.unit, repMin: item.repMin, muscleGroup: item.muscleGroup)
             }
