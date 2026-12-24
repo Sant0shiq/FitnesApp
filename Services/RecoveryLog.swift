@@ -41,6 +41,34 @@ enum RecoveryLog {
         }
     }
 
+    /// Пометка записи сна, пришедшей из Apple Health.
+    static let healthNote = "Из Здоровья"
+    /// Меньше часа — скорее дневной сон или неполные данные, не записываем.
+    static let minHealthMinutes = 60
+
+    /// Записывает сон из Здоровья за день пробуждения. Свою запись пользователя не трогает;
+    /// прежнюю запись из Здоровья обновляет. Возвращает true, если что-то записано.
+    @discardableResult
+    static func importHealthSleep(minutes: Int, day: Date, in context: ModelContext) throws -> Bool {
+        guard minutes >= minHealthMinutes else { return false }
+        let start = DayRange.start(of: day)
+        let end = DayRange.nextDayStart(after: start)
+        let hours = min((Double(minutes) / 60 * 4).rounded() / 4, hoursRange.upperBound)
+        let existing = try context.fetch(FetchDescriptor<SleepEntry>(
+            predicate: #Predicate { $0.day >= start && $0.day < end }))
+        if let entry = existing.first {
+            guard entry.note == healthNote, entry.hours != hours else { return false }
+            try DataStore.commit(context, action: "update health sleep") { entry.hours = hours }
+            return true
+        }
+        try DataStore.commit(context, action: "import health sleep") {
+            context.insert(SleepEntry(day: start, hours: hours, note: healthNote))
+        }
+        return true
+    }
+
+    static func isFromHealth(_ entry: SleepEntry) -> Bool { entry.note == healthNote }
+
     @discardableResult
     static func saveCheckIn(mood: Int, stress: Int, energy: Int, motivation: Int = 0, note: String = "",
                             date: Date = .now, in context: ModelContext) throws -> MoodCheckIn {

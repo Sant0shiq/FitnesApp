@@ -49,6 +49,15 @@ struct WorkoutsView: View {
 
                 plansSection(canStart: model.active == nil)
 
+                Section {
+                    NavigationLink {
+                        YogaListView()
+                    } label: {
+                        Label("Йога и растяжка", systemImage: "figure.yoga")
+                    }
+                    .accessibilityIdentifier("yoga")
+                }
+
                 if let last = model.lastFinished {
                     Section("Последняя тренировка") {
                         NavigationLink(value: WorkoutRoute.detail(last)) {
