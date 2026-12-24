@@ -176,7 +176,10 @@ final class FitnessNavigationUITests: XCTestCase {
 
         // Тренировка видна в «Последняя тренировка» и в «История»; удаление свайпом — только в истории,
         // это нижняя из строк. Список прокручиваем вниз: история может быть ниже экрана.
+        // Над ними список программ (с кнопками «Собрать программу под меня» и «Создать программу»),
+        // поэтому сначала прокручиваем вниз.
         let rows = app.cells.containing(.staticText, identifier: "Тренировка A")
+        app.swipeUp()
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
         app.swipeUp()
         func historyRow() -> XCUIElement { rows.element(boundBy: max(rows.count - 1, 0)) }
