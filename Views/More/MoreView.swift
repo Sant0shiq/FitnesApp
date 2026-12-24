@@ -33,6 +33,12 @@ struct MoreView: View {
 
                 Section {
                     NavigationLink {
+                        WeeklyMenuView()
+                    } label: {
+                        row("Меню на неделю", "fork.knife", .pink)
+                    }
+                    .accessibilityIdentifier("more-weekly-menu")
+                    NavigationLink {
                         ShoppingView()
                     } label: {
                         row("Покупки", "cart.fill", .orange)
