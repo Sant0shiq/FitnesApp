@@ -112,7 +112,7 @@ final class BackupArchiveTests: XCTestCase {
         XCTAssertEqual(archive.pathExtension, "formabackup")
 
         let manifest = try BackupArchive.verify(archive)
-        XCTAssertEqual(manifest.schemaVersion, "3.0.0")
+        XCTAssertEqual(manifest.schemaVersion, "4.0.0")
         XCTAssertTrue(manifest.files.contains { $0.path.hasPrefix(".default_SUPPORT/") }, "фото попало в копию")
         XCTAssertFalse(manifest.files.contains { $0.path.hasSuffix("-wal") }, "снимок — один согласованный файл")
 
@@ -197,7 +197,7 @@ final class BackupArchiveTests: XCTestCase {
 
     /// Архивы прежних версий схемы принимаются: при открытии база переносится в текущую версию.
     func testAcceptsArchiveOfPreviousSchemaVersion() throws {
-        XCTAssertEqual(BackupArchive.supportedSchemaVersions, ["1.0.0", "2.0.0", "3.0.0"])
+        XCTAssertEqual(BackupArchive.supportedSchemaVersions, ["1.0.0", "2.0.0", "3.0.0", "4.0.0"])
         var old = manifest([entry("default.store", Data("db".utf8))])
         old.schemaVersion = "1.0.0"
         XCTAssertNoThrow(try BackupArchive.validate(old))
