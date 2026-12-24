@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 31893 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 32223 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -98,6 +98,7 @@
 - StrengthProgress.swift (114) — StrengthPoint, StrengthRow
 - SupplementSeeder.swift (138) — +Supplement
 - SupplementService.swift (55)
+- TrainingLimits.swift (55) — LimitationArea
 - VoiceAssistantParser.swift (189) — VoiceCommand
 - VoiceFoodParser.swift (223) — VoiceFoodRef, VoiceFoodItem
 - VoiceWorkoutParser.swift (243) — VoiceExerciseRef, VoiceSetDraft, +WorkoutService
@@ -112,7 +113,7 @@
 - WorkoutHistory.swift (121) — SetSnapshot, PreviousResult, ProgressionAdvisor, +Fmt
 - WorkoutPlanService.swift (155) — WorkoutPlanError, +WorkoutPrograms
 - WorkoutPrograms.swift (104) — ExerciseDefinition, ProgramExercise, WorkoutProgram
-- WorkoutService.swift (166)
+- WorkoutService.swift (206)
 
 ## Shared/
 - RestActivityAttributes.swift (17)
@@ -166,6 +167,7 @@
 - StrengthProgressTests.swift (66)
 - TestStores.swift (42)
 - TrackingPersistenceTests.swift (79)
+- TrainingLimitsTests.swift (65)
 - VoiceAssistantParserTests.swift (115)
 - VoiceFoodParserTests.swift (54)
 - VoiceWorkoutParserTests.swift (122)
@@ -217,7 +219,7 @@
 - DailyRemindersView.swift (109)
 - HealthSettingsView.swift (135)
 - HomeAISettingsView.swift (91)
-- MoreView.swift (98)
+- MoreView.swift (103)
 - NormQuestionnaireView.swift (139)
 - SettingsView.swift (208) — NutritionGoalsView
 - WeightReminderView.swift (68)
@@ -247,6 +249,7 @@
 - WeekSummarySection.swift (112)
 
 ## Views/Recovery/
+- LimitationsView.swift (116) — LimitationEditor
 - RecoveryView.swift (214)
 
 ## Views/Shopping/
@@ -285,7 +288,7 @@
 - PlanEditorView.swift (185) — PlanExerciseRow
 - VoiceWorkoutView.swift (198)
 - WorkoutDetailView.swift (84)
-- WorkoutSessionView.swift (594) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
+- WorkoutSessionView.swift (643) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
 - WorkoutsView.swift (363) — WorkoutRoute, WorkoutHistoryRow
 
 ## WatchApp/

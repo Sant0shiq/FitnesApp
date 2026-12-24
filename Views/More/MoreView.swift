@@ -57,6 +57,11 @@ struct MoreView: View {
                     } label: {
                         row("Сон и самочувствие", "moon.zzz.fill", .indigo)
                     }
+                    NavigationLink {
+                        LimitationsView()
+                    } label: {
+                        row("Ограничения", "bandage.fill", .red)
+                    }
                 }
 
                 Section {

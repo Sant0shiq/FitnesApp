@@ -163,3 +163,43 @@ enum WorkoutService {
         }
     }
 }
+
+// MARK: - «Мало времени / устал»
+
+extension WorkoutService {
+    /// Сколько подходов оставить в каждом упражнении облегчённой тренировки.
+    static let shortSets = 2
+
+    /// Сколько пустых подходов уберёт `shorten` (для текста подтверждения).
+    static func setsRemovedByShortening(_ workout: Workout) -> Int {
+        workout.orderedExercises.reduce(0) { $0 + removableSets($1).count }
+    }
+
+    /// Облегчает только ЭТУ тренировку: в каждом упражнении остаётся не больше двух подходов.
+    /// Убираются только пустые запланированные подходы с конца; выполненные и заполненные не трогаются.
+    /// Программа и история не меняются.
+    static func shorten(_ workout: Workout, in context: ModelContext) throws {
+        try commit(context, action: "shorten workout") {
+            for item in workout.orderedExercises {
+                for set in removableSets(item) {
+                    context.delete(set)
+                }
+                item.targetSets = min(item.targetSets, shortSets)
+                renumber(item)
+            }
+        }
+    }
+
+    private static func removableSets(_ item: WorkoutExercise) -> [WorkoutSet] {
+        let ordered = item.sets.filter { !$0.isDeleted }.sorted { $0.setNumber < $1.setNumber }
+        guard ordered.count > shortSets else { return [] }
+        var removable: [WorkoutSet] = []
+        for set in ordered.reversed() {
+            guard ordered.count - removable.count > shortSets else { break }
+            let empty = !set.isCompleted && set.reps == 0 && set.weight == 0
+            guard empty else { break }
+            removable.append(set)
+        }
+        return removable
+    }
+}
