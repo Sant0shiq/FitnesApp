@@ -167,6 +167,8 @@ struct HunterSystemView: View {
     @State private var editingAvatar = false
     @State private var urgentOn = HunterUrgent.isEnabled()
     @State private var penaltyOn = HunterUrgent.penaltyTaskEnabled()
+    @State private var alarmOn = PenaltyAlarm.isEnabled()
+    @State private var alarmDenied = false
     @State private var window = HunterUrgent.window()
 
     private let weekdayOrder = [2, 3, 4, 5, 6, 7, 1]
@@ -520,11 +522,34 @@ struct HunterSystemView: View {
                     revision += 1
                 }))
                 .accessibilityIdentifier("hunter-penalty-enabled")
+                if penaltyOn && PenaltyAlarm.isSupported {
+                    Toggle("Будить настоящим будильником", isOn: Binding(get: { alarmOn }, set: { value in
+                        Task { @MainActor in
+                            if value {
+                                let ok = await PenaltyAlarm.requestAuthorization()
+                                alarmDenied = !ok
+                                UserDefaults.standard.set(ok, forKey: PenaltyAlarm.enabledKey)
+                                alarmOn = ok
+                            } else {
+                                UserDefaults.standard.set(false, forKey: PenaltyAlarm.enabledKey)
+                                PenaltyAlarm.cancel()
+                                alarmOn = false
+                            }
+                            revision += 1
+                        }
+                    }))
+                    .accessibilityIdentifier("hunter-penalty-alarm")
+                    if alarmDenied {
+                        Text("Будильники для FitLevel запрещены. Разреши их в Настройках iPhone → FitLevel → Будильники.")
+                            .font(.footnote)
+                            .foregroundStyle(.orange)
+                    }
+                }
             }
         } header: {
             Text("Настройки")
         } footer: {
-            Text("Штрафной подъём: если квест дня не закрыт и нет щита, на 7:00 следующего утра ставится будильник-уведомление «ШТРАФ», а в 21:00 приходит предупреждение. Закрыли квест — будильник снимается сам. Наутро — штрафное задание: йога и лёгкая зарядка. Пауза ставится только на сегодня. Выключенный режим не начисляет штрафов, а уже полученные не стирает. Дни тренировок можно поменять в любой момент: они влияют на квесты с сегодняшнего расчёта.")
+            Text("Штрафной подъём: если квест дня не закрыт и нет щита, на 7:00 следующего утра ставится «ШТРАФ»: настоящий будильник (iOS 26 и новее, если включён) или уведомление, а в 21:00 приходит предупреждение. Закрыли квест — будильник снимается сам. Наутро — штрафное задание: йога и лёгкая зарядка. Пауза ставится только на сегодня. Выключенный режим не начисляет штрафов, а уже полученные не стирает. Дни тренировок можно поменять в любой момент: они влияют на квесты с сегодняшнего расчёта.")
         }
     }
 

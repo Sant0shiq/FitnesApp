@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 36373 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 36537 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (33)
@@ -66,7 +66,7 @@
 - HealthSync.swift (260) — HealthDayTotals, HealthVitals, HealthDataSource, HealthSyncError, HealthKitSource, HealthMath
 - HeroAvatars.swift (88) — Hero, HeroFrame, HeroGlow, HeroChoice
 - HomeAIService.swift (223) — HomeAIConfig, AIFoodGuess, HomeAIError, HomeAIClient
-- HunterAlerts.swift (105)
+- HunterAlerts.swift (115)
 - HunterAvatar.swift (107) — AvatarStyle
 - HunterInputBuilder.swift (88)
 - HunterSettings.swift (92)
@@ -84,6 +84,7 @@
 - NutritionNormCalculator.swift (170) — BodySex, ActivityLevel, BodyGoal, BodyProfile, NutritionNorm
 - OpenFoodFacts.swift (154) — Barcode, BarcodeProduct, OpenFoodFactsParser, OpenFoodFactsClient
 - PantryConsumption.swift (53)
+- PenaltyAlarm.swift (103) — PenaltyAlarmMetadata
 - PhoneWatchBridge.swift (65)
 - ProgramBuilder.swift (172) — TrainingExperience, BuiltWorkout, +ProgramExercise, BuiltProgram
 - ProgressInsights.swift (126) — ProgressInsight, ProgressInsightInput
@@ -164,6 +165,7 @@
 - NutritionNormCalculatorTests.swift (75)
 - OpenFoodFactsTests.swift (104)
 - PantryConsumptionTests.swift (83)
+- PenaltyAlarmTests.swift (26)
 - ProgressPhotoServiceTests.swift (137)
 - ProgressReportTests.swift (99)
 - ProgressStreakTests.swift (118)
@@ -290,7 +292,7 @@
 ## Views/System/
 - HeroAvatarViews.swift (135) — HeroPortraitView, HeroPickerView
 - HunterAvatarView.swift (208) — +Color, Triangle, Torso, HunterAvatarEditor
-- HunterSystemView.swift (548) — HunterTheme, HunterProfileReader, HunterCard, RankBadge
+- HunterSystemView.swift (573) — HunterTheme, HunterProfileReader, HunterCard, RankBadge
 
 ## Views/Waist/
 - WaistChartView.swift (63)

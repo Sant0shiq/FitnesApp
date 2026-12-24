@@ -34,6 +34,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fitnessapp.personaltracker
+        # Ключи, которых нет среди INFOPLIST_KEY_* (будильник AlarmKit); Xcode сливает их с генерируемым Info.plist.
+        INFOPLIST_FILE: Config/App-Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: FitLevel
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
