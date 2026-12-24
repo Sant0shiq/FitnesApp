@@ -81,7 +81,11 @@ enum HunterSettings {
             pausedDays: pausedDays(defaults),
             waterGoalMl: goals.waterMl,
             proteinGoal: goals.protein,
-            stepsGoal: goals.stepsMin
+            stepsGoal: goals.stepsMin,
+            urgentXP: HunterUrgent.xpByDay(from: startDate(now: now, defaults), to: now,
+                                           window: HunterUrgent.window(defaults), done: HunterUrgent.doneIDs(defaults)),
+            penaltyTasks: HunterUrgent.penaltyTaskEnabled(defaults),
+            penaltyTasksDone: HunterUrgent.penaltyDoneDays(defaults)
         )
     }
 }

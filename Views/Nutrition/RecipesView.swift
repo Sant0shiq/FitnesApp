@@ -117,11 +117,18 @@ struct RecipeDetailView: View {
     @State private var mealType: MealType
     @State private var servings: Double = 1
 
-    init(recipe: Recipe, day: Date, mealType: MealType, onSaved: @escaping () -> Void = {}) {
+    init(recipe: Recipe, day: Date, mealType: MealType, servings: Double = 1, onSaved: @escaping () -> Void = {}) {
         self.recipe = recipe
         self.day = day
         self.onSaved = onSaved
         _mealType = State(initialValue: mealType)
+        _servings = State(initialValue: servings)
+    }
+
+    private var ingredientsTitle: String {
+        let portions = RecipeShopping.groceries(for: recipe.id)?.portions ?? 1
+        guard portions > 1 else { return "Ингредиенты на 1 порцию" }
+        return "Ингредиенты на кастрюлю (≈ \(Fmt.compact(portions)) порц.)"
     }
 
     private var total: NutritionValues { recipe.nutrition(servings: servings) }
@@ -155,7 +162,7 @@ struct RecipeDetailView: View {
                 }
             }
 
-            Section("Ингредиенты на 1 порцию") {
+            Section(ingredientsTitle) {
                 ForEach(recipe.ingredients, id: \.self) { Text("• \($0)") }
             }
 

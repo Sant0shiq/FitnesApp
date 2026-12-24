@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 33408 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 35012 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (30)
@@ -65,10 +65,12 @@
 - HandPortions.swift (77) — HandPortion, HandAmount
 - HealthSync.swift (260) — HealthDayTotals, HealthVitals, HealthDataSource, HealthSyncError, HealthKitSource, HealthMath
 - HomeAIService.swift (223) — HomeAIConfig, AIFoodGuess, HomeAIError, HomeAIClient
+- HunterAlerts.swift (105)
 - HunterAvatar.swift (107) — AvatarStyle
 - HunterInputBuilder.swift (88)
-- HunterSettings.swift (88)
-- HunterSystem.swift (426) — HunterDayInput, HunterConfig, HunterQuestKind, HunterQuest, HunterRank, HunterEvent, HunterAchievement, HunterStats, HunterProfile
+- HunterSettings.swift (92)
+- HunterSystem.swift (461) — HunterDayInput, HunterConfig, HunterQuestKind, HunterQuest, HunterRank, HunterEvent, HunterAchievement, HunterStats, HunterProfile
+- HunterUrgent.swift (178) — UrgentTask, UrgentSlot
 - HunterWeekly.swift (180) — HunterSideQuest, HunterBoss, HunterWeek
 - KeychainStore.swift (48)
 - MealCopyService.swift (85) — MealRepeatSuggestion
@@ -88,15 +90,17 @@
 - ProgressStreak.swift (89)
 - ProgressSummary.swift (103) — WorkoutPeriodStats, WeekVolume, NutritionPeriodStats
 - RecipeCatalog.swift (227) — Recipe, RecipeCalorieRange
+- RecipeShopping.swift (73) — RecipeGroceries
 - RecoveryLog.swift (114)
 - RestLiveActivity.swift (34)
 - SetQuickEntry.swift (40) — +WorkoutService
 - SettingsService.swift (29)
-- ShoppingPlanner.swift (142) — MenuSelection, ShoppingNeed, ShoppingError
+- ShoppingPlanner.swift (146) — MenuSelection, ShoppingNeed, ShoppingError
 - SpeechRecognizer.swift (87)
 - StoreBackup.swift (441)
 - StoreValidator.swift (167)
 - StrengthProgress.swift (114) — StrengthPoint, StrengthRow
+- SupplementBarcode.swift (94)
 - SupplementCatalog.swift (121)
 - SupplementSeeder.swift (138) — +Supplement
 - SupplementService.swift (103)
@@ -108,6 +112,7 @@
 - WatchCommandHandler.swift (98)
 - WaterService.swift (47)
 - WeekSummary.swift (130) — WeekDayStat
+- WeeklyMenuPlanner.swift (237) — PlannedMeal, WeeklyMenu, BatchCooking
 - WeightAnalytics.swift (156) — DailyWeight, TrendPoint, PaceStatus, ChartPeriod
 - WeightReminder.swift (76)
 - WidgetBridge.swift (42)
@@ -144,6 +149,7 @@
 - HomeAIServiceTests.swift (228) — StubURLProtocol
 - HunterAvatarTests.swift (36)
 - HunterSystemTests.swift (234)
+- HunterUrgentTests.swift (138)
 - MealCopyServiceTests.swift (116)
 - MealMenuEditTests.swift (120)
 - MealMenuServiceTests.swift (168)
@@ -169,6 +175,7 @@
 - StoreBackupTests.swift (317)
 - StoreRestoreTests.swift (431) — ForeignRecord
 - StrengthProgressTests.swift (66)
+- SupplementBarcodeTests.swift (67)
 - SupplementCatalogTests.swift (115)
 - TestStores.swift (42)
 - TrackingPersistenceTests.swift (79)
@@ -178,6 +185,7 @@
 - VoiceWorkoutParserTests.swift (122)
 - WatchCommandHandlerTests.swift (95)
 - WeekSummaryTests.swift (72)
+- WeeklyMenuPlannerTests.swift (135)
 - WeightSameDayTests.swift (125)
 - WidgetSnapshotTests.swift (59)
 - WorkoutExerciseEditingTests.swift (196)
@@ -225,7 +233,7 @@
 - DailyRemindersView.swift (109)
 - HealthSettingsView.swift (135)
 - HomeAISettingsView.swift (91)
-- MoreView.swift (103)
+- MoreView.swift (109)
 - NormQuestionnaireView.swift (139)
 - SettingsView.swift (208) — NutritionGoalsView
 - WeightReminderView.swift (68)
@@ -240,7 +248,7 @@
 - MyMenuView.swift (414) — MealPortionView, MealEditorView, MealIngredientPicker
 - NutritionRows.swift (49) — MealEntryRow, FoodRow
 - NutritionView.swift (323) — AddFoodRequest, DayNutritionView, RepeatRequest
-- RecipesView.swift (214) — RecipeRow, RecipeDetailView
+- RecipesView.swift (221) — RecipeRow, RecipeDetailView
 - VoiceFoodView.swift (169)
 
 ## Views/Photos/
@@ -259,10 +267,12 @@
 - RecoveryView.swift (219)
 
 ## Views/Shopping/
-- ShoppingView.swift (368) — AmountEditorRequest, AmountEditorView, WeekMenuPlanView
+- ShoppingView.swift (374) — AmountEditorRequest, AmountEditorView, WeekMenuPlanView
+- WeeklyMenuView.swift (252) — MenuPantryCheckView, +String
 
 ## Views/Supplements/
 - IntakeEditorView.swift (76)
+- SupplementBarcodeSection.swift (144) — SupplementBarcodeScanView
 - SupplementCatalogView.swift (209) — SupplementSuggestionRow, CustomSupplementView
 - SupplementEditorView.swift (76)
 - SupplementHistoryView.swift (91) — IntakeDayGroup, IntakeRow
@@ -271,7 +281,7 @@
 
 ## Views/System/
 - HunterAvatarView.swift (208) — +Color, Triangle, Torso, HunterAvatarEditor
-- HunterSystemView.swift (421) — HunterTheme, HunterProfileReader, HunterCard, RankBadge
+- HunterSystemView.swift (540) — HunterTheme, HunterProfileReader, HunterCard, RankBadge
 
 ## Views/Waist/
 - WaistChartView.swift (63)
