@@ -177,8 +177,7 @@ struct CustomSupplementView: View {
             Section {
                 Toggle("Ежедневная", isOn: $isDaily)
                 TextField("Когда принимаю (необязательно)", text: $timeOfDay)
-                TextField("Заметка", text: $note, axis: .vertical)
-                    .lineLimit(1...4)
+                TextField("Заметка", text: $note)
             }
         }
         .midnightList()

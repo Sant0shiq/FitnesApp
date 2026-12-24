@@ -50,8 +50,7 @@ struct SupplementEditorView: View {
                 Toggle("В моих добавках", isOn: $viewModel.isActive)
                 Toggle("Ежедневная", isOn: $viewModel.isDaily)
                 TextField("Когда принимаю (необязательно)", text: $viewModel.timeOfDay)
-                TextField("Заметка", text: $viewModel.note, axis: .vertical)
-                    .lineLimit(1...4)
+                TextField("Заметка", text: $viewModel.note)
             }
         }
         .midnightList()
