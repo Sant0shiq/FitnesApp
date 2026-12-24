@@ -44,7 +44,7 @@ final class WatchSession: NSObject, ObservableObject {
     private func send(_ request: WatchRequest) {
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable else {
-            notice = "iPhone недоступен. Держите его рядом и откройте Forma."
+            notice = "iPhone недоступен. Держите его рядом и откройте FitLevel."
             return
         }
         isBusy = true
@@ -62,7 +62,7 @@ final class WatchSession: NSObject, ObservableObject {
     private func apply(_ reply: WatchReply?, for request: WatchRequest) {
         isBusy = false
         guard let reply else {
-            notice = "iPhone ответил непонятно. Обновите Forma на iPhone."
+            notice = "iPhone ответил непонятно. Обновите FitLevel на iPhone."
             return
         }
         if reply.snapshot != .empty { snapshot = reply.snapshot }

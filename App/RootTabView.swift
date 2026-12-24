@@ -60,7 +60,7 @@ struct RootTabView: View {
                 await WeightReminder.setUpOnceIfNeeded()
             }
             WidgetBridge.update(in: context)
-            // Apple Watch: подходы и вода с часов (если приложение Forma стоит на часах).
+            // Apple Watch: подходы и вода с часов (если приложение FitLevel стоит на часах).
             PhoneWatchBridge.shared.activate(container: context.container)
         }
         // Приложение вернулось на экран (например, утром) — проверяем, не сменился ли день.

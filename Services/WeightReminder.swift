@@ -32,7 +32,7 @@ enum WeightReminder {
     static func content() -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = "Время взвеситься"
-        content.body = "Раз в неделю, утром натощак — так вес точнее. Открой Forma и запиши."
+        content.body = "Раз в неделю, утром натощак — так вес точнее. Открой FitLevel и запиши."
         content.sound = .default
         return content
     }
