@@ -78,6 +78,14 @@ enum HunterAlerts {
         let old = pending.filter { $0.hasPrefix(urgentPrefix) } + [wakeID, warningID]
         center.removePendingNotificationRequests(withIdentifiers: old)
 
+        // Настоящий будильник (iOS 26+): ставится вместо уведомления о подъёме, если включён и разрешён.
+        var alarmSet = false
+        if wake, PenaltyAlarm.isEnabled(defaults), let wakeDate = HunterUrgent.nextWakeDate(after: now) {
+            alarmSet = await PenaltyAlarm.schedule(at: wakeDate, defaults: defaults)
+        } else {
+            PenaltyAlarm.cancel(defaults: defaults)
+        }
+
         guard urgentOn || wake, await authorized(center) else { return }
 
         if urgentOn {
@@ -91,9 +99,11 @@ enum HunterAlerts {
         }
 
         if wake, let wakeDate = HunterUrgent.nextWakeDate(after: now) {
-            let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: wakeDate)
-            try? await center.add(UNNotificationRequest(identifier: wakeID, content: wakeContent(),
-                                                        trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
+            if !alarmSet {
+                let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: wakeDate)
+                try? await center.add(UNNotificationRequest(identifier: wakeID, content: wakeContent(),
+                                                            trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
+            }
             if let warning = Calendar.current.date(bySettingHour: warningHour, minute: 0, second: 0, of: now), warning > now {
                 let wParts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: warning)
                 try? await center.add(UNNotificationRequest(identifier: warningID, content: warningContent(),
