@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 36555 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 37354 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (33)
@@ -74,6 +74,7 @@
 - HunterUrgent.swift (178) — UrgentTask, UrgentSlot
 - HunterWeekly.swift (180) — HunterSideQuest, HunterBoss, HunterWeek
 - KeychainStore.swift (48)
+- Leaderboard.swift (334) — CompetitorProfile, NicknameRule, LeaderboardScore, LeaderboardEntry, LeaderboardPage, LeaderboardScope, LeaderboardPeriod, LeaderboardError, LeaderboardConfig, CompetitorStore, LeaderboardClient, CountryList, LeaderboardSync
 - MealCopyService.swift (85) — MealRepeatSuggestion
 - MealMenuService.swift (188) — MealMenuError, MealDraftIngredient
 - NormAdjustmentAdvisor.swift (114) — NormSuggestion
@@ -157,6 +158,7 @@
 - HunterAvatarTests.swift (36)
 - HunterSystemTests.swift (234)
 - HunterUrgentTests.swift (145)
+- LeaderboardTests.swift (126)
 - MealCopyServiceTests.swift (116)
 - MealMenuEditTests.swift (120)
 - MealMenuServiceTests.swift (168)
@@ -292,7 +294,8 @@
 ## Views/System/
 - HeroAvatarViews.swift (135) — HeroPortraitView, HeroPickerView
 - HunterAvatarView.swift (208) — +Color, Triangle, Torso, HunterAvatarEditor
-- HunterSystemView.swift (573) — HunterTheme, HunterProfileReader, HunterCard, RankBadge
+- HunterSystemView.swift (589) — HunterTheme, HunterProfileReader, HunterCard, RankBadge
+- LeaderboardView.swift (323) — LeaderboardContent, LeaderboardRow, CompetitorEditor
 
 ## Views/Waist/
 - WaistChartView.swift (63)
