@@ -134,6 +134,45 @@ enum StoreBackup {
         return folder
     }
 
+    /// Копия ОТКРЫТОЙ базы (перед очисткой данных): согласованный снимок SQLite (`VACUUM INTO`)
+    /// вместе с фото, как при выгрузке в «Файлы». Копия проверяется целиком и помечается «Проверена»;
+    /// если проверка не прошла, копия удаляется и бросается ошибка. Появляется в списке
+    /// «Резервные копии», из неё можно восстановиться.
+    @discardableResult
+    static func backupOpenStore(
+        storeURL: URL,
+        backupsDirectory: URL = defaultDirectory,
+        now: Date = .now,
+        fileManager: FileManager = .default
+    ) throws -> URL {
+        let storeName = storeURL.lastPathComponent
+        try fileManager.createDirectory(at: backupsDirectory, withIntermediateDirectories: true)
+        removeTemporaryFolders(in: backupsDirectory, fileManager: fileManager)
+        // Время в имени — до секунды; если такая папка уже есть, берём следующую секунду.
+        var date = now
+        while fileManager.fileExists(atPath: backupsDirectory.appendingPathComponent(prefix + stamp(date)).path) {
+            date = date.addingTimeInterval(1)
+        }
+        let folder = backupsDirectory.appendingPathComponent(prefix + stamp(date), isDirectory: true)
+        let temporary = backupsDirectory.appendingPathComponent(
+            temporaryPrefix + stamp(date) + "-" + UUID().uuidString, isDirectory: true)
+        do {
+            try BackupExport.makeConsistentSnapshot(of: storeURL, in: temporary, fileManager: fileManager)
+            try AppDatabase.validateBackup(temporary, storeName: storeName)
+            try fileManager.moveItem(at: temporary, to: folder)
+        } catch {
+            try? fileManager.removeItem(at: temporary)
+            throw error
+        }
+        guard markVerified(folder, fileManager: fileManager) else {
+            try? fileManager.removeItem(at: folder)
+            throw CocoaError(.fileWriteUnknown)
+        }
+        prune(in: backupsDirectory, fileManager: fileManager)
+        logger.info("Open store backup created: \(folder.lastPathComponent, privacy: .public)")
+        return folder
+    }
+
     /// Помечает копию проверенной. Вызывать только после успешной проверки самой копии.
     @discardableResult
     static func markVerified(_ backup: URL, fileManager: FileManager = .default) -> Bool {

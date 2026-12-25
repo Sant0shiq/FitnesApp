@@ -55,6 +55,32 @@ final class FitnessNavigationUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Система"].waitForExistence(timeout: 10))
     }
 
+    /// «Настройки → Очистить данные»: экран открывается, кнопка удаления выключена без слова-подтверждения.
+    func testDataCleanupNeedsConfirmWord() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing"]
+        app.launch()
+
+        XCTAssertTrue(app.tabBars.buttons["Ещё"].waitForExistence(timeout: 20))
+        app.tabBars.buttons["Ещё"].tap()
+        let settings = app.cells.containing(.staticText, identifier: "Настройки").firstMatch
+        for _ in 0..<5 where !settings.isHittable { app.swipeUp() }
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        settings.tap()
+        XCTAssertTrue(app.navigationBars["Настройки"].waitForExistence(timeout: 10))
+
+        let cleanup = app.buttons["data-cleanup"].firstMatch
+        for _ in 0..<6 where !cleanup.exists || !cleanup.isHittable { app.swipeUp() }
+        XCTAssertTrue(cleanup.waitForExistence(timeout: 10))
+        cleanup.tap()
+        XCTAssertTrue(app.navigationBars["Очистить данные"].waitForExistence(timeout: 10))
+
+        let delete = app.buttons["cleanup-delete"].firstMatch
+        for _ in 0..<6 where !delete.exists || !delete.isHittable { app.swipeUp() }
+        XCTAssertTrue(delete.waitForExistence(timeout: 10))
+        XCTAssertFalse(delete.isEnabled, "без слова УДАЛИТЬ кнопка выключена")
+    }
+
     /// Другой экран из «Добавок»: история приёма.
     func testSupplementHistoryOpens() throws {
         let app = XCUIApplication()
