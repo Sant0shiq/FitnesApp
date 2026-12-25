@@ -14,8 +14,10 @@ final class HeroAvatarsTests: XCTestCase {
     func testEveryHeroHasAllStageImages() {
         for hero in HeroAvatars.all {
             for rank in HunterRank.allCases {
-                let name = HeroAvatars.imageName(heroID: hero.id, rank: rank)
-                XCTAssertNotNil(UIImage(named: name), name)
+                for hair in hero.hairStyles.indices {
+                    let name = HeroAvatars.imageName(heroID: hero.id, rank: rank, hair: hair)
+                    XCTAssertNotNil(UIImage(named: name), name)
+                }
             }
         }
     }
@@ -34,5 +36,26 @@ final class HeroAvatarsTests: XCTestCase {
         let broken = HeroChoice(heroID: "hero1", frameRaw: "x", glowRaw: "y")
         XCTAssertEqual(broken.frame, .rank)
         XCTAssertEqual(broken.glow, .blue)
+    }
+
+    func testHairNamesAndOldSavesWithoutHair() throws {
+        let hero = HeroAvatars.all[0]
+        XCTAssertEqual(HeroAvatars.imageName(heroID: hero.id, rank: .e, hair: 0), "\(hero.id)_0")
+        if hero.hairStyles.count > 1 {
+            XCTAssertEqual(HeroAvatars.imageName(heroID: hero.id, rank: .s, hair: 1), "\(hero.id)_h1_5")
+        }
+        // Неизвестный номер причёски — исходный портрет.
+        XCTAssertEqual(HeroAvatars.imageName(heroID: hero.id, rank: .e, hair: 99), "\(hero.id)_0")
+
+        // Сохранение из прошлой версии (без поля hair) читается.
+        let old = #"{"heroID":"hero2","frameRaw":"glass","glowRaw":"gold"}"#.data(using: .utf8)!
+        let decoded = try JSONDecoder().decode(HeroChoice.self, from: old)
+        XCTAssertEqual(decoded.heroID, "hero2")
+        XCTAssertEqual(decoded.hair, 0)
+        XCTAssertEqual(decoded.glow, .gold)
+
+        let defaults = UserDefaults(suiteName: "hero-hair-\(UUID().uuidString)")!
+        HeroAvatars.save(HeroChoice(heroID: "hero1", hair: 2), defaults: defaults)
+        XCTAssertEqual(HeroAvatars.load(defaults: defaults)?.hair, 2)
     }
 }

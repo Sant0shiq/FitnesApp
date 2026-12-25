@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 37354 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 37439 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (33)
@@ -64,7 +64,7 @@
 - Formatters.swift (71) — Fmt
 - HandPortions.swift (77) — HandPortion, HandAmount
 - HealthSync.swift (260) — HealthDayTotals, HealthVitals, HealthDataSource, HealthSyncError, HealthKitSource, HealthMath
-- HeroAvatars.swift (92) — Hero, HeroFrame, HeroGlow, HeroChoice
+- HeroAvatars.swift (126) — Hero, HeroFrame, HeroGlow, HeroChoice
 - HomeAIService.swift (223) — HomeAIConfig, AIFoodGuess, HomeAIError, HomeAIClient
 - HunterAlerts.swift (115)
 - HunterAvatar.swift (107) — AvatarStyle
@@ -153,7 +153,7 @@
 - FoodPortionsTests.swift (187)
 - HandPortionsTests.swift (49)
 - HealthSyncTests.swift (135)
-- HeroAvatarsTests.swift (39)
+- HeroAvatarsTests.swift (62)
 - HomeAIServiceTests.swift (228) — StubURLProtocol
 - HunterAvatarTests.swift (36)
 - HunterSystemTests.swift (234)
@@ -292,7 +292,7 @@
 - SupplementsView.swift (242) — IntakeSheetRequest, SupplementsTodaySections, SupplementTodayRow
 
 ## Views/System/
-- HeroAvatarViews.swift (135) — HeroPortraitView, HeroPickerView
+- HeroAvatarViews.swift (163) — HeroPortraitView, HeroPickerView
 - HunterAvatarView.swift (208) — +Color, Triangle, Torso, HunterAvatarEditor
 - HunterSystemView.swift (589) — HunterTheme, HunterProfileReader, HunterCard, RankBadge
 - LeaderboardView.swift (323) — LeaderboardContent, LeaderboardRow, CompetitorEditor

@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "hero5_h1_2.jpg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}
