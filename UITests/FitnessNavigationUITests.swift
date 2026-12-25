@@ -208,6 +208,27 @@ final class FitnessNavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Завершить"].firstMatch.waitForExistence(timeout: 10))
     }
 
+    /// Из тренировки открывается «Техника выполнения» с рисунком и схемой мышц.
+    func testExerciseTechniqueOpensFromWorkout() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing"]
+        app.launch()
+        app.tabBars.buttons["Тренировки"].tap()
+        let start = app.buttons["Начать тренировку"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        start.tap()
+        XCTAssertTrue(app.buttons["Завершить"].firstMatch.waitForExistence(timeout: 10))
+        let technique = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'exercise-technique-'")).firstMatch
+        var attempts = 0
+        while !technique.isHittable && attempts < 6 {
+            app.swipeUp()
+            attempts += 1
+        }
+        XCTAssertTrue(technique.waitForExistence(timeout: 5))
+        technique.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["technique-frames"].firstMatch.waitForExistence(timeout: 10))
+    }
+
     /// Свайп по тренировке в истории только спрашивает: без «Удалить» тренировка остаётся.
     func testSwipeDeleteWorkoutInHistoryAsksForConfirmation() throws {
         let app = XCUIApplication()

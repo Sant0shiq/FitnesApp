@@ -427,6 +427,8 @@ struct WorkoutExerciseSection: View {
                     .font(.subheadline)
             }
 
+            ExerciseTechniqueLink(exerciseKey: item.exerciseKey, exerciseName: item.exerciseName, muscleGroup: item.muscleGroup)
+
             ExerciseHistoryLink(item: item)
 
             if let onReplace {

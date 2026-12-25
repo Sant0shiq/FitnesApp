@@ -118,6 +118,13 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("home-ai-settings")
             }
+
+            Section("О приложении") {
+                NavigationLink("Источники и лицензии") {
+                    SourcesView()
+                }
+                .accessibilityIdentifier("sources-settings")
+            }
         }
         .midnightList()
         .navigationTitle("Настройки")

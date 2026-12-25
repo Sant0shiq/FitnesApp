@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 37439 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 37929 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (33)
@@ -55,6 +55,8 @@
 - DayTimeline.swift (91) — TimelineItem
 - ExerciseHistory.swift (111) — ExerciseSession, ExerciseHistorySummary
 - ExerciseSeeder.swift (34)
+- ExerciseTechnique.swift (73) — MuscleGroupMap, TechniqueContent, TechniqueGuide
+- ExerciseTechniqueCatalog.swift (126) — +ExerciseTechnique
 - FoodCatalog2026.swift (405) — +FoodSeeder
 - FoodCatalogExtra.swift (168) — +FoodSeeder
 - FoodCatalogMore.swift (391) — +FoodSeeder
@@ -148,6 +150,7 @@
 - DayRingMathTests.swift (32)
 - DayTimelineTests.swift (68)
 - ExerciseHistoryTests.swift (165)
+- ExerciseTechniqueTests.swift (54)
 - FoodCatalogTests.swift (80)
 - FoodPhotoRecognizerTests.swift (83)
 - FoodPortionsTests.swift (187)
@@ -207,7 +210,7 @@
 - YogaFlowsTests.swift (35)
 
 ## UITests/
-- FitnessNavigationUITests.swift (276)
+- FitnessNavigationUITests.swift (297)
 
 ## ViewModels/
 - BackupsViewModel.swift (161)
@@ -247,7 +250,7 @@
 - HomeAISettingsView.swift (91)
 - MoreView.swift (109)
 - NormQuestionnaireView.swift (139)
-- SettingsView.swift (210) — NutritionGoalsView
+- SettingsView.swift (217) — NutritionGoalsView
 - WeightReminderView.swift (68)
 
 ## Views/Nutrition/
@@ -317,11 +320,12 @@
 ## Views/Workouts/
 - ExerciseHistoryView.swift (162) — ChartPoint, ExerciseHistoryLink
 - ExercisePickerView.swift (162) — ExerciseGroup, NewExerciseView
+- ExerciseTechniqueView.swift (207) — MuscleLegendRow, ExerciseTechniqueLink, SourcesView, SourceRow
 - PlanEditorView.swift (185) — PlanExerciseRow
 - ProgramBuilderView.swift (127)
 - VoiceWorkoutView.swift (198)
 - WorkoutDetailView.swift (84)
-- WorkoutSessionView.swift (665) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
+- WorkoutSessionView.swift (667) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
 - WorkoutsView.swift (380) — WorkoutRoute, WorkoutHistoryRow
 - YogaViews.swift (132) — YogaListView, YogaSessionView
 
