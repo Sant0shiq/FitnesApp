@@ -2,7 +2,7 @@ import Foundation
 
 /// Сервис, к которому подключается AI-тренер.
 enum AIProvider: String, CaseIterable, Identifiable {
-    case gemini, openAI, anthropic
+    case gemini, openAI, anthropic, opencode
 
     var id: String { rawValue }
 
@@ -11,6 +11,7 @@ enum AIProvider: String, CaseIterable, Identifiable {
         case .gemini: return "Gemini"
         case .openAI: return "Формат OpenAI"
         case .anthropic: return "Claude"
+        case .opencode: return "OpenCode Zen"
         }
     }
 
@@ -20,6 +21,7 @@ enum AIProvider: String, CaseIterable, Identifiable {
         case .gemini: return "Ключ: aistudio.google.com → Get API key. На бесплатном уровне Google может использовать запросы для улучшения моделей; с включённой оплатой — нет."
         case .openAI: return "ChatGPT (OpenAI), DeepSeek, Groq, OpenRouter, домашний ПК с Ollama и другие сервисы с OpenAI-совместимым API. Укажите адрес, ключ и модель из кабинета сервиса."
         case .anthropic: return "Ключ: console.anthropic.com → API Keys. Запросы оплачиваются в кабинете Anthropic."
+        case .opencode: return "Ключ: opencode.ai → войти → Zen → API Keys. Запросы оплачиваются с баланса Zen, пополнять его нужно заранее. Бесплатные модели Zen работают только в самом OpenCode, здесь нужны платные: например, deepseek-v4.1-flash (дешёвая), glm-5.3, kimi-k2.6."
         }
     }
 
@@ -28,6 +30,7 @@ enum AIProvider: String, CaseIterable, Identifiable {
         case .gemini: return "gemini-3.8-flash"
         case .openAI: return ""
         case .anthropic: return "claude-haiku-5-5"
+        case .opencode: return "deepseek-v4.1-flash"
         }
     }
 
@@ -113,6 +116,8 @@ struct AICoachClient {
 
     static let geminiEndpoint = "https://generativelanguage.googleapis.com/v1beta/models/"
     static let anthropicEndpoint = "https://api.anthropic.com/v1/messages"
+    /// OpenCode Zen: модели с OpenAI-совместимым chat/completions.
+    static let opencodeBaseURL = "https://opencode.ai/inference/openai/v1"
     /// Сколько последних сообщений отправлять: хватает для контекста и не раздувает запрос.
     static let historyLimit = 12
     static let maxOutputTokens = 800
@@ -146,12 +151,14 @@ struct AICoachClient {
                 "contents": recent.map { ["role": $0.role.rawValue, "parts": [["text": $0.text]]] },
                 "generationConfig": ["temperature": 0.6, "maxOutputTokens": Self.maxOutputTokens]
             ]
-        case .openAI:
-            let base = baseURL.hasSuffix("/") ? String(baseURL.dropLast()) : baseURL
+        case .openAI, .opencode:
+            let address = provider == .opencode ? Self.opencodeBaseURL : baseURL
+            let base = address.hasSuffix("/") ? String(address.dropLast()) : address
             guard let openAIURL = URL(string: base + "/chat/completions"), let scheme = openAIURL.scheme,
                   ["https", "http"].contains(scheme), openAIURL.host != nil else { throw AICoachError.badURL }
             url = openAIURL
             headers["Authorization"] = "Bearer \(apiKey)"
+            if provider == .opencode { headers["User-Agent"] = "FitLevel" }
             body = [
                 "model": model,
                 "messages": [["role": "system", "content": Self.system(summary)]]
@@ -205,7 +212,7 @@ struct AICoachClient {
             guard let candidate = response.candidates?.first else { throw AICoachError.blocked }
             text = (candidate.content?.parts ?? []).compactMap(\.text).joined()
             if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, candidate.finishReason == "SAFETY" { throw AICoachError.blocked }
-        case .openAI:
+        case .openAI, .opencode:
             struct Response: Decodable {
                 struct Choice: Decodable { struct Message: Decodable { let content: String? }; let message: Message? }
                 let choices: [Choice]?
@@ -254,6 +261,8 @@ struct CoachSummaryInput {
     var weightMonthAgo: Double? = nil
     var waistNow: Double? = nil
     var stepsToday: Int? = nil
+    /// Калории за прошедшие дни против поддержания — совет по нагрузке.
+    var fuel: FuelCheck? = nil
 }
 
 /// Сводка, которая уходит в выбранный AI-сервис. Только цифры и названия тренировок: без фото, заметок и имени.
@@ -280,6 +289,7 @@ enum CoachSummary {
         }
         if let waist = input.waistNow { lines.append("Талия: \(Fmt.cm(waist)).") }
         if let steps = input.stepsToday { lines.append("Шаги сегодня: \(Fmt.int(steps)).") }
+        if let line = input.fuel?.coachLine { lines.append(line) }
         return lines.joined(separator: "\n")
     }
 }

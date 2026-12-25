@@ -10,6 +10,7 @@ struct CoachChatView: View {
     @Query(sort: \WaistEntry.date, order: .reverse) private var waists: [WaistEntry]
     @Query(sort: \DailyActivity.day, order: .reverse) private var activity: [DailyActivity]
     @Query private var settings: [UserSettings]
+    @Environment(\.modelContext) private var context
 
     @State private var messages: [CoachMessage] = []
     @State private var draft = ""
@@ -152,7 +153,8 @@ struct CoachChatView: View {
             weightNow: weights.first?.weight,
             weightMonthAgo: weights.first { $0.date <= monthAgo }?.weight,
             waistNow: waists.first?.centimeters,
-            stepsToday: activity.first.flatMap { calendar.isDateInToday($0.day) && $0.steps > 0 ? $0.steps : nil }
+            stepsToday: activity.first.flatMap { calendar.isDateInToday($0.day) && $0.steps > 0 ? $0.steps : nil },
+            fuel: TrainingFuel.current(in: context)
         )
         return CoachSummary.make(input)
     }
@@ -211,7 +213,7 @@ struct CoachSettingsView: View {
                     Picker("Сервис", selection: $providerRaw) {
                         ForEach(AIProvider.allCases) { Text($0.title).tag($0.rawValue) }
                     }
-                    .pickerStyle(.segmented)
+                    .pickerStyle(.menu)
                 } footer: {
                     Text(provider.keyHint)
                 }

@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 37937 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 38797 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (33)
@@ -41,7 +41,7 @@
 - WorkoutSet.swift (22)
 
 ## Services/
-- AICoach.swift (286) — AIProvider, AICoachConfig, CoachMessage, AICoachError, AICoachClient, CoachSummaryInput, CoachSummary
+- AICoach.swift (296) — AIProvider, AICoachConfig, CoachMessage, AICoachError, AICoachClient, CoachSummaryInput, CoachSummary
 - ActivityWeek.swift (51) — ActivityDayStat
 - AppDatabase.swift (213)
 - AppShortcuts.swift (184) — ShortcutError, ShortcutTexts, AddWaterIntent, LogWeightIntent, CaloriesLeftIntent, OpenVoiceAssistantIntent, VoiceAssistantLauncher, FormaShortcuts
@@ -50,13 +50,14 @@
 - BackupImport.swift (117)
 - BodyFatEstimator.swift (53)
 - DailyReminders.swift (100)
+- DataCleanup.swift (240)
 - DataStore.swift (89) — SaveErrorPresenter
 - DayRange.swift (47)
 - DayTimeline.swift (91) — TimelineItem
 - ExerciseHistory.swift (111) — ExerciseSession, ExerciseHistorySummary
 - ExerciseSeeder.swift (34)
-- ExerciseTechnique.swift (78) — MuscleGroupMap, TechniqueContent, TechniqueGuide
-- ExerciseTechniqueCatalog.swift (113) — +ExerciseTechnique
+- ExerciseTechnique.swift (79) — MuscleGroupMap, TechniqueContent, TechniqueGuide
+- ExerciseTechniqueCatalog.swift (115) — +ExerciseTechnique
 - FoodCatalog2026.swift (405) — +FoodSeeder
 - FoodCatalogExtra.swift (168) — +FoodSeeder
 - FoodCatalogMore.swift (391) — +FoodSeeder
@@ -105,14 +106,14 @@
 - SettingsService.swift (29)
 - ShoppingPlanner.swift (146) — MenuSelection, ShoppingNeed, ShoppingError
 - SpeechRecognizer.swift (87)
-- StoreBackup.swift (441)
+- StoreBackup.swift (480)
 - StoreValidator.swift (167)
 - StrengthProgress.swift (114) — StrengthPoint, StrengthRow
 - SupplementBarcode.swift (94)
 - SupplementCatalog.swift (121)
 - SupplementSeeder.swift (138) — +Supplement
 - SupplementService.swift (103)
-- TrainingFuel.swift (106) — FuelState, FuelCheck
+- TrainingFuel.swift (139) — FuelState, FuelCheck
 - TrainingLimits.swift (55) — LimitationArea
 - VoiceAssistantParser.swift (189) — VoiceCommand
 - VoiceFoodParser.swift (223) — VoiceFoodRef, VoiceFoodItem
@@ -126,7 +127,7 @@
 - WeightReminder.swift (76)
 - WidgetBridge.swift (42)
 - WorkoutExerciseEditing.swift (142) — WorkoutEditError, +WorkoutService
-- WorkoutHistory.swift (140) — SetSnapshot, PreviousResult, ProgressionAdvisor, +Fmt
+- WorkoutHistory.swift (156) — SetSnapshot, PreviousResult, ProgressionAdvisor, +Fmt
 - WorkoutPlanService.swift (155) — WorkoutPlanError, +WorkoutPrograms
 - WorkoutPrograms.swift (104) — ExerciseDefinition, ProgramExercise, WorkoutProgram
 - WorkoutService.swift (206)
@@ -138,7 +139,7 @@
 - WidgetSnapshot.swift (69)
 
 ## Tests/
-- AICoachTests.swift (133)
+- AICoachTests.swift (155)
 - ActivityWeekTests.swift (63)
 - AppAppearanceTests.swift (26)
 - AppDatabaseTests.swift (94)
@@ -146,11 +147,12 @@
 - BackupImportTests.swift (267)
 - BodyFatEstimatorTests.swift (42)
 - DailyRemindersTests.swift (31)
+- DataCleanupTests.swift (197)
 - DataStoreTests.swift (70)
 - DayRingMathTests.swift (32)
 - DayTimelineTests.swift (68)
 - ExerciseHistoryTests.swift (165)
-- ExerciseTechniqueTests.swift (74)
+- ExerciseTechniqueTests.swift (75)
 - FoodCatalogTests.swift (80)
 - FoodPhotoRecognizerTests.swift (83)
 - FoodPortionsTests.swift (187)
@@ -194,7 +196,7 @@
 - TestStores.swift (42)
 - TrackingPersistenceTests.swift (79)
 - TrainingLimitsTests.swift (65)
-- TrainingPlanBuilderTests.swift (125)
+- TrainingPlanBuilderTests.swift (153)
 - VoiceAssistantParserTests.swift (115)
 - VoiceFoodParserTests.swift (54)
 - VoiceWorkoutParserTests.swift (122)
@@ -210,7 +212,7 @@
 - YogaFlowsTests.swift (35)
 
 ## UITests/
-- FitnessNavigationUITests.swift (297)
+- FitnessNavigationUITests.swift (323)
 
 ## ViewModels/
 - BackupsViewModel.swift (161)
@@ -231,7 +233,7 @@
 - WorkoutsOverviewViewModel.swift (32)
 
 ## Views/Coach/
-- CoachChatView.swift (285) — CoachSettingsView
+- CoachChatView.swift (287) — CoachSettingsView
 
 ## Views/Common/
 - ComingSoonView.swift (25)
@@ -246,11 +248,12 @@
 ## Views/More/
 - BackupsView.swift (264) — ExportToFilesPicker
 - DailyRemindersView.swift (139)
+- DataCleanupView.swift (217)
 - HealthSettingsView.swift (135)
 - HomeAISettingsView.swift (91)
 - MoreView.swift (109)
 - NormQuestionnaireView.swift (139)
-- SettingsView.swift (217) — NutritionGoalsView
+- SettingsView.swift (234) — NutritionGoalsView
 - WeightReminderView.swift (68)
 
 ## Views/Nutrition/
@@ -325,7 +328,7 @@
 - ProgramBuilderView.swift (127)
 - VoiceWorkoutView.swift (198)
 - WorkoutDetailView.swift (84)
-- WorkoutSessionView.swift (667) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
+- WorkoutSessionView.swift (676) — WorkoutExerciseSection, PreviousResultView, SetHeaderRow, SetRowView
 - WorkoutsView.swift (380) — WorkoutRoute, WorkoutHistoryRow
 - YogaViews.swift (132) — YogaListView, YogaSessionView
 

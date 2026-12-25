@@ -27,6 +27,15 @@ struct WorkoutSessionView: View {
     @State private var confirmShorten = false
     @Query private var limitations: [TrainingLimitation]
 
+    static func fuelIcon(_ state: FuelState) -> String {
+        switch state {
+        case .surplus: return "flame.fill"
+        case .deficit: return "leaf"
+        case .lowFuel: return "battery.25"
+        case .maintenance, .unknown: return "equal.circle"
+        }
+    }
+
     var body: some View {
         if isClosing {
             Color.clear
@@ -57,7 +66,7 @@ struct WorkoutSessionView: View {
 
             if !workout.isFinished, let fuel, let summary = fuel.summary {
                 Section {
-                    Label(summary, systemImage: fuel.state == .surplus ? "flame.fill" : (fuel.state == .deficit ? "leaf" : "equal.circle"))
+                    Label(summary, systemImage: Self.fuelIcon(fuel.state))
                         .font(.subheadline)
                         .accessibilityIdentifier("training-fuel")
                 } header: {

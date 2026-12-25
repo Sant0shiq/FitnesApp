@@ -84,6 +84,14 @@ enum ProgressionAdvisor {
         guard !reps.isEmpty else { return nil }
         let top = previous.sets.map(\.weight).max() ?? 0
         let lower = max(1, min(repMin, previous.repMax))
+        if fuel == .lowFuel {
+            let sets = max(1, previous.targetSets - 1)
+            guard top > 0 else {
+                return "Разгрузка: \(sets) подх. по \(lower) повторений, без отказа"
+            }
+            let light = deloadWeight(top: top, muscleGroup: muscleGroup)
+            return "Разгрузка из-за дефицита: \(Fmt.compact(light)) \(unit) × \(previous.repMax), \(sets) подх., без отказа"
+        }
         if top <= 0 {
             return previous.reachedTop
                 ? "Сегодня добавь повторение в каждом подходе или возьми отягощение"
@@ -106,6 +114,13 @@ enum ProgressionAdvisor {
         return "Оставь \(weight) и добавь по повторению, цель — \(previous.repMax) во всех подходах"
     }
 
+    /// Вес для разгрузки: примерно на 10% легче, округлён до шага снаряда.
+    static func deloadWeight(top: Double, muscleGroup: String) -> Double {
+        let step = weightStep(topWeight: top, muscleGroup: muscleGroup)
+        let light = (top * (1 - TrainingFuel.deloadShare) / step).rounded() * step
+        return max(step, min(light, top - step))
+    }
+
     /// Все плановые подходы сделаны, и в каждом не больше чем на 1 повтор ниже верхней границы.
     static func nearTop(_ previous: PreviousResult) -> Bool {
         let reps = previous.sets.map(\.reps)
@@ -115,7 +130,8 @@ enum ProgressionAdvisor {
 
     /// Совет на сегодня — прибавить вес (для цвета подсказки).
     static func suggestsIncrease(_ previous: PreviousResult, fuel: FuelState) -> Bool {
-        previous.reachedTop || (fuel == .surplus && nearTop(previous) && (previous.sets.map(\.weight).max() ?? 0) > 0)
+        guard fuel != .lowFuel else { return false }
+        return previous.reachedTop || (fuel == .surplus && nearTop(previous) && (previous.sets.map(\.weight).max() ?? 0) > 0)
     }
 
     static func reachedTop(_ workoutExercise: WorkoutExercise) -> Bool {

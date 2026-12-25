@@ -119,6 +119,23 @@ struct SettingsView: View {
                 .accessibilityIdentifier("home-ai-settings")
             }
 
+            Section {
+                NavigationLink {
+                    DataCleanupView()
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Очистить данные")
+                            .foregroundStyle(.red)
+                        Text("Удалить старые записи; перед этим делается копия")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityIdentifier("data-cleanup")
+            } header: {
+                Text("Данные")
+            }
+
             Section("О приложении") {
                 NavigationLink("Источники и лицензии") {
                     SourcesView()
