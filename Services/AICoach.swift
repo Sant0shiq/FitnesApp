@@ -254,6 +254,8 @@ struct CoachSummaryInput {
     var weightMonthAgo: Double? = nil
     var waistNow: Double? = nil
     var stepsToday: Int? = nil
+    /// Калории за прошедшие дни против поддержания — совет по нагрузке.
+    var fuel: FuelCheck? = nil
 }
 
 /// Сводка, которая уходит в выбранный AI-сервис. Только цифры и названия тренировок: без фото, заметок и имени.
@@ -280,6 +282,7 @@ enum CoachSummary {
         }
         if let waist = input.waistNow { lines.append("Талия: \(Fmt.cm(waist)).") }
         if let steps = input.stepsToday { lines.append("Шаги сегодня: \(Fmt.int(steps)).") }
+        if let line = input.fuel?.coachLine { lines.append(line) }
         return lines.joined(separator: "\n")
     }
 }
