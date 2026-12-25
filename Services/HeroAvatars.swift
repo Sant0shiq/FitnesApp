@@ -6,6 +6,9 @@ struct Hero: Identifiable, Equatable {
     let id: String
     let name: String
     let detail: String
+    /// Причёски. Первая — исходная (портреты heroN_стадия),
+    /// остальные — heroN_hК_стадия.
+    var hairStyles: [String] = ["Как есть"]
 }
 
 /// Рамка вокруг портрета.
@@ -48,6 +51,25 @@ struct HeroChoice: Codable, Equatable {
     var heroID: String
     var frameRaw: String = HeroFrame.rank.rawValue
     var glowRaw: String = HeroGlow.blue.rawValue
+    /// Номер причёски; 0 — исходная.
+    var hair: Int = 0
+
+    init(heroID: String, frameRaw: String = HeroFrame.rank.rawValue,
+         glowRaw: String = HeroGlow.blue.rawValue, hair: Int = 0) {
+        self.heroID = heroID
+        self.frameRaw = frameRaw
+        self.glowRaw = glowRaw
+        self.hair = hair
+    }
+
+    // Старые сохранения не знают о причёске — читаем мягко.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        heroID = try c.decode(String.self, forKey: .heroID)
+        frameRaw = try c.decodeIfPresent(String.self, forKey: .frameRaw) ?? HeroFrame.rank.rawValue
+        glowRaw = try c.decodeIfPresent(String.self, forKey: .glowRaw) ?? HeroGlow.blue.rawValue
+        hair = try c.decodeIfPresent(Int.self, forKey: .hair) ?? 0
+    }
 
     var frame: HeroFrame { HeroFrame(rawValue: frameRaw) ?? .rank }
     var glow: HeroGlow { HeroGlow(rawValue: glowRaw) ?? .blue }
@@ -57,8 +79,18 @@ enum HeroAvatars {
     static let storageKey = "hero.choice"
 
     static let all: [Hero] = [
-        Hero(id: "hero1", name: "Кай", detail: "Чёрные волосы, синие глаза"),
-        Hero(id: "hero2", name: "Рэн", detail: "Каштановые волосы, зелёные глаза"),
+        Hero(id: "hero1", name: "Кай", detail: "Чёрные волосы, синие глаза",
+             hairStyles: ["Растрёпанные", "Андеркат", "Хвостик"]),
+        Hero(id: "hero2", name: "Рэн", detail: "Каштановые волосы, зелёные глаза",
+             hairStyles: ["Ёжик", "Под машинку", "С повязкой"]),
+        Hero(id: "hero3", name: "Сора", detail: "Серебряные волосы, серо-голубые глаза",
+             hairStyles: ["Короткие", "Длинный хвост", "Зачёс назад"]),
+        Hero(id: "hero4", name: "Мира", detail: "Тёмный высокий хвост, карие глаза",
+             hairStyles: ["Высокий хвост", "Распущенные", "Пикси"]),
+        Hero(id: "hero5", name: "Юна", detail: "Розовое каре, фиолетовые глаза",
+             hairStyles: ["Каре", "Два хвостика", "Пучок"]),
+        Hero(id: "hero6", name: "Айла", detail: "Рыжие волнистые волосы, зелёные глаза",
+             hairStyles: ["Волнистые", "Коса", "Короткое каре"]),
     ]
 
     static func hero(_ id: String) -> Hero { all.first { $0.id == id } ?? all[0] }
@@ -68,8 +100,14 @@ enum HeroAvatars {
         HunterRank.allCases.firstIndex(of: rank) ?? 0
     }
 
-    static func imageName(heroID: String, rank: HunterRank) -> String {
-        "\(hero(heroID).id)_\(stage(for: rank))"
+    static func imageName(heroID: String, rank: HunterRank, hair: Int = 0) -> String {
+        let hero = hero(heroID)
+        let style = hair > 0 && hair < hero.hairStyles.count ? "_h\(hair)" : ""
+        return "\(hero.id)\(style)_\(stage(for: rank))"
+    }
+
+    static func imageName(_ choice: HeroChoice, rank: HunterRank) -> String {
+        imageName(heroID: choice.heroID, rank: rank, hair: choice.hair)
     }
 
     /// Свечение вокруг портрета — награда с ранга B.

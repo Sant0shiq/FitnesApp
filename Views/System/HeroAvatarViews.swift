@@ -18,7 +18,7 @@ struct HeroPortraitView: View {
 
     var body: some View {
         let radius = size * 0.24
-        Image(HeroAvatars.imageName(heroID: choice.heroID, rank: rank))
+        Image(HeroAvatars.imageName(choice, rank: rank))
             .resizable()
             .scaledToFill()
             .frame(width: size, height: size)
@@ -65,6 +65,7 @@ struct HeroPickerView: View {
                         HStack(spacing: 12) {
                             ForEach(HeroAvatars.all) { hero in
                                 Button {
+                                    if choice.heroID != hero.id { choice.hair = 0 }
                                     choice.heroID = hero.id
                                 } label: {
                                     VStack(spacing: 6) {
@@ -81,6 +82,33 @@ struct HeroPickerView: View {
                     }
                     Text(HeroAvatars.hero(choice.heroID).detail)
                         .font(.caption).foregroundStyle(.secondary)
+                }
+
+                if HeroAvatars.hero(choice.heroID).hairStyles.count > 1 {
+                    Section("Причёска") {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 12) {
+                                ForEach(Array(HeroAvatars.hero(choice.heroID).hairStyles.enumerated()), id: \.offset) { index, title in
+                                    Button {
+                                        choice.hair = index
+                                    } label: {
+                                        VStack(spacing: 6) {
+                                            HeroPortraitView(choice: HeroChoice(heroID: choice.heroID,
+                                                                                frameRaw: choice.hair == index ? "rank" : "glass",
+                                                                                glowRaw: choice.glowRaw, hair: index),
+                                                             rank: rank, size: 76)
+                                            Text(title).font(.caption2.weight(.semibold))
+                                                .lineLimit(1)
+                                        }
+                                        .frame(width: 92)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityIdentifier("hair-\(index)")
+                                }
+                            }
+                            .padding(.vertical, 6)
+                        }
+                    }
                 }
 
                 Section {
