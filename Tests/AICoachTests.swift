@@ -54,6 +54,28 @@ final class AICoachTests: XCTestCase {
         }
     }
 
+    func testOpenCodeZenUsesFixedAddressAndIgnoresCustomBaseURL() throws {
+        let client = AICoachClient(provider: .opencode, apiKey: "zen-key", model: AIProvider.opencode.defaultModel, baseURL: "https://api.example.com/v1")
+        let request = try client.makeRequest(history: history(2), summary: "Норма 2500")
+        XCTAssertEqual(request.url?.absoluteString, "https://opencode.ai/inference/openai/v1/chat/completions")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer zen-key")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "User-Agent"), "FitLevel")
+        let json = try body(request)
+        XCTAssertEqual(json["model"] as? String, "deepseek-v4.1-flash")
+        let messages = try XCTUnwrap(json["messages"] as? [[String: String]])
+        XCTAssertEqual(messages.first?["role"], "system")
+        XCTAssertEqual(messages.count, 3)
+        let reply = #"{"choices":[{"message":{"role":"assistant","content":"Ок"}}]}"#
+        XCTAssertEqual(try AICoachClient.parse(.opencode, data: Data(reply.utf8), status: 200), "Ок")
+        XCTAssertThrowsError(try AICoachClient.parse(.opencode, data: Data(), status: 401)) { XCTAssertEqual($0 as? AICoachError, .invalidKey) }
+    }
+
+    func testEveryProviderHasOwnKeySlot() {
+        let accounts = AIProvider.allCases.map(\.keyAccount)
+        XCTAssertEqual(Set(accounts).count, accounts.count)
+        XCTAssertEqual(AIProvider.opencode.keyAccount, "ai.key.opencode")
+    }
+
     func testAnthropicRequestHeadersAndFirstMessageIsUser() throws {
         let client = AICoachClient(provider: .anthropic, apiKey: "ant-key", model: "claude-test")
         // 13 сообщений: после обрезки до 12 первым окажется ответ модели, его надо отбросить.
