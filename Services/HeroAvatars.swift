@@ -59,6 +59,10 @@ enum HeroAvatars {
     static let all: [Hero] = [
         Hero(id: "hero1", name: "Кай", detail: "Чёрные волосы, синие глаза"),
         Hero(id: "hero2", name: "Рэн", detail: "Каштановые волосы, зелёные глаза"),
+        Hero(id: "hero3", name: "Сора", detail: "Серебряные волосы, серо-голубые глаза"),
+        Hero(id: "hero4", name: "Мира", detail: "Тёмный высокий хвост, карие глаза"),
+        Hero(id: "hero5", name: "Юна", detail: "Розовое каре, фиолетовые глаза"),
+        Hero(id: "hero6", name: "Айла", detail: "Рыжие волнистые волосы, зелёные глаза"),
     ]
 
     static func hero(_ id: String) -> Hero { all.first { $0.id == id } ?? all[0] }
