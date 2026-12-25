@@ -3,7 +3,8 @@ import SwiftData
 
 /// Как человек ел последние дни относительно поддержания.
 enum FuelState: Equatable {
-    case surplus, maintenance, deficit, unknown
+    /// `lowFuel` — сильный дефицит: сегодня лучше разгрузка.
+    case surplus, maintenance, deficit, lowFuel, unknown
 }
 
 /// Итог по питанию для тренировки: средние калории за последние дни против поддержания.
@@ -30,11 +31,36 @@ struct FuelCheck: Equatable {
             return "Питание за \(loggedDays) дн.: профицит \(amount). Сил на восстановление хватает — сегодня можно прибавлять нагрузку."
         case .deficit:
             return "Питание за \(loggedDays) дн.: дефицит \(amount). Держи рабочие веса, рекорды сегодня не обязательны."
+        case .lowFuel:
+            return "Питание за \(loggedDays) дн.: сильный дефицит \(amount). Сегодня разгрузка: веса примерно на 10% легче, на подход меньше, без отказа."
         case .maintenance:
             return "Питание за \(loggedDays) дн.: около поддержания. Прибавляй вес по обычному правилу."
         case .unknown:
             return nil
         }
+    }
+
+    /// Что делать с нагрузкой — короткая метка для сводки AI-тренера.
+    var loadAdvice: String {
+        switch state {
+        case .surplus: return "можно прибавлять нагрузку (вес или повторения)"
+        case .maintenance: return "обычная нагрузка, прибавлять по обычному правилу"
+        case .deficit: return "держать рабочие веса, без рекордов"
+        case .lowFuel: return "разгрузка: веса примерно на 10% легче, на подход меньше, без отказа"
+        case .unknown: return "мало записей еды, вывода нет"
+        }
+    }
+
+    /// Строка для сводки AI-тренера. nil — анкеты нет и цели тоже (сравнивать не с чем).
+    var coachLine: String? {
+        guard baselineKcal > 0 else { return nil }
+        let base = fromQuestionnaire ? "поддержание по анкете" : "цель калорий"
+        guard state != .unknown else {
+            return "Нагрузка по питанию: за \(TrainingFuel.windowDays) прошедших дня еда записана в \(loggedDays) дн. — мало, чтобы советовать нагрузку по калориям (\(base) \(baselineKcal) ккал)."
+        }
+        let diff = difference
+        let sign = diff >= 0 ? "+" : "−"
+        return "Нагрузка по питанию: за \(loggedDays) из \(TrainingFuel.windowDays) прошедших дней в среднем \(averageKcal) ккал при \(base) \(baselineKcal) ккал (\(sign)\(abs(diff)) в день). Совет приложения на тренировку: \(loadAdvice). На вопросы о нагрузке, весах и тренировке сегодня отвечай с учётом этого; если человек плохо себя чувствует — разгрузка или отдых."
     }
 }
 
@@ -50,6 +76,11 @@ enum TrainingFuel {
     /// Дефицит: от −10% к поддержанию, но не меньше −250 ккал.
     static let deficitShare = 0.10
     static let deficitMinKcal = 250.0
+    /// Сильный дефицит (разгрузка): от −20% к поддержанию, но не меньше −500 ккал.
+    static let lowFuelShare = 0.20
+    static let lowFuelMinKcal = 500.0
+    /// Насколько облегчать вес в разгрузку.
+    static let deloadShare = 0.10
 
     /// `dailyKcal` — калории по прошедшим дням окна (0 — в этот день ничего не записано).
     static func check(dailyKcal: [Double], baseline: Double, fromQuestionnaire: Bool) -> FuelCheck {
@@ -63,6 +94,8 @@ enum TrainingFuel {
         let state: FuelState
         if diff >= max(baseline * surplusShare, surplusMinKcal) {
             state = .surplus
+        } else if -diff >= max(baseline * lowFuelShare, lowFuelMinKcal) {
+            state = .lowFuel
         } else if -diff >= max(baseline * deficitShare, deficitMinKcal) {
             state = .deficit
         } else {

@@ -121,4 +121,32 @@ final class TrainingPlanBuilderTests: XCTestCase {
         XCTAssertTrue(text.contains("дефиците"), text)
         XCTAssertTrue(text.contains("80 кг"), text)
     }
+
+    func testLowFuelMeansDeload() throws {
+        XCTAssertEqual(TrainingFuel.check(dailyKcal: [1800, 1900, 2000], baseline: 2700, fromQuestionnaire: true).state, .lowFuel)
+        XCTAssertEqual(TrainingFuel.check(dailyKcal: [2200, 2200, 0], baseline: 2700, fromQuestionnaire: true).state, .deficit)
+        let top = previous(weight: 80, reps: [12, 12, 12])
+        let text = try XCTUnwrap(ProgressionAdvisor.tip(for: top, repMin: 8, muscleGroup: "Грудь", unit: "кг", fuel: .lowFuel))
+        XCTAssertTrue(text.hasPrefix("Разгрузка"), text)
+        XCTAssertTrue(text.contains("72,5") || text.contains("72.5"), text)
+        XCTAssertTrue(text.contains("2 подх."), text)
+        XCTAssertFalse(ProgressionAdvisor.suggestsIncrease(top, fuel: .lowFuel))
+        XCTAssertEqual(ProgressionAdvisor.deloadWeight(top: 100, muscleGroup: "Ноги"), 90)
+        XCTAssertEqual(ProgressionAdvisor.deloadWeight(top: 10, muscleGroup: "Плечи"), 9)
+    }
+
+    func testCoachSummaryHasLoadAdvice() {
+        let low = TrainingFuel.check(dailyKcal: [1800, 1900, 2000], baseline: 2700, fromQuestionnaire: true)
+        let input = CoachSummaryInput(goals: Goals(settings: nil), today: .zero, weekKcal: [1900], weekProtein: [120],
+                                      workoutsWeek: 2, fuel: low)
+        let text = CoachSummary.make(input)
+        XCTAssertTrue(text.contains("Нагрузка по питанию"), text)
+        XCTAssertTrue(text.contains("разгрузка"), text)
+        let surplus = TrainingFuel.check(dailyKcal: [3100, 3000, 3000], baseline: 2700, fromQuestionnaire: false)
+        XCTAssertTrue(surplus.coachLine?.contains("можно прибавлять") == true)
+        let few = TrainingFuel.check(dailyKcal: [2000, 0, 0], baseline: 2700, fromQuestionnaire: true)
+        XCTAssertTrue(few.coachLine?.contains("мало") == true)
+        let noBase = TrainingFuel.check(dailyKcal: [2000, 2000, 2000], baseline: 0, fromQuestionnaire: false)
+        XCTAssertNil(noBase.coachLine)
+    }
 }
