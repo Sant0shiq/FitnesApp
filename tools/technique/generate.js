@@ -60,11 +60,16 @@ const swiftList = a => '[' + a.map(s => JSON.stringify(s)).join(', ') + ']';
       const strip = path.join(STRIPS, hero, `${e.key}.png`);
       if (!fs.existsSync(strip)) continue;
       const panels = (cat.heroPanels || {})[`${hero}/${e.key}`] || [1, 2, 3];
+      // Иногда Gemini рисует кадры в светлых рамках: тогда режем кадры с отступом внутрь рамки.
+      const px = (x, y) => parseFloat(execFileSync('convert', [strip, '-format', `%[fx:p{${x},${y}}.intensity]`, 'info:']).toString());
+      const framed = [px(3, 3), px(612, 686), px(612, 3), px(200, 686)].some(v => v > 0.6);
+      const inset = framed ? 26 : 0;
       for (const [i, p] of panels.entries()) {
         const [x, w] = PANELS[p - 1];
         const name = `hero_${hero}_${e.key}_${i + 1}`;
         const out = imageset(name, `${name}.jpg`, false);
-        execFileSync('convert', [strip, '-crop', `${w}x689+${x}+0`, '+repage', '-resize', '360x', '-quality', '80', '-strip', out]);
+        execFileSync('convert', [strip, '-crop', `${w - 2 * inset}x${689 - 2 * inset}+${x + inset}+${inset}`, '+repage',
+          '-resize', '360x', '-quality', '80', '-strip', out]);
       }
       (heroFrames[hero] = heroFrames[hero] || {})[e.key] = panels.length;
     }
