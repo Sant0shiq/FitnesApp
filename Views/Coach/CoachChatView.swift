@@ -213,7 +213,7 @@ struct CoachSettingsView: View {
                     Picker("Сервис", selection: $providerRaw) {
                         ForEach(AIProvider.allCases) { Text($0.title).tag($0.rawValue) }
                     }
-                    .pickerStyle(.segmented)
+                    .pickerStyle(.menu)
                 } footer: {
                     Text(provider.keyHint)
                 }
