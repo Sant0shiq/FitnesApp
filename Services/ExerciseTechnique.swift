@@ -66,11 +66,12 @@ enum TechniqueGuide {
         return nil
     }
 
-    /// Кадры героя: hero_<id>_<key>_1…3. Свой герой в приоритете, затем остальные по порядку.
+    /// Кадры героя: hero_<id>_<key>_1…N. Свой герой в приоритете, затем остальные по порядку.
     static func frameNames(key: String, heroID: String) -> [String] {
         let order = [heroID] + HeroAvatars.all.map(\.id).filter { $0 != heroID }
-        guard let hero = order.first(where: { ExerciseTechnique.heroFrames[$0]?.contains(key) == true }) else { return [] }
-        return (1...3).map { "hero_\(hero)_\(key)_\($0)" }
+        guard let hero = order.first(where: { (ExerciseTechnique.heroFrames[$0]?[key] ?? 0) > 0 }),
+              let count = ExerciseTechnique.heroFrames[hero]?[key] else { return [] }
+        return (1...count).map { "hero_\(hero)_\(key)_\($0)" }
     }
 
     static let bodyMapCredit = "Схема мышц: react-native-body-highlighter, ELABBASSI Hicham. Лицензия MIT."

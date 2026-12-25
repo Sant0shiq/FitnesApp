@@ -24,7 +24,7 @@ final class ExerciseTechniqueTests: XCTestCase {
             XCTAssertNotNil(UIImage(named: content.muscleImageName), content.muscleImageName)
         }
         for (hero, keys) in ExerciseTechnique.heroFrames {
-            for key in keys {
+            for key in keys.keys {
                 for name in TechniqueGuide.frameNames(key: key, heroID: hero) {
                     XCTAssertNotNil(UIImage(named: name), name)
                 }
@@ -51,13 +51,14 @@ final class ExerciseTechniqueTests: XCTestCase {
     }
 
     func testHeroFramesPreferOwnHeroThenFallBack() throws {
-        let (hero, keys) = try XCTUnwrap(ExerciseTechnique.heroFrames.first { !$0.value.isEmpty })
-        let key = try XCTUnwrap(keys.first)
-        XCTAssertEqual(TechniqueGuide.frameNames(key: key, heroID: hero), (1...3).map { "hero_\(hero)_\(key)_\($0)" })
+        let (hero, frames) = try XCTUnwrap(ExerciseTechnique.heroFrames.first { !$0.value.isEmpty })
+        let (key, count) = try XCTUnwrap(frames.first)
+        XCTAssertGreaterThanOrEqual(count, 2)
+        XCTAssertEqual(TechniqueGuide.frameNames(key: key, heroID: hero), (1...count).map { "hero_\(hero)_\(key)_\($0)" })
         // Герой без своих кадров получает кадры другого героя, а не пустой экран.
-        let other = HeroAvatars.all.map(\.id).first { ExerciseTechnique.heroFrames[$0]?.contains(key) != true }
+        let other = HeroAvatars.all.map(\.id).first { ExerciseTechnique.heroFrames[$0]?[key] == nil }
         if let other {
-            XCTAssertEqual(TechniqueGuide.frameNames(key: key, heroID: other).count, 3)
+            XCTAssertFalse(TechniqueGuide.frameNames(key: key, heroID: other).isEmpty)
         }
         XCTAssertEqual(TechniqueGuide.frameNames(key: "custom_1", heroID: hero), [])
     }

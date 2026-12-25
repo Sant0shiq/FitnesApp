@@ -342,5 +342,12 @@
  "sideNames": {
   "deltoids@front": "Передние дельты",
   "deltoids@back": "Задние дельты"
- }
+ },
+ "heroPanels": {
+  "hero1/incline_press": [
+   1,
+   2
+  ]
+ },
+ "heroPanelsNote": "Если в каком-то кадре полосы техника неверна, берём только правильные кадры: <heroID>/<key> → номера кадров."
 }

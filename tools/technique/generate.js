@@ -59,12 +59,14 @@ const swiftList = a => '[' + a.map(s => JSON.stringify(s)).join(', ') + ']';
     for (const e of cat.exercises) {
       const strip = path.join(STRIPS, hero, `${e.key}.png`);
       if (!fs.existsSync(strip)) continue;
-      for (const [i, [x, w]] of PANELS.entries()) {
+      const panels = (cat.heroPanels || {})[`${hero}/${e.key}`] || [1, 2, 3];
+      for (const [i, p] of panels.entries()) {
+        const [x, w] = PANELS[p - 1];
         const name = `hero_${hero}_${e.key}_${i + 1}`;
         const out = imageset(name, `${name}.jpg`, false);
         execFileSync('convert', [strip, '-crop', `${w}x689+${x}+0`, '+repage', '-resize', '360x', '-quality', '80', '-strip', out]);
       }
-      (heroFrames[hero] = heroFrames[hero] || []).push(e.key);
+      (heroFrames[hero] = heroFrames[hero] || {})[e.key] = panels.length;
     }
   }
   for (const [g, m] of Object.entries(cat.groups)) {
@@ -77,8 +79,8 @@ const swiftList = a => '[' + a.map(s => JSON.stringify(s)).join(', ') + ']';
   swift += cat.exercises.map(e => `        ${JSON.stringify(e.key)}: ExerciseTechnique(\n            primaryMuscles: ${swiftList(e.primary.map(name))},\n            secondaryMuscles: ${swiftList(e.secondary.map(name))},\n            cues: ${swiftList(e.cues)}\n        )`).join(',\n');
   swift += `\n    ]\n\n    static let groups: [String: MuscleGroupMap] = [\n`;
   swift += Object.entries(cat.groups).map(([g, m]) => `        ${JSON.stringify(g)}: MuscleGroupMap(imageName: "muscles_group_${groupIds[g]}", primaryMuscles: ${swiftList(m.primary.map(name))}, secondaryMuscles: ${swiftList(m.secondary.map(name))})`).join(',\n');
-  swift += `\n    ]\n\n    /// Для каких упражнений у героя уже нарисованы кадры (hero_<id>_<key>_1…3).\n    static let heroFrames: [String: Set<String>] = [\n`;
-  swift += Object.entries(heroFrames).map(([h, keys]) => `        ${JSON.stringify(h)}: ${swiftList(keys)}`).join(',\n') || '        :';
+  swift += `\n    ]\n\n    /// Сколько кадров героя нарисовано для упражнения (hero_<id>_<key>_1…N).\n    static let heroFrames: [String: [String: Int]] = [\n`;
+  swift += Object.entries(heroFrames).map(([h, m]) => `        ${JSON.stringify(h)}: [${Object.entries(m).map(([k, n]) => `${JSON.stringify(k)}: ${n}`).join(', ')}]`).join(',\n') || '        :';
   swift += `\n    ]\n}\n`;
   fs.writeFileSync(path.join(root, 'Services/ExerciseTechniqueCatalog.swift'), swift);
   console.log('done');
