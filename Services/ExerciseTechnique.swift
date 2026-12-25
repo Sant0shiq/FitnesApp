@@ -1,11 +1,9 @@
 import Foundation
 
-/// Как выполнять упражнение: кадры движения, мышцы и короткие подсказки.
+/// Как выполнять упражнение: кадры движения (показывает герой пользователя), мышцы и короткие подсказки.
 /// Данные лежат в ExerciseTechniqueCatalog.swift (генерируется из tools/technique/catalog.json).
 /// Ничего не хранится в базе: схема SwiftData не меняется.
 struct ExerciseTechnique: Equatable {
-    /// Сколько кадров движения: картинки tech_<key>_1 … tech_<key>_N в Assets/Technique.
-    let frameCount: Int
     /// Мышцы, которые работают больше всего (на схеме красные).
     let primaryMuscles: [String]
     /// Мышцы-помощники (на схеме оранжевые).
@@ -23,7 +21,7 @@ struct MuscleGroupMap: Equatable {
 /// Что показать на экране «Техника выполнения».
 struct TechniqueContent: Equatable {
     let title: String
-    /// Пусто — рисунков движения нет (своё упражнение), есть только схема мышц.
+    /// Пусто — кадров движения нет (своё упражнение или герой ещё не нарисован), есть схема мышц.
     let frameNames: [String]
     let muscleImageName: String
     let primaryMuscles: [String]
@@ -41,12 +39,14 @@ struct TechniqueContent: Equatable {
 
 enum TechniqueGuide {
     /// Техника для упражнения: сначала по ключу из справочника, иначе схема мышц по группе.
+    /// Кадры показывает выбранный герой; если его кадры ещё не готовы — другой герой, у которого они есть.
     /// nil — показать нечего (группа «Другое» или неизвестная).
-    static func content(key: String, name: String, muscleGroup: String) -> TechniqueContent? {
+    static func content(key: String, name: String, muscleGroup: String,
+                        heroID: String = HeroAvatars.load()?.heroID ?? HeroAvatars.all[0].id) -> TechniqueContent? {
         if let technique = ExerciseTechnique.catalog[key] {
             return TechniqueContent(
                 title: name,
-                frameNames: (1...max(technique.frameCount, 1)).map { "tech_\(key)_\($0)" },
+                frameNames: frameNames(key: key, heroID: heroID),
                 muscleImageName: "muscles_\(key)",
                 primaryMuscles: technique.primaryMuscles,
                 secondaryMuscles: technique.secondaryMuscles,
@@ -66,7 +66,12 @@ enum TechniqueGuide {
         return nil
     }
 
-    /// Авторы рисунков. Лицензия CC BY-SA 4.0 требует указывать их рядом с рисунками и в «Источниках».
-    static let drawingsCredit = "Рисунки: Bryl Lim, Workout Guide, на основе Everkinetic. Лицензия CC BY-SA 4.0."
+    /// Кадры героя: hero_<id>_<key>_1…3. Свой герой в приоритете, затем остальные по порядку.
+    static func frameNames(key: String, heroID: String) -> [String] {
+        let order = [heroID] + HeroAvatars.all.map(\.id).filter { $0 != heroID }
+        guard let hero = order.first(where: { ExerciseTechnique.heroFrames[$0]?.contains(key) == true }) else { return [] }
+        return (1...3).map { "hero_\(hero)_\(key)_\($0)" }
+    }
+
     static let bodyMapCredit = "Схема мышц: react-native-body-highlighter, ELABBASSI Hicham. Лицензия MIT."
 }

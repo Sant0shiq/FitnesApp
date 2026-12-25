@@ -1,7 +1,7 @@
 # CODEMAP — карта кода (генерируется, не править руками)
 
 Обновить: `python scripts/codemap.py`. Формат: `Файл (строк)` — другие типы в файле; `+X` — extension X.
-Всего Swift: 37929 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
+Всего Swift: 37937 строк. Сборка: XcodeGen (`project.yml`), новые файлы в этих папках подхватываются сами.
 
 ## App/
 - FitnessAppApp.swift (33)
@@ -55,8 +55,8 @@
 - DayTimeline.swift (91) — TimelineItem
 - ExerciseHistory.swift (111) — ExerciseSession, ExerciseHistorySummary
 - ExerciseSeeder.swift (34)
-- ExerciseTechnique.swift (73) — MuscleGroupMap, TechniqueContent, TechniqueGuide
-- ExerciseTechniqueCatalog.swift (126) — +ExerciseTechnique
+- ExerciseTechnique.swift (78) — MuscleGroupMap, TechniqueContent, TechniqueGuide
+- ExerciseTechniqueCatalog.swift (113) — +ExerciseTechnique
 - FoodCatalog2026.swift (405) — +FoodSeeder
 - FoodCatalogExtra.swift (168) — +FoodSeeder
 - FoodCatalogMore.swift (391) — +FoodSeeder
@@ -150,7 +150,7 @@
 - DayRingMathTests.swift (32)
 - DayTimelineTests.swift (68)
 - ExerciseHistoryTests.swift (165)
-- ExerciseTechniqueTests.swift (54)
+- ExerciseTechniqueTests.swift (74)
 - FoodCatalogTests.swift (80)
 - FoodPhotoRecognizerTests.swift (83)
 - FoodPortionsTests.swift (187)
@@ -320,7 +320,7 @@
 ## Views/Workouts/
 - ExerciseHistoryView.swift (162) — ChartPoint, ExerciseHistoryLink
 - ExercisePickerView.swift (162) — ExerciseGroup, NewExerciseView
-- ExerciseTechniqueView.swift (207) — MuscleLegendRow, ExerciseTechniqueLink, SourcesView, SourceRow
+- ExerciseTechniqueView.swift (203) — MuscleLegendRow, ExerciseTechniqueLink, SourcesView, SourceRow
 - PlanEditorView.swift (185) — PlanExerciseRow
 - ProgramBuilderView.swift (127)
 - VoiceWorkoutView.swift (198)

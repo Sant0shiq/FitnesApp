@@ -8,7 +8,6 @@ final class ExerciseTechniqueTests: XCTestCase {
         for definition in WorkoutPrograms.catalog {
             let technique = ExerciseTechnique.catalog[definition.key]
             XCTAssertNotNil(technique, definition.key)
-            XCTAssertGreaterThanOrEqual(technique?.frameCount ?? 0, 2, definition.key)
             XCTAssertFalse(technique?.primaryMuscles.isEmpty ?? true, definition.key)
             XCTAssertFalse(technique?.cues.isEmpty ?? true, definition.key)
         }
@@ -23,6 +22,13 @@ final class ExerciseTechniqueTests: XCTestCase {
                 XCTAssertNotNil(UIImage(named: name), name)
             }
             XCTAssertNotNil(UIImage(named: content.muscleImageName), content.muscleImageName)
+        }
+        for (hero, keys) in ExerciseTechnique.heroFrames {
+            for key in keys {
+                for name in TechniqueGuide.frameNames(key: key, heroID: hero) {
+                    XCTAssertNotNil(UIImage(named: name), name)
+                }
+            }
         }
         for group in ExerciseTechnique.groups.values {
             XCTAssertNotNil(UIImage(named: group.imageName), group.imageName)
@@ -44,10 +50,24 @@ final class ExerciseTechniqueTests: XCTestCase {
         XCTAssertNil(TechniqueGuide.content(key: "custom_1", name: "X", muscleGroup: "Другое"))
     }
 
+    func testHeroFramesPreferOwnHeroThenFallBack() throws {
+        let (hero, keys) = try XCTUnwrap(ExerciseTechnique.heroFrames.first { !$0.value.isEmpty })
+        let key = try XCTUnwrap(keys.first)
+        XCTAssertEqual(TechniqueGuide.frameNames(key: key, heroID: hero), (1...3).map { "hero_\(hero)_\(key)_\($0)" })
+        // Герой без своих кадров получает кадры другого героя, а не пустой экран.
+        let other = HeroAvatars.all.map(\.id).first { ExerciseTechnique.heroFrames[$0]?.contains(key) != true }
+        if let other {
+            XCTAssertEqual(TechniqueGuide.frameNames(key: key, heroID: other).count, 3)
+        }
+        XCTAssertEqual(TechniqueGuide.frameNames(key: "custom_1", heroID: hero), [])
+    }
+
     func testFrameLoopGoesThereAndBack() {
-        let three = TechniqueGuide.content(key: "squat_or_leg_press", name: "Присед", muscleGroup: "Ноги")
-        XCTAssertEqual(three?.loop, ["tech_squat_or_leg_press_1", "tech_squat_or_leg_press_2", "tech_squat_or_leg_press_3", "tech_squat_or_leg_press_2"])
-        let two = TechniqueGuide.content(key: "bench_press", name: "Жим", muscleGroup: "Грудь")
-        XCTAssertEqual(two?.loop, ["tech_bench_press_1", "tech_bench_press_2"])
+        let content = TechniqueContent(title: "X", frameNames: ["a", "b", "c"], muscleImageName: "m",
+                                       primaryMuscles: [], secondaryMuscles: [], cues: [])
+        XCTAssertEqual(content.loop, ["a", "b", "c", "b"])
+        let two = TechniqueContent(title: "X", frameNames: ["a", "b"], muscleImageName: "m",
+                                   primaryMuscles: [], secondaryMuscles: [], cues: [])
+        XCTAssertEqual(two.loop, ["a", "b"])
     }
 }

@@ -11,7 +11,7 @@ struct ExerciseTechniqueView: View {
                 Section {
                     frames
                         .frame(maxWidth: .infinity)
-                        .frame(height: 260)
+                        .frame(height: 320)
                         .accessibilityElement()
                         .accessibilityLabel("Рисунок движения: \(content.title)")
                         .accessibilityIdentifier("technique-frames")
@@ -45,10 +45,10 @@ struct ExerciseTechniqueView: View {
             }
 
             Section {
-                if content.hasFrames {
-                    Text(TechniqueGuide.drawingsCredit)
-                } else {
-                    Text("Для своего упражнения показана схема мышц его группы.")
+                if !content.hasFrames {
+                    Text(content.cues.isEmpty
+                         ? "Для своего упражнения показана схема мышц его группы."
+                         : "Герой ещё учит это упражнение: кадры появятся в следующих версиях.")
                 }
                 Text(TechniqueGuide.bodyMapCredit)
             }
@@ -88,10 +88,9 @@ struct ExerciseTechniqueView: View {
 
     private func frameImage(_ name: String) -> some View {
         Image(name)
-            .renderingMode(.template)
             .resizable()
             .scaledToFit()
-            .foregroundStyle(.primary)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -140,15 +139,12 @@ struct SourcesView: View {
     var body: some View {
         List {
             Section("Техника упражнений") {
-                SourceRow(title: "Workout Guide", detail: "Рисунки упражнений. Bryl Lim, на основе Everkinetic. Лицензия CC BY-SA 4.0.", url: "https://github.com/bryllim/workout-guide")
-                SourceRow(title: "Everkinetic", detail: "Исходные рисунки поз. Лицензия CC BY-SA 4.0.", url: "https://github.com/everkinetic/data")
                 SourceRow(title: "react-native-body-highlighter", detail: "Контуры мышц для схемы. ELABBASSI Hicham. Лицензия MIT.", url: "https://www.npmjs.com/package/react-native-body-highlighter")
             }
             Section("Питание") {
                 SourceRow(title: "Open Food Facts", detail: "Поиск продуктов по штрихкоду. Открытая база данных (ODbL).", url: "https://world.openfoodfacts.org")
             }
             Section("Тексты лицензий") {
-                Text("CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/")
                 DisclosureGroup("MIT: react-native-body-highlighter") {
                     Text(Self.bodyHighlighterLicense)
                 }

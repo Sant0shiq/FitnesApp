@@ -1,14 +1,17 @@
-// Генератор картинок техники и схем мышц для FitLevel.
+// Генератор кадров техники (наши герои) и схем мышц для FitLevel.
 // Нужны Node, Playwright (Chromium) и ImageMagick (convert): PNG ужимаются в палитру, чтобы приложение не тяжелело.
-// Запуск: WG_ASSETS=<workout-guide/packages/workout-guide/assets> BODY_DIST=<react-native-body-highlighter/dist> node tools/technique/generate.js
-// Источники: Workout Guide (CC BY-SA 4.0, © Bryl Lim, на основе Everkinetic) и react-native-body-highlighter (MIT, © ELABBASSI Hicham).
+// Запуск: HERO_STRIPS=<папка heroN/<key>.png> BODY_DIST=<react-native-body-highlighter/dist> node tools/technique/generate.js
+// Полоса героя — картинка из 3 кадров в ряд (Gemini, 1224×689). Контуры мышц: react-native-body-highlighter (MIT, © ELABBASSI Hicham).
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
 const body = require('./body.js');
 const root = path.resolve(__dirname, '../..');
 const cat = JSON.parse(fs.readFileSync(path.join(__dirname, 'catalog.json'), 'utf8'));
-const WG = process.env.WG_ASSETS;
+const STRIPS = process.env.HERO_STRIPS;
+const HEROES = ['hero1', 'hero2', 'hero3', 'hero4', 'hero5', 'hero6'];
+// Границы трёх кадров в полосе шириной 1224 (между кадрами тонкие разделители).
+const PANELS = [[4, 396], [414, 396], [824, 396]];
 const assets = path.join(root, 'App/Assets.xcassets/Technique');
 
 const groupIds = { 'Грудь': 'chest', 'Спина': 'back', 'Ноги': 'legs', 'Плечи': 'shoulders', 'Руки': 'arms', 'Пресс': 'abs' };
@@ -49,11 +52,20 @@ const swiftList = a => '[' + a.map(s => JSON.stringify(s)).join(', ') + ']';
   const browser = await chromium.launch();
   const page = await browser.newPage();
   for (const e of cat.exercises) {
-    for (const [i, f] of e.frames.entries()) {
-      const svg = fs.readFileSync(path.join(WG, e.slug, `frame-${f}.svg`), 'utf8').replace(/fill="#fff"/g, 'fill="#ffffff"');
-      await render(page, svg, 480, imageset(`tech_${e.key}_${i + 1}`, `tech_${e.key}_${i + 1}.png`, true), 32);
-    }
     await render(page, body(highlight(e.primary, e.secondary)), 600, imageset(`muscles_${e.key}`, `muscles_${e.key}.png`, false), 48);
+  }
+  const heroFrames = {};
+  for (const hero of HEROES) {
+    for (const e of cat.exercises) {
+      const strip = path.join(STRIPS, hero, `${e.key}.png`);
+      if (!fs.existsSync(strip)) continue;
+      for (const [i, [x, w]] of PANELS.entries()) {
+        const name = `hero_${hero}_${e.key}_${i + 1}`;
+        const out = imageset(name, `${name}.jpg`, false);
+        execFileSync('convert', [strip, '-crop', `${w}x689+${x}+0`, '+repage', '-resize', '360x', '-quality', '80', '-strip', out]);
+      }
+      (heroFrames[hero] = heroFrames[hero] || []).push(e.key);
+    }
   }
   for (const [g, m] of Object.entries(cat.groups)) {
     await render(page, body(highlight(m.primary, m.secondary)), 600, imageset(`muscles_group_${groupIds[g]}`, `muscles_group_${groupIds[g]}.png`, false), 48);
@@ -62,9 +74,11 @@ const swiftList = a => '[' + a.map(s => JSON.stringify(s)).join(', ') + ']';
 
   const name = s => cat.sideNames[s] || cat.names[s.split('@')[0]];
   let swift = `// Сгенерировано tools/technique/generate.js из tools/technique/catalog.json. Не править вручную.\n\nimport Foundation\n\nextension ExerciseTechnique {\n    static let catalog: [String: ExerciseTechnique] = [\n`;
-  swift += cat.exercises.map(e => `        ${JSON.stringify(e.key)}: ExerciseTechnique(\n            frameCount: ${e.frames.length},\n            primaryMuscles: ${swiftList(e.primary.map(name))},\n            secondaryMuscles: ${swiftList(e.secondary.map(name))},\n            cues: ${swiftList(e.cues)}\n        )`).join(',\n');
+  swift += cat.exercises.map(e => `        ${JSON.stringify(e.key)}: ExerciseTechnique(\n            primaryMuscles: ${swiftList(e.primary.map(name))},\n            secondaryMuscles: ${swiftList(e.secondary.map(name))},\n            cues: ${swiftList(e.cues)}\n        )`).join(',\n');
   swift += `\n    ]\n\n    static let groups: [String: MuscleGroupMap] = [\n`;
   swift += Object.entries(cat.groups).map(([g, m]) => `        ${JSON.stringify(g)}: MuscleGroupMap(imageName: "muscles_group_${groupIds[g]}", primaryMuscles: ${swiftList(m.primary.map(name))}, secondaryMuscles: ${swiftList(m.secondary.map(name))})`).join(',\n');
+  swift += `\n    ]\n\n    /// Для каких упражнений у героя уже нарисованы кадры (hero_<id>_<key>_1…3).\n    static let heroFrames: [String: Set<String>] = [\n`;
+  swift += Object.entries(heroFrames).map(([h, keys]) => `        ${JSON.stringify(h)}: ${swiftList(keys)}`).join(',\n') || '        :';
   swift += `\n    ]\n}\n`;
   fs.writeFileSync(path.join(root, 'Services/ExerciseTechniqueCatalog.swift'), swift);
   console.log('done');
