@@ -109,6 +109,7 @@ extension ExerciseTechnique {
     static let heroFrames: [String: [String: Int]] = [
         "hero1": ["bench_press": 3, "lat_pulldown": 3, "incline_db_press": 3, "horizontal_row": 3, "lateral_raise": 3, "rear_delt": 3, "abs": 3, "squat_or_leg_press": 3, "romanian_deadlift": 3, "leg_curl": 3, "leg_extension": 3, "calves": 3, "biceps": 3, "triceps": 3, "pullup_or_pulldown": 3, "incline_press": 2, "chest_supported_row": 3, "seated_db_press": 3],
         "hero2": ["bench_press": 3, "lat_pulldown": 3, "incline_db_press": 3, "horizontal_row": 3, "lateral_raise": 3, "rear_delt": 3, "abs": 3, "squat_or_leg_press": 3, "romanian_deadlift": 3, "leg_curl": 3, "leg_extension": 3, "calves": 3, "biceps": 3, "triceps": 3, "pullup_or_pulldown": 3, "incline_press": 2, "chest_supported_row": 3, "seated_db_press": 3],
-        "hero3": ["bench_press": 3, "lat_pulldown": 3, "incline_db_press": 3, "horizontal_row": 3, "lateral_raise": 3, "rear_delt": 3, "abs": 2, "squat_or_leg_press": 3, "romanian_deadlift": 3, "leg_curl": 3, "leg_extension": 3, "calves": 3, "biceps": 3, "triceps": 3, "pullup_or_pulldown": 3, "incline_press": 2, "chest_supported_row": 3, "seated_db_press": 3]
+        "hero3": ["bench_press": 3, "lat_pulldown": 3, "incline_db_press": 3, "horizontal_row": 3, "lateral_raise": 3, "rear_delt": 3, "abs": 2, "squat_or_leg_press": 3, "romanian_deadlift": 3, "leg_curl": 3, "leg_extension": 3, "calves": 3, "biceps": 3, "triceps": 3, "pullup_or_pulldown": 3, "incline_press": 2, "chest_supported_row": 3, "seated_db_press": 3],
+        "hero4": ["bench_press": 3, "lat_pulldown": 2, "incline_db_press": 3, "horizontal_row": 3, "lateral_raise": 3, "rear_delt": 3, "abs": 2, "squat_or_leg_press": 3]
     ]
 }
