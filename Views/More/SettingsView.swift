@@ -135,6 +135,13 @@ struct SettingsView: View {
             } header: {
                 Text("Данные")
             }
+
+            Section("О приложении") {
+                NavigationLink("Источники и лицензии") {
+                    SourcesView()
+                }
+                .accessibilityIdentifier("sources-settings")
+            }
         }
         .midnightList()
         .navigationTitle("Настройки")
